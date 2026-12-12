@@ -1,6 +1,7 @@
 """Tag cleanup rules shared by the desktop page and the phone (via library.json). Stdlib only.
 
-The source files are never edited. Instead one rules file, data/cleanup.json (tracked in git), is applied
+This module never edits the source files (tag fixes that should live in the files go through tagwrite.py,
+which journals every change). Instead one rules file, data/cleanup.json (tracked in git), is applied
 wherever Rune shows names: the desktop library view and the library.json written to the card, so the phone
 picks cleanups up on its next sync. Today's rules:
 

@@ -5,7 +5,7 @@ mpv as the playback engine. Replaces Strawberry for day-to-day use once it feels
 
 ## Decisions so far
 - Output: Opus 128 kbps on the phone SD card (`/media/wr/MUSIC`, exFAT); small MP3/AAC copied as-is.
-- Source library: `/media/wr/Green Media/server/data/media/music` (read-only; never written).
+- Source library: `/media/wr/Green Media/server/data/media/music` (read-only for playback/sync; the only writer is `tagwrite.py` / `rune tags`, tags only, dry run + journal, #64).
 - Playback: server spawns `mpv` (installed, 0.37) with `--input-ipc-server`; page is a remote
   control (play/pause/seek/queue/now-playing). Gapless, ALAC plays natively, media keys work.
 - UI: Zune-desktop-inspired look. Copy the *style*, not Microsoft's assets or logo.
@@ -95,3 +95,37 @@ Milestones 1-3 are built and committed. Run `python3 rune-sync/runesync.py` -> h
   else `~/.cache/rune-sync/library-last.json` (copy of the last one written).
 - `bin/rune plays` (pulls first if the card is mounted; `--no-pull` to skip) prints plays, skips, listened hours and the top 10 songs.
   `runesync.py --sync-plays` does only the pull. Stats page, smart playlists and the yearly wrap are still to do.
+
+## Tag writes into the files (#64) — `tagwrite.py`, `bin/rune tags`
+Hybrid: plain tag fixes (title, artist, album, albumartist, track, disc, year, genre) are written into the files;
+non-tag rules (album_order, album_art, display aliases) stay in `data/cleanup.json`. Tags only, via mutagen.
+- One write path, `tagwrite.write_tags()`: **dry run by default**, `--apply` to write; every field change is appended to
+  `data/tag-journal.jsonl` (tracked: file, field, old, new, ts, batch) *before* the file is saved; a file whose size/mtime
+  or old value differs from what was read is **refused**; `--undo [BATCH]` (default: last) puts a batch back through the
+  same path (so the undo is journalled too, and is refused if the file was edited since). `--verify-audio` hashes the audio
+  stream (ffmpeg `-c copy` md5) before and after each write.
+- Genre/artist/albumartist take several values: `--genre Rock --genre Pop` writes two GENRE comments (FLAC/Opus), a multi-value
+  TCON (MP3, ID3v2.4) or two ©gen atoms (M4A/ALAC). ffprobe (what the index uses) reports them joined with `;`.
+- Formats: FLAC, Ogg Opus/Vorbis, MP3, M4A/ALAC/AAC. WAV has no tags: keep using the `album_order` overlay.
+- Usage: `rune tags "Artist/Album/01 Song.flac" --genre Rock --genre Pop` (dry run), add `--apply`; bulk:
+  `--from-json changes.json` with `[{"file": "A/B/01 x.flac", "genre": ["Rock","Pop"]}]`; `--list-batches`; `--undo --apply`.
+
+Findings behind the design (checked against the real setup, 2026-12-12):
+- **Masters** are `/media/wr/Green Media/server/data/media/music` (exFAT, 4561 tracks, ~127 GB: 1850 FLAC, 1713 ALAC `.m4a`,
+  976 MP3, 21 WAV, 1 AAC; no Opus). `~/Music/Library` (beets' `directory`) is empty and beets' `library.db` has 0 items, so
+  beets does not manage the masters today and cannot overwrite our edits. If the masters are ever imported into beets: its
+  `write: yes` rewrites tags from *its* database on import and on `beet write` / `beet update`, and `lastgenre`/`scrub`/
+  `embedart` act on import (`auto: yes`), so a tag fix written to the file is lost/reverted unless beets learns it first.
+  Avoid it by (a) not running `beet import` on the masters, or (b) importing with `-A`/`--noautotag`-style flows then
+  `beet update` *after* our writes so the db picks up the file tags, and not enabling `write` for `lastgenre` (set genres via
+  `rune tags`, leave `lastgenre.auto: no`). Our refuse-if-changed check also protects the other direction.
+- **Sync impact is small.** The index cache (`~/.cache/rune-sync/index.json`) keys on size+mtime, so only edited files are
+  re-probed by ffprobe (header read). The card copy is skipped when the destination exists (`convert_one`), so editing a tag does
+  not re-copy or re-encode anything: the phone shows new names through `library.json` (written from the index) at the next sync.
+  The embedded tags inside Opus files already on the card stay old until that file is removed from the card and synced again.
+- **In place vs rewrite** (scratch copy of 19 real tracks, 309 MB): mutagen saves in place. MP3 and ALAC/M4A fit in existing
+  padding (M4A +1 KB, MP3 +0); FLAC had no spare padding so the file grew by 11-32 KB and mutagen rewrote the file (the whole
+  ~30 MB). The audio hash was identical before/after for every file and `--undo` restored the tags. Whole run took 0.4 s from
+  page cache. A bulk write over the real library therefore reads/writes up to the FLAC share of ~127 GB on a spinning exFAT disk.
+- Writes are in place (not temp-file + rename), so a crash or unplug *during* one file's save can damage that file. The journal
+  is written first, but it is not a backup: take a snapshot/backup of the library before the first bulk write (decision for the user).

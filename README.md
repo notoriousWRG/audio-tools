@@ -70,3 +70,15 @@ python3 playlist-match/issues.py report.json                           # one Git
 
 Only tracks already in the library are written. Each playlist gets a normal `.m3u` and a `(phone).m3u`
 whose paths use `.opus` where `rune-sync` converts; copy `_playlists/` to the card by hand.
+
+## Rune tag writes (`bin/rune tags`)
+
+Write tag fixes (title, artist, album, albumartist, track, disc, year, genre; genre/artist take several values) into the music
+files with mutagen. Tags only, audio untouched. Dry run unless `--apply`; every change is journalled in
+`rune-sync/data/tag-journal.jsonl`; `--undo` reverts the last batch. See `rune-sync/PLAN.md` ("Tag writes").
+
+```
+bin/rune tags "Artist/Album/01 Song.flac" --genre Rock --genre Pop          # shows the diff
+bin/rune tags "Artist/Album/01 Song.flac" --genre Rock --genre Pop --apply
+bin/rune tags --undo --apply
+```
