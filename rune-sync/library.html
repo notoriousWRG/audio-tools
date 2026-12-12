@@ -115,6 +115,7 @@
 <header>
   <h1>rune</h1><span class="tabs"><a id="tabc" class="on">collection</a><a id="tabp">playlists</a></span><a id="rescan" title="rescan the library for new files">↻ rescan</a><a id="chkbtn" title="tracks missing tags or covers (read-only)">missing tags</a>
   <div id="card"></div>
+  <select id="gsel" title="show only one genre"><option value="">all genres</option></select>
   <input id="q" type="search" placeholder="search">
 </header>
 <div id="cprog"></div>
@@ -149,7 +150,7 @@ const ci = (a, b) => a.localeCompare(b, undefined, {sensitivity:'base', numeric:
 const strip = s => s.replace(/^(the|a|an)\s+/i, '');
 
 const addById = t => { byId[t.id] = t; (t.alts || []).forEach(a => byId[a] = t); };
-let tracks = [], byId = {}, artists = new Map(), selArtist = null, selAlbum = null, filter = '';
+let tracks = [], byId = {}, artists = new Map(), selArtist = null, selAlbum = null, filter = '', gfilter = '';
 let st = {}, queue = [], qver = -1, seeking = false;
 
 // ---- theme
@@ -167,6 +168,7 @@ function group() {
   artists = new Map(); const canon = new Map();
   const q = filter.toLowerCase();
   for (const t of tracks) {
+    if (gfilter && !(gfilter === '\0' ? !(t.genres || []).length : (t.genres || []).includes(gfilter))) continue;
     if (q && !(t.artist + ' ' + t.album + ' ' + t.title + ' ' + t.by).toLowerCase().includes(q)) continue;
     const k = canon.get(t.artist.toLowerCase()) || (canon.set(t.artist.toLowerCase(), t.artist), t.artist);
     let a = artists.get(k); if (!a) artists.set(k, a = new Map());
@@ -226,7 +228,7 @@ function setView(v) {
 $('rescan').onclick = async () => {
   $('rescan').textContent = '↻ scanning…';
   await post('/api/rescan');
-  tracks = await (await fetch('/api/library')).json(); byId = {}; tracks.forEach(addById);
+  tracks = await (await fetch('/api/library')).json(); byId = {}; tracks.forEach(addById); fillGenres();
   group(); await Promise.all([loadCard(), loadPls()]); if (view === 'playlists' && selPl) await openPl(selPl); else draw();
   $('rescan').textContent = '↻ rescan';
 };
@@ -239,9 +241,29 @@ function drawCheck() {
   for (const f of Object.keys(L)) { const a = document.createElement('a'); a.textContent = `${L[f]} ${d.counts[f]}`; a.className = f === ckField ? 'on' : ''; a.onclick = () => { ckField = f; drawCheck(); }; tabs.append(a); }
   const el = $('ckres'); el.textContent = '';
   let rows = (d.groups[ckField] || []).slice(0, 300).map(g => `<div class="d">${esc(g.dir)} <small>${g.tracks.length} tracks</small></div>`);
+  if (ckField === 'genre' && d.genre_worklist.length) {
+    const wl = d.genre_worklist.slice(0, 200);
+    el.innerHTML = `<div class="d"><b>${d.genre_worklist.length} artists without a genre entry</b> <small>tracks still get genres from their own tags; accepting pins the artist's genres</small> <button id="gall">accept all suggestions</button></div>` + wl.map((g, i) =>
+      `<div class="d"><b>${esc(g.artist)}</b> <small>${g.tracks} tracks · ${esc(Object.entries(g.raw).map(([k, v]) => k + ' ' + v).join(', ') || 'no tags')}</small><br>` +
+      (d.genre_vocabulary || []).map(v => `<label><input type="checkbox" data-i="${i}" value="${esc(v)}"${g.suggested.includes(v) ? ' checked' : ''}> ${esc(v)}</label> `).join('') + ` <button data-ok="${i}">accept</button></div>`).join('');
+    const pick = i => ({[wl[i].artist]: [...el.querySelectorAll(`input[data-i="${i}"]:checked`)].map(c => c.value)});
+    const save = async ents => { await post('/api/genres/accept', {artists: ents}); ckData = await (await fetch('/api/check/metadata')).json(); drawCheck(); tracks = await (await fetch('/api/library')).json(); byId = {}; tracks.forEach(addById); fillGenres(); group(); draw(); };
+    el.querySelectorAll('button[data-ok]').forEach(b => b.onclick = () => save(pick(+b.dataset.ok)));
+    $('gall').onclick = () => save(Object.assign({}, ...wl.filter(g => g.suggested.length).map((g, i) => ({[g.artist]: g.suggested}))));
+    return;
+  }
   if (ckField === 'genre' && d.artists_no_genre.length) rows.unshift(`<div class="d"><b>artists with no genre at all (${d.artists_no_genre.length})</b><br><small>${d.artists_no_genre.slice(0, 60).map(a => esc(a.artist)).join(' · ')}</small></div>`);
   el.innerHTML = rows.join('') || '<div class="empty">nothing missing</div>';
 }
+function fillGenres() {
+  const n = new Map(); let none = 0;
+  for (const t of tracks) { if (!(t.genres || []).length) none++; for (const g of t.genres || []) n.set(g, (n.get(g) || 0) + 1); }
+  const sel = $('gsel'); sel.textContent = '';
+  const add = (v, txt) => { const o = document.createElement('option'); o.value = v; o.textContent = txt; sel.append(o); };
+  add('', 'all genres'); [...n].sort((a, b) => b[1] - a[1]).forEach(([g, c]) => add(g, `${g} (${c})`)); if (none) add('\0', `no genre (${none})`);
+  sel.value = n.has(gfilter) || gfilter === '\0' ? gfilter : (gfilter = '');
+}
+$('gsel').onchange = e => { gfilter = e.target.value; selArtist = null; selAlbum = null; group(); draw(); };
 $('chkbtn').onclick = async () => { $('ck').classList.add('show'); $('cksub').textContent = 'checking…'; ckData = await (await fetch('/api/check/metadata')).json(); drawCheck(); };
 $('ckclose').onclick = () => $('ck').classList.remove('show');
 $('tabc').onclick = () => setView('collection'); $('tabp').onclick = () => setView('playlists');
@@ -513,7 +535,7 @@ document.addEventListener('keydown', e => {
 
 (async () => {
   tracks = await (await fetch('/api/library')).json();
-  tracks.forEach(addById);
+  tracks.forEach(addById); fillGenres();
   await Promise.all([loadCard(), loadPls()]); group(); draw(); poll();
   fetch('/api/progress').then(r => r.json()).then(j => { if (j.state === 'running') { cardBusy = true; cprog(); } });
 })();

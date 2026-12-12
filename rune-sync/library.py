@@ -6,7 +6,7 @@ library, finds album art, and drives mpv over its JSON IPC socket.
 import hashlib, json, os, re, unicodedata, shutil, socket, subprocess, tempfile, threading, time
 from pathlib import Path
 
-import cleanup
+import cleanup, genres
 
 COVERS = ("cover", "folder", "front", "albumart", "album")
 IMG = (".jpg", ".jpeg", ".png", ".webp")
@@ -111,6 +111,7 @@ def library(index, canon=None):
             "t": round(info.get("dur") or 0),
             "dir": str(Path(rel).parent),
             "alts": alts.get(rel, []),
+            "genres": genres.resolve(rel, info, artist),
             "q": f"{info.get('codec', '')} {(info.get('bits') or '')}{'/' if info.get('bits') else ''}{round((info.get('sr') or 0) / 1000, 1):g}k".strip(),
         })
     return out

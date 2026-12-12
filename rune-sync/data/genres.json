@@ -1,0 +1,362 @@
+{
+ "vocabulary": [
+  "rock",
+  "alternative",
+  "punk",
+  "metal",
+  "hip-hop",
+  "pop",
+  "country",
+  "folk",
+  "blues",
+  "jazz",
+  "soul",
+  "electronic",
+  "christian",
+  "soundtrack",
+  "kids",
+  "holiday"
+ ],
+ "map": {
+  "rock": [
+   "rock"
+  ],
+  "pop/rock": [
+   "rock"
+  ],
+  "pop, rock": [
+   "rock"
+  ],
+  "pop, rock, rock progressif": [
+   "rock"
+  ],
+  "pop, rock, alternatif et indé": [
+   "rock",
+   "alternative"
+  ],
+  "hard rock": [
+   "rock"
+  ],
+  "acoustic rock": [
+   "rock"
+  ],
+  "rock / hard rock / metal": [
+   "rock",
+   "metal"
+  ],
+  "dance, pop, rock": [
+   "pop"
+  ],
+  "pop": [
+   "pop"
+  ],
+  "dance": [
+   "pop"
+  ],
+  "pop / singer & songwriter": [
+   "pop"
+  ],
+  "alternative | pop": [
+   "alternative",
+   "pop"
+  ],
+  "alternative": [
+   "alternative"
+  ],
+  "alternative-rock": [
+   "alternative",
+   "rock"
+  ],
+  "alternative rock": [
+   "alternative",
+   "rock"
+  ],
+  "indie": [
+   "alternative"
+  ],
+  "indie rock": [
+   "alternative",
+   "rock"
+  ],
+  "alternative & indie": [
+   "alternative"
+  ],
+  "alternatif et indé": [
+   "alternative"
+  ],
+  "alternative & punk": [
+   "alternative",
+   "punk"
+  ],
+  "alternative rock/pop punk": [
+   "alternative",
+   "punk"
+  ],
+  "alternative rock/christian rock": [
+   "alternative",
+   "rock",
+   "christian"
+  ],
+  "punk": [
+   "punk"
+  ],
+  "punk rock": [
+   "punk"
+  ],
+  "punk/rock": [
+   "punk",
+   "rock"
+  ],
+  "christian punk": [
+   "punk",
+   "christian"
+  ],
+  "metal": [
+   "metal"
+  ],
+  "heavy metal": [
+   "metal"
+  ],
+  "nu metal": [
+   "metal"
+  ],
+  "instrumental progressive metal": [
+   "metal"
+  ],
+  "hip-hop": [
+   "hip-hop"
+  ],
+  "hip hop": [
+   "hip-hop"
+  ],
+  "rap": [
+   "hip-hop"
+  ],
+  "hip-hop/rap": [
+   "hip-hop"
+  ],
+  "hip hop/rap": [
+   "hip-hop"
+  ],
+  "rap/hip hop": [
+   "hip-hop"
+  ],
+  "rap & hip-hop": [
+   "hip-hop"
+  ],
+  "rap, hip-hop": [
+   "hip-hop"
+  ],
+  "hip-hop, jazz rap": [
+   "hip-hop"
+  ],
+  "underground rap": [
+   "hip-hop"
+  ],
+  "country": [
+   "country"
+  ],
+  "folk": [
+   "folk"
+  ],
+  "folk / singer & songwriter": [
+   "folk"
+  ],
+  "folk/americana": [
+   "folk"
+  ],
+  "blues country folk": [
+   "blues",
+   "country",
+   "folk"
+  ],
+  "celtique": [
+   "folk"
+  ],
+  "blues": [
+   "blues"
+  ],
+  "blues rock": [
+   "blues",
+   "rock"
+  ],
+  "blues-rock": [
+   "blues",
+   "rock"
+  ],
+  "jazz": [
+   "jazz"
+  ],
+  "soul": [
+   "soul"
+  ],
+  "electronic": [
+   "electronic"
+  ],
+  "christian": [
+   "christian"
+  ],
+  "christian rock": [
+   "rock",
+   "christian"
+  ],
+  "gospel": [
+   "christian"
+  ],
+  "soundtrack": [
+   "soundtrack"
+  ],
+  "films/games / film scores": [
+   "soundtrack"
+  ],
+  "children": [
+   "kids"
+  ],
+  "kids": [
+   "kids"
+  ],
+  "kids / films/games / film scores": [
+   "kids",
+   "soundtrack"
+  ],
+  "kids / jazz": [
+   "kids",
+   "jazz"
+  ],
+  "christmas": [
+   "holiday"
+  ]
+ },
+ "artists": {
+  "*NSync": [
+   "pop"
+  ],
+  "A Day To Remember": [
+   "punk"
+  ],
+  "A Tribe Called Quest": [
+   "hip-hop"
+  ],
+  "AC-DC": [
+   "rock"
+  ],
+  "Andy Mineo": [
+   "hip-hop"
+  ],
+  "Andy Mineo & Wordsplayed": [
+   "hip-hop"
+  ],
+  "BABYMETAL": [
+   "rock"
+  ],
+  "Backstreet Boys": [
+   "pop"
+  ],
+  "Brothers of Metal": [
+   "metal"
+  ],
+  "Canon": [
+   "hip-hop"
+  ],
+  "Colter Wall": [
+   "country"
+  ],
+  "Daft Punk": [
+   "electronic"
+  ],
+  "Def Leppard": [
+   "rock"
+  ],
+  "Green Day": [
+   "alternative"
+  ],
+  "Guns N' Roses": [
+   "rock"
+  ],
+  "Jamie Cullum": [
+   "jazz"
+  ],
+  "Kanye West": [
+   "hip-hop"
+  ],
+  "Kendrick Lamar": [
+   "hip-hop"
+  ],
+  "Killer Mike": [
+   "hip-hop"
+  ],
+  "KoЯn": [
+   "metal"
+  ],
+  "Lecrae": [
+   "christian"
+  ],
+  "MGMT": [
+   "rock",
+   "alternative"
+  ],
+  "Mumford & Sons": [
+   "alternative"
+  ],
+  "My Chemical Romance": [
+   "alternative",
+   "punk"
+  ],
+  "Nick Shoulders": [
+   "folk",
+   "country"
+  ],
+  "Queen": [
+   "rock"
+  ],
+  "Run The Jewels": [
+   "hip-hop"
+  ],
+  "Stevie Ray Vaughan And Double Trouble": [
+   "blues",
+   "rock"
+  ],
+  "Summer Dean": [
+   "country"
+  ],
+  "Switchfoot": [
+   "alternative",
+   "rock",
+   "christian"
+  ],
+  "Taking Back Sunday": [
+   "rock"
+  ],
+  "The Hu": [
+   "metal"
+  ],
+  "The Laurie Berkner Band": [
+   "kids"
+  ],
+  "The Sidh": [
+   "folk"
+  ],
+  "The White Stripes": [
+   "rock",
+   "alternative"
+  ],
+  "Tyler, The Creator": [
+   "hip-hop"
+  ],
+  "Van Halen": [
+   "rock"
+  ],
+  "Weezer": [
+   "alternative",
+   "rock"
+  ],
+  "Willie Nelson": [
+   "country"
+  ],
+  "Woody Guthrie": [
+   "folk"
+  ]
+ },
+ "albums": {},
+ "tracks": {}
+}

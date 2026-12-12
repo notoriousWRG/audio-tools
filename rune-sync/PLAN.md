@@ -141,3 +141,15 @@ per album folder, with counts.
   `GET /api/check/metadata` serves the same data. Fixing is done with `rune tags` (#64) or a cleanup rule; no fix buttons yet.
 - The index now also stores `genre` (list) and `pic` (embedded picture). Cache entries without them are re-probed once
   (ffprobe header reads of the whole library) the first time Rune starts after this change.
+
+## Genres (#77) — `genres.py`, `data/genres.json`, `bin/rune genres`
+- Short top-level vocabulary (rock, alternative, punk, metal, hip-hop, pop, country, folk, blues, jazz, soul, electronic,
+  christian, soundtrack, kids, holiday) in tracked `data/genres.json`: `map` (raw tag, lower case -> genres; compound tags like
+  "Rap, Hip-Hop" fall back to piece-wise lookup), `artists` {name: [genres]} (several allowed; spelling variants share an entry),
+  `albums` {"Artist/Album folder": [...]}, `tracks` {"path": [...]}. Resolution: track > album > artist > mapped from the file's own tags.
+  A track with nothing resolved has `genres: []` — never hidden.
+- `library.json` on the card gets an additive `"genres": [...]` per track (omitted when empty); the desktop `/api/library` has it too,
+  with a genre filter in the header and, in "missing tags → genre", a worklist with suggested genres and accept buttons.
+- `rune genres` survey of raw tags -> genres; `--genres-worklist [FILE]` artists still without an entry (+suggestions, editable JSON);
+  `--genres-accept [FILE]` writes them (FILE = edited worklist, else all suggestions); `--genres-accept-sure` only the unambiguous ones;
+  `--genres-tag-json FILE` -> changes for `rune tags --from-json FILE` (dry run unless `--apply`) to put resolved genres into the files.

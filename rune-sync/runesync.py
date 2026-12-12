@@ -15,7 +15,7 @@ from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-import cleanup, library, metacheck, playlists, plays, spotify
+import cleanup, genres, library, metacheck, playlists, plays, spotify
 
 HERE = Path(__file__).resolve().parent
 DEFAULT_SRC = "/media/wr/Green Media/server/data/media/music"
@@ -474,6 +474,9 @@ def write_card_library():
                        "albumartist": cleanup.fix(t.get("albumartist") or ""), "album": t["album"],
                        "track": t.get("track") or 0, "disc": t.get("disc") or 0,
                        "year": t.get("year") or 0, "dur": round((info or {}).get("dur") or 0)})
+        g = genres.resolve(rel_of[cp], info) if info else []      # additive: older apps ignore it; absent = no genre
+        if g:
+            tracks[-1]["genres"] = g
         d = str(Path(cp).parent)
         if d not in covers:
             if d in seen:                       # file transfer: listing a folder costs a round trip, so remember it
@@ -732,7 +735,8 @@ class H(BaseHTTPRequestHandler):
             self.send(json.dumps(library.library(index, canon)))
         elif u.path == "/api/check/metadata":
             self.send(json.dumps({**metacheck.report(index, cfg["src"], canon),
-                                  "artists_no_genre": metacheck.artists_without_genre(index, canon)}))
+                                  "artists_no_genre": metacheck.artists_without_genre(index, canon),
+                                  "genre_vocabulary": genres.vocabulary(), "genre_worklist": genres.worklist(index, canon)}))
         elif u.path == "/art":
             f = library.find_art(cfg["src"], q.get("dir", ""))
             if not f:
@@ -787,6 +791,12 @@ class H(BaseHTTPRequestHandler):
     def do_POST(self):
         n = int(self.headers.get("Content-Length") or 0)
         data = json.loads(self.rfile.read(n) or b"{}")
+        if self.path == "/api/genres/accept":                 # {"artists": {"Name": ["folk", "country"]}}
+            try:
+                n = genres.accept(data.get("artists") or {})
+                return self.send(json.dumps({"ok": True, "n": n}))
+            except ValueError as e:
+                return self.send(json.dumps({"ok": False, "error": str(e)}), code=400)
         if self.path.startswith("/api/player/"):
             try:
                 act = self.path.rsplit("/", 1)[1]
@@ -885,6 +895,11 @@ def main():
     ap.add_argument("--all", action="store_true", help="with --check-metadata: do not cut the folder lists short")
     ap.add_argument("--json", action="store_true", help="with --check-metadata: machine-readable output")
     ap.add_argument("--artists-no-genre", action="store_true", help="with --check-metadata: artists with no genre on any track")
+    ap.add_argument("--genres", action="store_true", help="genre normaliser (#77): survey of the tags and what they map to, then exit")
+    ap.add_argument("--genres-worklist", nargs="?", const="", metavar="FILE", help="with --genres: artists without a genre entry + suggestions (to FILE as editable JSON)")
+    ap.add_argument("--genres-accept", nargs="?", const="", metavar="FILE", help="with --genres: write artist genres into data/genres.json (from FILE, else every suggestion)")
+    ap.add_argument("--genres-accept-sure", action="store_true", help="with --genres: write only the unambiguous suggestions")
+    ap.add_argument("--genres-tag-json", metavar="FILE", help="with --genres: write the changes for `rune tags --from-json FILE` (dry run) to bring file tags in line")
     ap.add_argument("--sync-plays", action="store_true", help="only pull the phone's play log (Rune/plays.jsonl) into the desktop store, then exit")
     ap.add_argument("--sync-hearts", action="store_true", help="only merge hearts between the PC Favorites and the phone, then exit")
     a = ap.parse_args()
@@ -899,6 +914,8 @@ def main():
     pl = playlists.Playlists(cfg, index, card_path, card_files, tracker, lambda r: canon.get(r, r))
     threading.Thread(target=tracker.refresh, daemon=True).start()
     print(f"{len(index)} tracks", file=sys.stderr)
+    if a.genres:
+        return genres.cli(index, canon, a)
     if a.check_metadata:
         if a.artists_no_genre:
             res = metacheck.artists_without_genre(index, canon)
