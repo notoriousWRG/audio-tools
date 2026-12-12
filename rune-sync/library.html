@@ -10,7 +10,9 @@
   body { font: 300 15px Selawik, "Segoe UI", "Open Sans", system-ui, sans-serif; color: var(--fg);
          background: var(--bg) var(--bg-image) center/cover fixed; display: flex; flex-direction: column; overflow: hidden; }
   header { display: flex; align-items: baseline; gap: 28px; padding: 14px 28px 4px; }
-  header h1 { font-weight: 300; font-size: 34px; margin: 0; letter-spacing: -.5px; }
+  @font-face { font-family: Uncial; src: url(/fonts/UncialAntiqua-Regular.ttf); }
+  header h1, .col h2, #queue h2, #mmbox h2, header .tabs a { font-family: Uncial, Selawik, "Segoe UI", system-ui, sans-serif; font-weight: 400; }
+  header h1 { font-size: 34px; margin: 0; letter-spacing: 0; background: linear-gradient(90deg, #3ef2a6, #22d3ee, #9b8cff); -webkit-background-clip: text; background-clip: text; color: transparent; }
   header a { color: var(--muted); text-decoration: none; font-size: 20px; }
   header a:hover { color: var(--fg); }
   header input#q { margin-left: auto; background: #0008; border: 1px solid #fff3; color: var(--fg); padding: 6px 10px;
