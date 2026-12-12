@@ -61,3 +61,11 @@ The app uses `app/src/main/res/font/head.ttf`; to switch, copy the other file ov
 - Queue screen follows the player's real (shuffle) order (#53).
 - Queue, current song, position, shuffle (with its order) and repeat are saved and restored after the app/service is killed; it comes back paused (#57).
 - Multi-disc albums keep one album page, sorted disc then track, with "disc N" separators (disc from the tag, else a `Disc 2`/`CD2` sub-folder) (#60). Artist case variants (`Nobigdyl.`/`nobigdyl.`) were already merged by rune-sync cleanup and again in the app.
+- Listening log (#63, capture only): the service appends one JSON line per listen to `Rune/plays.jsonl` on the card (only the phone writes it).
+  A listen counts as a **play** once the heard time passes 50% of the song or 4 minutes, whichever is first; a shorter one that ends because
+  you moved on is a **skip** (listens under 1 s are not logged). Heard time is real playing time, so pausing or seeking doesn't inflate it.
+  Fields: `v` (1; readers ignore unknown fields), `ts` (epoch ms, listen start), `path` (as in library.json), `key` (normalised `artist|album|title`
+  to re-link after moves/retags), `heard`, `dur`, `outcome` (`played`/`skipped`), `skip_at` (skips), `dev` (per-install id). No tags or playlist
+  context are stored: album/genre are looked up from the library later.
+  Crash safety: each event is fsynced to a spool file in app storage first, then appended to the card and the spool emptied; if the card is away it
+  retries on the next event or service start. A listen in progress is checkpointed every 5 s and logged on the next start if the app was killed.

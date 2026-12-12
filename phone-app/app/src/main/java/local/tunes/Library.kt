@@ -44,6 +44,8 @@ interface Fs {
     fun list(dir: String): List<FEntry>
     fun read(path: String): String?
     fun write(path: String, text: String): Boolean
+    /** Append [text] to the file (created, with its folders, if missing) without rewriting it. */
+    fun append(path: String, text: String): Boolean
     fun uri(path: String): Uri
 }
 
@@ -62,6 +64,17 @@ class FileFs(val root: File) : Fs {
         val f = File(root, path)
         f.parentFile?.mkdirs()
         f.writeText(text)
+        true
+    } catch (e: Exception) {
+        false
+    }
+
+    override fun append(path: String, text: String): Boolean = try {
+        val f = File(root, path)
+        f.parentFile?.mkdirs()
+        // If a cut-off write left a partial line, start on a fresh line so the new events stay parseable.
+        val glue = if (f.length() > 0 && java.io.RandomAccessFile(f, "r").use { it.seek(it.length() - 1); it.read() } != '\n'.code) "\n" else ""
+        java.io.FileOutputStream(f, true).use { it.write((glue + text).toByteArray()); it.fd.sync() }
         true
     } catch (e: Exception) {
         false
@@ -123,6 +136,21 @@ class SafFs(private val ctx: Context, private val tree: Uri, private val rootId:
             ok = target != null
         }
         ok && ctx.contentResolver.openOutputStream(target!!, "wt")?.use { it.write(text.toByteArray()); true } == true
+    } catch (e: Exception) {
+        false
+    }
+
+    override fun append(path: String, text: String): Boolean = try {
+        val parent = path.substringBeforeLast('/', "")
+        val name = path.substringAfterLast('/')
+        var ok = ensureDir(parent)
+        var target: Uri? = null
+        if (ok) {
+            target = if (list(parent).any { !it.isDir && it.name == name }) docUri(path)
+            else DocumentsContract.createDocument(ctx.contentResolver, docUri(parent), "application/octet-stream", name)
+            ok = target != null
+        }
+        ok && ctx.contentResolver.openOutputStream(target!!, "wa")?.use { it.write(text.toByteArray()); true } == true
     } catch (e: Exception) {
         false
     }

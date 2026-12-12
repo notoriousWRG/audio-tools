@@ -20,6 +20,7 @@ class PlaybackService : MediaSessionService() {
     private var session: MediaSession? = null
     private var store: PlaybackStore? = null
     private var armed = false
+    private var plays: PlayTracker? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -42,6 +43,7 @@ class PlaybackService : MediaSessionService() {
                 }
             }
         })
+        plays = PlayTracker(this, player).also { player.addListener(it) }
         store = PlaybackStore(this, player).also { it.restore(); it.start() }
         session = MediaSession.Builder(this, player).setCallback(object : MediaSession.Callback {
             override fun onConnect(s: MediaSession, c: MediaSession.ControllerInfo): MediaSession.ConnectionResult {
@@ -80,6 +82,7 @@ class PlaybackService : MediaSessionService() {
     }
 
     override fun onDestroy() {
+        plays?.shutdown()
         store?.save()
         session?.run {
             player.release()
