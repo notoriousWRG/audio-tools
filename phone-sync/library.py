@@ -3,7 +3,7 @@
 phonesync.py owns the index (rel path -> info incl. tags); this module turns it into a browsable
 library, finds album art, and drives mpv over its JSON IPC socket.
 """
-import json, os, re, shutil, socket, subprocess, tempfile, threading, time
+import hashlib, json, os, re, shutil, socket, subprocess, tempfile, threading, time
 from pathlib import Path
 
 COVERS = ("cover", "folder", "front", "albumart", "album")
@@ -65,16 +65,39 @@ def library(index):
     return out
 
 
+ART_CACHE = Path.home() / ".cache" / "phone-sync" / "art"
+AUDIO = {".flac", ".m4a", ".mp3", ".ogg", ".opus", ".aac", ".wma"}
+
+
 def find_art(src, rel_dir):
-    d = (Path(src) / rel_dir).resolve()
-    if Path(src).resolve() not in d.parents and d != Path(src).resolve():
+    """Folder image if there is one, else art embedded in the first track (extracted + cached)."""
+    root = Path(src).resolve()
+    d = (root / rel_dir).resolve()
+    if root not in d.parents and d != root:
         return None
     try:
-        files = [f for f in d.iterdir() if f.suffix.lower() in IMG and f.stem.lower() in COVERS]
+        entries = list(d.iterdir())
     except OSError:
         return None
-    files.sort(key=lambda f: COVERS.index(f.stem.lower()))
-    return files[0] if files else None
+    files = [f for f in entries if f.suffix.lower() in IMG and f.stem.lower() in COVERS]
+    if files:
+        return min(files, key=lambda f: COVERS.index(f.stem.lower()))
+    tracks = sorted(f for f in entries if f.suffix.lower() in AUDIO)
+    if not tracks or not shutil.which("ffmpeg"):
+        return None
+    out = ART_CACHE / (hashlib.sha1(str(d).encode()).hexdigest() + ".jpg")
+    if not out.exists():
+        ART_CACHE.mkdir(parents=True, exist_ok=True)
+        tmp = out.with_suffix(".tmp.jpg")
+        subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-y", "-i", str(tracks[0]), "-an",
+                        "-frames:v", "1", "-vf", "scale=400:-2", str(tmp)],
+                       capture_output=True, timeout=30)
+        if tmp.exists() and tmp.stat().st_size > 0:
+            tmp.rename(out)
+        else:                       # no embedded art: remember that, so we don't retry every request
+            tmp.unlink(missing_ok=True)
+            out.write_bytes(b"")
+    return out if out.stat().st_size > 0 else None
 
 
 # ---------- mpv ----------
