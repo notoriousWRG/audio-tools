@@ -134,3 +134,15 @@ def test_cli_dry_run_then_apply(lib, capsys):
     assert tagwrite.read_tags(root / rel)["genre"] == ["Jazz", "Soul"]
     assert tagwrite.main(["--src", str(root), "--journal", str(j), "--undo", "--apply"]) == 0
     assert tagwrite.read_tags(root / rel)["genre"] == []
+
+
+def test_backup_dir_copies_original_and_bulk_requires_it(lib, tmp_path_factory):
+    root, rel, j = lib
+    orig = (root / rel).read_bytes()
+    bk = tmp_path_factory.mktemp("bk")
+    edits = tagwrite.plan_edits(root, [{"file": rel, "title": "X"}])
+    r = tagwrite.write_tags(root, edits, apply=True, journal=j, batch="b1", backup_dir=bk)
+    assert r[0]["status"] == "written" and (bk / "b1" / rel).read_bytes() == orig
+    many = [{"file": f"f{i}.flac", "field": "title", "value": "a"} for i in range(tagwrite.BULK + 1)]
+    r = tagwrite.write_tags(root, many, apply=True, journal=j)
+    assert {x["status"] for x in r} == {"refused"} and "backup" in r[0]["reason"]

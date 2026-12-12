@@ -128,7 +128,9 @@ Findings behind the design (checked against the real setup, 2026-12-12):
   ~30 MB). The audio hash was identical before/after for every file and `--undo` restored the tags. Whole run took 0.4 s from
   page cache. A bulk write over the real library therefore reads/writes up to the FLAC share of ~127 GB on a spinning exFAT disk.
 - Writes are in place (not temp-file + rename), so a crash or unplug *during* one file's save can damage that file. The journal
-  is written first, but it is not a backup: take a snapshot/backup of the library before the first bulk write (decision for the user).
+  is written first, but it is not a backup. Decision (user, 2026-12-12): back up before the first bulk write. Implemented as `--backup-dir DIR`, which copies each
+  file to `DIR/<batch>/<path>` just before its tags are written (only the files actually changing, not all 127 GB); an `--apply` over more
+  than 25 files is refused without it (`--no-backup` if you took your own snapshot). Undo restores tags only; restore a damaged file by copying it back.
 
 ## Missing-metadata report (#65) — `metacheck.py`
 Read-only worklist of tracks whose *file tags* lack title, artist, album, album artist, track number, year, genre or cover
