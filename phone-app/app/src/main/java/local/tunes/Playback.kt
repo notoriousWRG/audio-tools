@@ -76,9 +76,9 @@ object Playback {
     fun play(tracks: List<Track>, start: Int, shuffled: Boolean = false) {
         val ctl = c ?: return
         if (tracks.isEmpty()) return
+        if (shuffled) shuffleFromCurrent(arm = true)   // before setMediaItems: the service reshuffles once the queue lands
         ctl.shuffleModeEnabled = shuffled
         ctl.setMediaItems(tracks.map(::mediaItem), start.coerceIn(0, tracks.size - 1), 0L)
-        if (shuffled) shuffleFromCurrent()
         ctl.prepare()
         ctl.play()
     }
@@ -106,8 +106,9 @@ object Playback {
         }
     }
 
-    private fun shuffleFromCurrent() {
-        c?.sendCustomCommand(SessionCommand(PlaybackService.SHUFFLE_FROM_CURRENT, Bundle.EMPTY), Bundle.EMPTY)
+    private fun shuffleFromCurrent(arm: Boolean = false) {
+        val args = Bundle().apply { putBoolean(PlaybackService.ARM, arm) }
+        c?.sendCustomCommand(SessionCommand(PlaybackService.SHUFFLE_FROM_CURRENT, Bundle.EMPTY), args)
     }
     fun cycleRepeat() {
         c?.let {
