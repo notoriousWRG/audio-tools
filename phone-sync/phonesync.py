@@ -27,7 +27,8 @@ CACHE = Path.home() / ".cache" / "phone-sync" / "index.json"
 SEL = HERE / "selection.json"
 
 cfg = {}          # src, dest, bitrate
-index = {}        # rel path -> {size, dur, codec, br}
+index = {}        # rel path -> {size, dur, codec, br, sr, bits, tags}
+canon = {}        # rel -> best-quality twin (same track as FLAC + ALAC etc.); itself when unique
 player = None
 pl = None
 tracker = None
@@ -40,16 +41,17 @@ def probe(path):
     try:
         out = subprocess.run(
             ["ffprobe", "-v", "error", "-select_streams", "a:0", "-show_entries",
-             "stream=codec_name,bit_rate:stream_tags:format=duration,bit_rate:format_tags", "-of", "json", str(path)],
+             "stream=codec_name,bit_rate,sample_rate,bits_per_raw_sample,sample_fmt:stream_tags:format=duration,bit_rate:format_tags", "-of", "json", str(path)],
             capture_output=True, text=True, timeout=60).stdout
         j = json.loads(out)
         st = (j.get("streams") or [{}])[0]
         fm = j.get("format", {})
         br = int(st.get("bit_rate") or fm.get("bit_rate") or 0)
         tags = library.parse_tags({**(fm.get("tags") or {}), **(st.get("tags") or {})})
-        return {"dur": float(fm.get("duration") or 0), "codec": st.get("codec_name", ""), "br": br, "tags": tags}
+        return {"dur": float(fm.get("duration") or 0), "codec": st.get("codec_name", ""), "br": br, "tags": tags,
+                "sr": int(st.get("sample_rate") or 0), "bits": library.bit_depth(st)}
     except Exception:
-        return {"dur": 0.0, "codec": "", "br": 0, "tags": {}}
+        return {"dur": 0.0, "codec": "", "br": 0, "tags": {}, "sr": 0, "bits": 0}
 
 
 def should_copy(info):
@@ -87,7 +89,7 @@ def build_index():
     for rel, p in files:
         st = p.stat()
         o = old.get(rel)
-        if o and "tags" in o and o.get("size") == st.st_size and o.get("mtime") == int(st.st_mtime):
+        if o and "bits" in o and o.get("size") == st.st_size and o.get("mtime") == int(st.st_mtime):
             res[rel] = o
         else:
             todo.append((rel, p, st))
@@ -109,6 +111,8 @@ def build_index():
     CACHE.write_text(json.dumps(res))
     index.clear()
     index.update(res)
+    canon.clear()
+    canon.update(library.canon_map(res))
 
 
 # ---------- selection ----------
@@ -128,13 +132,14 @@ def selected_files(sel):
                 out.append(rel)
                 break
     # the same track can exist as both .flac and .m4a; they'd collide on one .opus output
-    seen, uniq = set(), []
+    groups = {}
     for rel in sorted(out):
-        key = str(Path(rel).with_suffix("")).lower()
-        if key not in seen:
-            seen.add(key)
-            uniq.append(rel)
-    return uniq
+        groups.setdefault(str(Path(rel).with_suffix("")).lower(), []).append(rel)
+    uniq = []
+    for members in groups.values():
+        best = canon.get(members[0], members[0])
+        uniq.append(best if best in members and all(canon.get(m) == best for m in members) else members[0])
+    return sorted(uniq)
 
 
 # ---------- conversion ----------
@@ -262,9 +267,15 @@ def want_set():
     return out
 
 
+def twins(rels):
+    """The given tracks plus their duplicate twins (so a heart/phone click covers both files)."""
+    best = {canon.get(r, r) for r in rels}
+    return {r for r in index if canon.get(r, r) in best}
+
+
 def set_want(rels, on):
     w = want_set()
-    (w.update if on else w.difference_update)(r for r in rels if r in index)
+    (w.update if on else w.difference_update)(twins(r for r in rels if r in index))
     SEL.write_text(json.dumps(compact(w), indent=1))
 
 
@@ -298,7 +309,7 @@ def card_state():
     want = want_set()
     want_paths = {card_path(r) for r in want}
     on = [r for r in index if card_path(r) in cf]
-    add = {r: est_size(index[r]) for r in want if card_path(r) not in cf}
+    add = {card_path(r): est_size(index[canon.get(r, r)]) for r in want if card_path(r) not in cf}   # twins share one card file
     # card copies of tracks that are no longer wanted (a FLAC/ALAC pair shares one card file)
     rm = {r: cf[card_path(r)] for r in index if card_path(r) in cf and card_path(r) not in want_paths}
     return {"mounted": dest_ok, "free": free_space(), "dest": cfg["dest"], "want": sorted(want), "on": on,
@@ -367,7 +378,7 @@ class H(BaseHTTPRequestHandler):
         if u.path == "/":
             self.send((HERE / "library.html").read_bytes(), "text/html; charset=utf-8")
         elif u.path == "/api/library":
-            self.send(json.dumps(library.library(index)))
+            self.send(json.dumps(library.library(index, canon)))
         elif u.path == "/art":
             f = library.find_art(cfg["src"], q.get("dir", ""))
             if not f:
@@ -466,6 +477,20 @@ class H(BaseHTTPRequestHandler):
                 return self.send("{}")
             except ValueError as e:
                 return self.send(json.dumps({"error": str(e)}), code=400)
+        if self.path in ("/api/spotify/match", "/api/spotify/unmatch"):
+            uri, name, rel = data.get("uri", ""), data.get("name", ""), data.get("rel", "")
+            if self.path.endswith("unmatch"):
+                tracker.set_manual(uri, None)
+                return self.send("{}")
+            if rel not in index or not uri.startswith("spotify:track:"):
+                return self.send(json.dumps({"error": "unknown track"}), code=400)
+            rel = canon.get(rel, rel)
+            tracker.set_manual(uri, rel)
+            if name and name in tracker.names():             # you matched it from this playlist: put it in the file too
+                if not pl._file(name).exists():
+                    pl.create(name)
+                pl.add(name, [rel])
+            return self.send("{}")
         if self.path == "/api/rescan":     # pick up newly bought files, then recheck the Spotify lists
             build_index()
             card_cache["t"] = 0
@@ -503,7 +528,7 @@ def main():
         sys.exit(f"source not found: {a.src} (is Green Media mounted?)")
     build_index()
     tracker = spotify.Tracker(HERE / "data" / "spotify", index)
-    pl = playlists.Playlists(cfg, index, card_path, card_files, tracker)
+    pl = playlists.Playlists(cfg, index, card_path, card_files, tracker, lambda r: canon.get(r, r))
     threading.Thread(target=tracker.refresh, daemon=True).start()
     print(f"{len(index)} tracks")
     if a.run_saved:

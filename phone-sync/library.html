@@ -80,6 +80,18 @@
   .spbar { padding: 8px 14px 12px; color: var(--muted); } .spbar b { color: var(--fg); font-weight: 400; }
   .spbar .pbar { height: 8px; margin: 6px 0 0; }
   .spbar button { background: linear-gradient(90deg, var(--accent), var(--accent2)); border: 0; color: #fff; padding: 3px 12px; font: inherit; cursor: pointer; margin-left: 10px; }
+  .lnk { border: 0; background: none; color: var(--accent2); cursor: pointer; font: inherit; font-size: 13px; padding: 0 6px; visibility: hidden; white-space: nowrap; }
+  .it:hover .lnk { visibility: visible; } .gone .lnk { opacity: 1; }
+  .gone:hover { opacity: .85; }
+  #mm { position: fixed; inset: 0; background: #000b; z-index: 20; display: none; align-items: center; justify-content: center; }
+  #mm.show { display: flex; }
+  #mmbox { width: min(720px, 92vw); max-height: 82vh; display: flex; flex-direction: column; background: #101014; border: 1px solid #fff3; }
+  #mmbox h2 { margin: 0; padding: 14px 18px 2px; font-weight: 300; font-size: 24px; }
+  #mmbox .sub { padding: 0 18px 10px; color: var(--muted); font-size: 14px; }
+  #mmq { margin: 0 18px 10px; padding: 8px 10px; background: #000a; border: 1px solid #fff3; color: var(--fg); font: inherit; }
+  #mmres { overflow-y: auto; flex: 1; padding-bottom: 8px; }
+  #mmres .it { cursor: pointer; } #mmres .it:hover { background: linear-gradient(90deg, var(--accent), var(--accent2)); }
+  #mmclose { align-self: flex-end; margin: 0 18px 14px; background: none; border: 1px solid #fff3; color: var(--muted); padding: 5px 14px; font: inherit; cursor: pointer; }
   .missing .t { color: #f77; text-decoration: line-through; opacity: .8; }
   .x { border: 0; background: none; color: inherit; cursor: pointer; font-size: 16px; visibility: hidden; padding: 0 6px; }
   .it:hover .x { visibility: visible; }
@@ -102,6 +114,7 @@
   <section class="col"><h2>songs</h2><div class="list" id="songs"></div></section>
 </main>
 <div id="menu"></div>
+<div id="mm"><div id="mmbox"><h2>match to a file in your library</h2><div class="sub" id="mmsub"></div><input id="mmq" type="search" placeholder="search your library"><div id="mmres"></div><button id="mmclose">cancel</button></div></div>
 <div id="queue"><h2>queue <button id="qclear">clear</button></h2><div class="list" id="qlist"></div></div>
 <div id="now">
   <div class="art" id="nart"></div>
@@ -124,6 +137,7 @@ const post = (p, b) => fetch(p, {method:'POST', body: JSON.stringify(b||{})}).th
 const ci = (a, b) => a.localeCompare(b, undefined, {sensitivity:'base', numeric:true});
 const strip = s => s.replace(/^(the|a|an)\s+/i, '');
 
+const addById = t => { byId[t.id] = t; (t.alts || []).forEach(a => byId[a] = t); };
 let tracks = [], byId = {}, artists = new Map(), selArtist = null, selAlbum = null, filter = '';
 let st = {}, queue = [], qver = -1, seeking = false;
 
@@ -201,7 +215,7 @@ function setView(v) {
 $('rescan').onclick = async () => {
   $('rescan').textContent = '↻ scanning…';
   await post('/api/rescan');
-  tracks = await (await fetch('/api/library')).json(); byId = {}; tracks.forEach(t => byId[t.id] = t);
+  tracks = await (await fetch('/api/library')).json(); byId = {}; tracks.forEach(addById);
   group(); await Promise.all([loadCard(), loadPls()]); if (view === 'playlists' && selPl) await openPl(selPl); else draw();
   $('rescan').textContent = '↻ rescan';
 };
@@ -252,6 +266,8 @@ function drawPlaylists() {
     let d;
     if (e.missing) {
       d = row('gone', `<span class="num">–</span><span class="t">${esc(e.title)} <small>${esc(e.artist)} · ${esc(e.album)}</small></span><small>not in library</small>`);
+      const mb = document.createElement('button'); mb.className = 'lnk'; mb.textContent = 'I have this…'; mb.title = 'match this to a file in your library';
+      mb.onclick = ev => { ev.stopPropagation(); openMatch(e); }; d.append(mb);
       return el.append(d);
     }
     if (t) {
@@ -262,12 +278,39 @@ function drawPlaylists() {
     } else d = row('missing', `<span class="num">!</span><span class="t" title="file not found in the library">${esc(e.raw)}</span>`);
     const x = document.createElement('button'); x.className = 'x'; x.textContent = '×'; x.title = 'remove from playlist';
     x.onclick = ev => { ev.stopPropagation(); post('/api/playlist/remove', t ? {name: selPl, files: [t.id]} : {name: selPl, raws: [e.raw]}).then(() => { loadPls(); openPl(selPl); }); };
+    if (e.manual) {
+      const ub = document.createElement('button'); ub.className = 'lnk'; ub.textContent = 'undo match'; ub.title = 'matched by hand — click to unmatch';
+      ub.onclick = ev => { ev.stopPropagation(); post('/api/spotify/unmatch', {uri: e.uri}).then(() => { loadPls(); openPl(selPl); }); }; d.append(ub);
+    }
     if (e.inList !== false) d.append(x);
     if (e.inList === false) d.classList.add('gone');
     el.append(d);
   });
   mark();
 }
+const sn = x => x.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/['’`]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+function openMatch(e) {
+  const q = $('mmq'), res = $('mmres');
+  $('mmsub').textContent = `Spotify: ${e.title} — ${e.artist} · ${e.album}${e.dur ? ' · ' + mmss(e.dur) : ''}`;
+  q.value = e.title; $('mm').classList.add('show');
+  const draw = () => {
+    const w = sn(q.value).split(' ').filter(Boolean); res.textContent = '';
+    let hits = w.length ? tracks.filter(t => { const h = t._s || (t._s = sn(t.title + ' ' + t.by + ' ' + t.artist + ' ' + t.album)); return w.every(x => h.includes(x)); }) : [];
+    if (e.dur) hits.sort((a, b) => Math.abs(a.t - e.dur) - Math.abs(b.t - e.dur));
+    if (!hits.length) res.innerHTML = '<div class="empty">nothing found — try fewer words</div>';
+    hits.slice(0, 80).forEach(t => {
+      const d = row('', `<span class="t">${esc(t.title)} <small>${esc(t.by)} · ${esc(t.album)}</small></span><small>${mmss(t.t)}</small>`, async () => {
+        await post('/api/spotify/match', {uri: e.uri, rel: t.id, name: selPl});
+        $('mm').classList.remove('show'); await loadPls(); openPl(selPl);
+      });
+      res.append(d);
+    });
+  };
+  q.oninput = draw; draw(); q.focus(); q.select();
+}
+$('mmclose').onclick = () => $('mm').classList.remove('show');
+$('mm').onclick = ev => { if (ev.target === $('mm')) $('mm').classList.remove('show'); };
+document.addEventListener('keydown', ev => { if (ev.key === 'Escape') $('mm').classList.remove('show'); });
 function plPlay(name) {
   const list = (name === selPl ? plEntries : []).filter(e => e.id && e.inList !== false && byId[e.id]).map(e => byId[e.id]);
   if (list.length) playList(list);
@@ -386,9 +429,10 @@ function drawSongs() {
     const d = row('s', `<span class="num">${selAlbum && t.n ? t.n : ''}</span><span class="t">${esc(t.title)}${!selAlbum ? ` <small>${esc(t.album)}</small>` : ''}</span><small>${mmss(t.t)}</small>`,
       () => { el.querySelectorAll('.it.sel').forEach(x => x.classList.remove('sel')); d.classList.add('sel'); },
       () => playList(list, i), () => addList([t]), [t]);
-    d.insertBefore(heartBtn(t), d.querySelector('.ph')); d.dataset.id = t.id; el.append(d);
+    d.insertBefore(heartBtn(t), d.querySelector('.ph')); d.dataset.id = t.id; d.title = trackTip(t); el.append(d);
   });
 }
+function trackTip(t) { return t.q + (t.alts.length ? ` — also on disk as ${t.alts.map(a => a.split('.').pop()).join(', ')}; this one plays` : ''); }
 function mark() {   // highlight the currently playing track
   const id = queue[st.pos];
   document.querySelectorAll('#songs .it, #qlist .it').forEach(d => d.classList.toggle('playing', !!id && d.dataset.id === id && (d.dataset.q === undefined || +d.dataset.q === st.pos)));
@@ -441,7 +485,7 @@ document.addEventListener('keydown', e => {
 
 (async () => {
   tracks = await (await fetch('/api/library')).json();
-  tracks.forEach(t => byId[t.id] = t);
+  tracks.forEach(addById);
   await Promise.all([loadCard(), loadPls()]); group(); draw(); poll();
   fetch('/api/progress').then(r => r.json()).then(j => { if (j.state === 'running') { cardBusy = true; cprog(); } });
 })();

@@ -47,9 +47,9 @@ def resolve(raw, nfc):
 
 
 class Playlists:
-    def __init__(self, cfg, index, card_path, card_files, tracker=None):
+    def __init__(self, cfg, index, card_path, card_files, tracker=None, canon=lambda r: r):
         self.cfg, self.index, self.card_path, self.card_files = cfg, index, card_path, card_files
-        self.tracker = tracker
+        self.tracker, self.canon = tracker, canon
 
     # -- masters
     @property
@@ -74,7 +74,10 @@ class Playlists:
         if not f.is_file():
             return []
         nfc = _nfc_map(self.index)
-        return [{"raw": r, "id": resolve(r, nfc)} for r in parse(_read(f))]
+        return [{"raw": r, "id": self._c(resolve(r, nfc))} for r in parse(_read(f))]
+
+    def _c(self, rel):
+        return self.canon(rel) if rel else rel
 
     def _write(self, name, raws):
         self.root.mkdir(exist_ok=True)
@@ -104,9 +107,9 @@ class Playlists:
             if name != FAVORITES:
                 raise ValueError("no such playlist")
         cur = [e["raw"] for e in self.entries(name)]
-        nfc = _nfc_map(self.index)
-        have = {resolve(r, nfc) for r in cur}
+        have = {e["id"] for e in self.entries(name)}
         for rel in rels:
+            rel = self._c(rel)
             if rel in self.index and rel not in have:
                 cur.append("../" + rel)
                 have.add(rel)
@@ -114,7 +117,7 @@ class Playlists:
 
     def remove(self, name, rels=(), raws=()):
         nfc = _nfc_map(self.index)
-        drop, dropraw = set(rels), set(raws)
+        drop, dropraw = {self._c(r) for r in rels}, set(raws)
         keep = [e["raw"] for e in self.entries(name) if not ((e["id"] and e["id"] in drop) or e["raw"] in dropraw)]
         self._write(name, keep)
 
@@ -195,17 +198,21 @@ class Playlists:
         have = {key(e["id"]): e for e in entries if e["id"]}
         out, used, new = [], set(), []
         for r in st["rows"]:
-            if not r["rel"]:
-                out.append({"missing": True, "title": r["title"], "artist": r["artist"], "album": r["album"]})
+            rel = self.tracker.eff(r)
+            if not rel:
+                out.append({"missing": True, "title": r["title"], "artist": r["artist"], "album": r["album"],
+                            "uri": r["uri"], "dur": r["dur"]})
                 continue
-            k = key(r["rel"])
+            hand = self.tracker.manual.get(r["uri"]) == rel
+            k = key(rel)
             if k in have:
                 used.add(k)
-                out.append({**have[k], "inList": True})
+                out.append({**have[k], "inList": True, "uri": r["uri"], "manual": hand})
             else:
-                out.append({"raw": "../" + r["rel"], "id": r["rel"], "inList": False})
-                if r["rel"] not in new:
-                    new.append(r["rel"])
+                rel = self._c(rel)
+                out.append({"raw": "../" + rel, "id": rel, "inList": False, "uri": r["uri"], "manual": hand})
+                if rel not in new:
+                    new.append(rel)
         out += [{**e, "inList": True} for e in entries if not e["id"] or key(e["id"]) not in used]
-        miss = sum(1 for r in st["rows"] if not r["rel"])
+        miss = sum(1 for r in st["rows"] if not self.tracker.eff(r))
         return {"entries": out, "sp": {"total": st["total"], "have": st["total"] - miss, "missing": miss, "new": new}}

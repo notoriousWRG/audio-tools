@@ -133,14 +133,31 @@ class Tracker:
 
     def __init__(self, data_dir, index):
         self.dir, self.index = Path(data_dir), index
-        self.status = {}        # playlist name -> {"total", "rows": [{title, artist, album, rel|None}]}
+        self.status = {}        # playlist name -> {"total", "rows": [{title, artist, album, uri, dur, rel|None}]}
         self.ready = False
+        self.manual_file = self.dir.parent / "manual-matches.json"
+        try:
+            self.manual = json.loads(self.manual_file.read_text())      # {track uri: library path}, picked by hand
+        except Exception:
+            self.manual = {}
+
+    def set_manual(self, uri, rel):
+        if rel:
+            self.manual[uri] = rel
+        else:
+            self.manual.pop(uri, None)
+        self.manual_file.write_text(json.dumps(self.manual, indent=1, sort_keys=True))
+
+    def eff(self, row):
+        """Library path for a Spotify row: the hand-picked one if it still exists, else the automatic match."""
+        m = self.manual.get(row.get("uri"))
+        return m if m in self.index else row["rel"]
 
     def names(self):
         return {pretty(p.stem): p for p in sorted(self.dir.glob("*.csv"))} if self.dir.is_dir() else {}
 
     def _fingerprint(self):
-        h = hashlib.sha1()
+        h = hashlib.sha1(b"v2")
         for r in sorted(self.index):
             h.update(r.encode()); h.update(b"\0")
         for n, p in sorted(self.names().items()):
@@ -164,7 +181,8 @@ class Tracker:
             for row in read_csv(p):
                 rel, _ = m.find(row)
                 rows.append({"title": row["Track Name"], "artist": row["Artist Name(s)"].replace(";", ", "),
-                             "album": row["Album Name"], "rel": rel})
+                             "album": row["Album Name"], "uri": row["Track URI"],
+                             "dur": round(int(row["Track Duration (ms)"] or 0) / 1000), "rel": rel})
             out[name] = {"total": len(rows), "rows": rows}
         self.status, self.ready = out, True
         try:
@@ -177,5 +195,5 @@ class Tracker:
         s = self.status.get(name)
         if not s:
             return None
-        have = sum(1 for r in s["rows"] if r["rel"])
+        have = sum(1 for r in s["rows"] if self.eff(r))
         return {"total": s["total"], "have": have, "missing": s["total"] - have}

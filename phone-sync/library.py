@@ -3,7 +3,7 @@
 phonesync.py owns the index (rel path -> info incl. tags); this module turns it into a browsable
 library, finds album art, and drives mpv over its JSON IPC socket.
 """
-import hashlib, json, os, re, shutil, socket, subprocess, tempfile, threading, time
+import hashlib, json, os, re, unicodedata, shutil, socket, subprocess, tempfile, threading, time
 from pathlib import Path
 
 COVERS = ("cover", "folder", "front", "albumart", "album")
@@ -43,10 +43,55 @@ def _from_path(rel):
     }
 
 
-def library(index):
-    """Flat track list for the page; grouped client-side."""
+LOSSLESS = {"flac", "alac", "wav", "pcm_s16le", "pcm_s24le", "pcm_s32le", "ape", "wavpack", "tta"}
+
+
+def bit_depth(stream):
+    """ffprobe stream dict -> bits per sample (0 if unknown, e.g. lossy)."""
+    b = _int(stream.get("bits_per_raw_sample")) or _int(stream.get("bits_per_sample"))
+    if b:
+        return b
+    return {"s16": 16, "s16p": 16, "s32": 32, "s32p": 32, "flt": 32, "fltp": 32}.get(stream.get("sample_fmt") or "", 0)
+
+
+def quality(info):
+    """Higher is better: lossless beats lossy, then bit depth, then sample rate, then FLAC over ALAC on a tie."""
+    c = info.get("codec") or ""
+    return (c in LOSSLESS, info.get("bits") or 0, info.get("sr") or 0, c == "flac", info.get("br") or 0)
+
+
+def _key(rel):
+    return unicodedata.normalize("NFC", str(Path(rel).with_suffix(""))).lower()
+
+
+def canon_map(index, tol=1.5):
+    """{rel: best twin}. Twins = same path apart from the file type and the same length (so two
+    different editions that happen to share a name are left alone)."""
+    groups = {}
+    for rel in index:
+        groups.setdefault(_key(rel), []).append(rel)
+    out = {}
+    for members in groups.values():
+        durs = [index[r].get("dur") or 0 for r in members]
+        if len(members) > 1 and max(durs) - min(durs) <= tol:
+            best = max(members, key=lambda r: quality(index[r]))
+            out.update({r: best for r in members})
+        else:
+            out.update({r: r for r in members})
+    return out
+
+
+def library(index, canon=None):
+    """Track list for the page, one entry per song (best-quality twin); grouped client-side."""
+    canon = canon or {}
+    alts = {}
+    for r, p in canon.items():
+        if r != p:
+            alts.setdefault(p, []).append(r)
     out = []
     for rel, info in index.items():
+        if canon.get(rel, rel) != rel:
+            continue
         tg = info.get("tags") or {}
         fb = _from_path(rel)
         artist = tg.get("albumartist") or tg.get("artist") or fb["artist"] or "Unknown artist"
@@ -61,6 +106,8 @@ def library(index):
             "y": tg.get("year") or 0,
             "t": round(info.get("dur") or 0),
             "dir": str(Path(rel).parent),
+            "alts": alts.get(rel, []),
+            "q": f"{info.get('codec', '')} {(info.get('bits') or '')}{'/' if info.get('bits') else ''}{round((info.get('sr') or 0) / 1000, 1):g}k".strip(),
         })
     return out
 
