@@ -4,7 +4,7 @@
     python3 playlist-match/match.py CSV_DIR [--lib DIR] [--out DIR] [--write]
 
 --write puts <lib>/_playlists/Name.m3u (master copy, real extensions, paths relative ../Artist/...).
-No phone variants: phone-sync generates the card copy when a playlist is added to the device.
+No phone variants: rune-sync generates the card copy when a playlist is added to the device.
 report.json lands in --out; playlist-match/issues.py turns it into one GitHub issue per playlist.
 """
 import argparse, csv, json, sys
@@ -12,10 +12,10 @@ from pathlib import Path
 
 import importlib.util
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE.parent / "phone-sync"))   # phonesync.py imports sibling modules
-spec = importlib.util.spec_from_file_location("phonesync", HERE.parent / "phone-sync" / "phonesync.py")
+sys.path.insert(0, str(HERE.parent / "rune-sync"))   # runesync.py imports sibling modules
+spec = importlib.util.spec_from_file_location("runesync", HERE.parent / "rune-sync" / "runesync.py")
 ps = importlib.util.module_from_spec(spec); spec.loader.exec_module(ps)
-import spotify   # shared matcher (phone-sync/spotify.py)
+import spotify   # shared matcher (rune-sync/spotify.py)
 
 ap = argparse.ArgumentParser()
 ap.add_argument("csvs", type=Path, help="folder of Exportify CSVs")
@@ -26,7 +26,7 @@ a = ap.parse_args()
 LIB, CSVS, OUT, WRITE = a.lib, a.csvs, a.out, a.write
 AUDIO = ps.AUDIO
 
-cache = json.load(open(Path.home() / ".cache/phone-sync/index.json"))
+cache = json.load(open(Path.home() / ".cache/rune-sync/index.json"))
 
 
 # --- index library

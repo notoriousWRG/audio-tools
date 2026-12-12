@@ -69,4 +69,4 @@ python3 playlist-match/issues.py report.json                           # one Git
 ```
 
 Only tracks already in the library are written. Each playlist gets a normal `.m3u` and a `(phone).m3u`
-whose paths use `.opus` where `phone-sync` converts; copy `_playlists/` to the card by hand.
+whose paths use `.opus` where `rune-sync` converts; copy `_playlists/` to the card by hand.

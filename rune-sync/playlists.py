@@ -14,6 +14,22 @@ CARD_DIR = "Playlists"
 BAD = re.compile(r'[\\/:*?"<>|\x00-\x1f]')
 
 
+direct = lambda: False      # set by runesync: True when the card is an MTP mount (no atomic rename there)
+
+
+def write_text_atomic(f, text):
+    """Write a text file via a .part rename, or straight over the old file on MTP (rename is unreliable there)."""
+    f = Path(f)
+    f.parent.mkdir(parents=True, exist_ok=True)
+    if direct():
+        f.unlink(missing_ok=True)
+        f.write_text(text, encoding="utf-8")
+        return
+    tmp = f.with_name(f.name + ".part")
+    tmp.write_text(text, encoding="utf-8")
+    tmp.replace(f)
+
+
 def clean_name(name):
     n = BAD.sub("_", (name or "").strip()).strip(". ")
     return n[:120]
@@ -161,11 +177,7 @@ class Playlists:
 
     def write_card(self, name):
         text, missing = self.card_text(name)
-        f = self._card_file(name)
-        f.parent.mkdir(parents=True, exist_ok=True)
-        tmp = f.with_name(f.name + ".part")
-        tmp.write_text(text, encoding="utf-8")
-        tmp.replace(f)
+        write_text_atomic(self._card_file(name), text)
         return missing
 
     def remove_card(self, name):

@@ -1,4 +1,4 @@
-# phone-sync → local phone-media manager (Zune-style)
+# Rune desktop (rune-sync, formerly phone-sync) → local phone-media manager (Zune-style)
 
 Single local tool, run on demand (no always-on server). Python stdlib server + one web page,
 mpv as the playback engine. Replaces Strawberry for day-to-day use once it feels good.
@@ -52,8 +52,8 @@ mpv as the playback engine. Replaces Strawberry for day-to-day use once it feels
 5. **Later:** more themes, pictures tab, audiobooks.
 
 ## Current state
-Milestones 1-3 are built and committed. Run `python3 phone-sync/phonesync.py` -> http://127.0.0.1:8765.
-- `phonesync.py`: server, ffprobe index (tags cached in `~/.cache/phone-sync/index.json`), convert/copy
+Milestones 1-3 are built and committed. Run `python3 rune-sync/runesync.py` -> http://127.0.0.1:8765.
+- `runesync.py`: server, ffprobe index (tags cached in `~/.cache/rune-sync/index.json`), convert/copy
   engine, card scan, want/apply/remove API. `library.py`: library grouping, album art (folder image, else
   embedded art extracted + cached), mpv over IPC. `playlists.py`: masters, Favorites, phone copy.
   `library.html`: the page. `themes/default/`: swappable background.
@@ -61,6 +61,27 @@ Milestones 1-3 are built and committed. Run `python3 phone-sync/phonesync.py` ->
   `selection.json` (tracked) is the wanted set; "on card" is read from the card itself.
 - Playlists: masters in `<music>/_playlists`; deleting moves to `_playlists/_deleted/`. Phone copy at
   `<card>/Playlists/<Name>.m3u`; state none / current / out of date / tracks missing.
-- Not done / known gaps: Selawik font not bundled (drop `Selawik*.ttf` into `phone-sync/fonts/`);
+- Not done / known gaps: Selawik font not bundled (drop `Selawik*.ttf` into `rune-sync/fonts/`);
   ~91 albums have no art anywhere; playlists can't be renamed or reordered; phone player not yet
   confirmed to resolve `Playlists/` relative paths; audio output and media keys untested.
+
+## Update 2026-12-12: Rune rename, phone hearts, file-transfer sync
+- Renamed phone-sync -> rune-sync (`runesync.py`, launcher `bin/rune`; `bin/music` forwards). Cache is `~/.cache/rune-sync/`.
+- Hearts, two-way: each sync (after the copy step) three-way merges the Favorites master with
+  `<card>/Playlists/Phone Hearts.m3u`, using the last merged set as the base (`~/.cache/rune-sync/phone-hearts-seen.json`):
+  added on either side = added, removed on either side = removed. The merged set is written to both. Only tracks that are on
+  the card go in the phone file; the rest stay in Favorites. `--sync-hearts` does only this. The phone app adopts the card
+  file when its content differs from what the app last wrote. Card bar: "♥ n hearts to sync".
+- File-transfer (MTP) sync: with the card out of the reader and the phone on File transfer and opened once in
+  the file manager, the card is found at `/run/user/<uid>/gvfs/mtp:*/MUSIC` (default destination only).
+  In that mode files are encoded into `~/.cache/rune-sync/stage/`, copied one at a time (no `.part` rename),
+  size-checked, and journalled in `mtp-pending.json` so a cut-short copy is deleted next run.
+  Free space comes from `gio info`. Tested on the real phone 2026-12-12: library.json overwrite, small file copy and free space work. A full card scan takes ~80 s over MTP, so MTP mode keeps an inventory (library.json on the card + our own writes) and a cover cache; "rescan" forces a real scan.
+
+## Update 2026-12-12 (2): cleanup rules, aurora theme
+- `cleanup.py` + `data/cleanup.json` (tracked): artist spellings that differ only in case/punctuation/"The"/"Last, First"
+  merge automatically (most common spelling wins); `artist_aliases` overrides anything else. Applied in the desktop
+  library view and in the `library.json` written to the card, so the phone gets cleanups on its next sync.
+  `--cleanup-report` lists the merges. Source files are never edited. New rule kinds = new keys in the same file.
+- Aurora palette (green / teal / violet over midnight) is the default desktop theme (`themes/aurora`); the pink
+  theme stays in `themes/default` for a future picker. Phone uses the same palette.

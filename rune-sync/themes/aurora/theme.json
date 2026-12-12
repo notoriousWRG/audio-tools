@@ -1,0 +1,10 @@
+{
+  "name": "aurora",
+  "accent": "#0f9f7a",
+  "accent2": "#8a7cf5",
+  "fg": "#eef3f7",
+  "muted": "#8e9aaa",
+  "bg": "#060a12",
+  "panel": "rgba(4,8,16,0.5)",
+  "background": "background.svg"
+}

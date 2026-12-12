@@ -1,6 +1,6 @@
 """Match Spotify (Exportify) playlist rows against the library, and track what is still missing.
 
-Shared by playlist-match/match.py (writes the master .m3u files) and the phone-sync server (shows the
+Shared by playlist-match/match.py (writes the master .m3u files) and the rune-sync server (shows the
 missing tracks in the playlist view), so both always agree on what counts as "have it".
 Stdlib only.
 """
@@ -8,7 +8,7 @@ import csv, difflib, hashlib, json, re, unicodedata
 from collections import defaultdict
 from pathlib import Path
 
-CACHE = Path.home() / ".cache" / "phone-sync" / "spotify-status.json"
+CACHE = Path.home() / ".cache" / "rune-sync" / "spotify-status.json"
 
 
 def norm(s):

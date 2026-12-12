@@ -1,10 +1,12 @@
-"""Library view + mpv playback for phone-sync (milestone 1). Stdlib only.
+"""Library view + mpv playback for Rune desktop (milestone 1). Stdlib only.
 
-phonesync.py owns the index (rel path -> info incl. tags); this module turns it into a browsable
+runesync.py owns the index (rel path -> info incl. tags); this module turns it into a browsable
 library, finds album art, and drives mpv over its JSON IPC socket.
 """
 import hashlib, json, os, re, unicodedata, shutil, socket, subprocess, tempfile, threading, time
 from pathlib import Path
+
+import cleanup
 
 COVERS = ("cover", "folder", "front", "albumart", "album")
 IMG = (".jpg", ".jpeg", ".png", ".webp")
@@ -94,14 +96,14 @@ def library(index, canon=None):
             continue
         tg = info.get("tags") or {}
         fb = _from_path(rel)
-        artist = tg.get("albumartist") or tg.get("artist") or fb["artist"] or "Unknown artist"
+        artist = cleanup.fix(tg.get("albumartist") or tg.get("artist") or fb["artist"] or "Unknown artist")
         out.append({
             "id": rel,
             "artist": artist,
             "album": tg.get("album") or fb["album"] or "Unknown album",
             "title": tg.get("title") or fb["title"],
             "by": tg.get("artist") or artist,
-            "n": tg.get("track") or fb["track"],
+            "n": cleanup.track_no(rel) or tg.get("track") or fb["track"],
             "d": tg.get("disc") or 1,
             "y": tg.get("year") or 0,
             "t": round(info.get("dur") or 0),
@@ -112,12 +114,15 @@ def library(index, canon=None):
     return out
 
 
-ART_CACHE = Path.home() / ".cache" / "phone-sync" / "art"
+ART_CACHE = Path.home() / ".cache" / "rune-sync" / "art"
 AUDIO = {".flac", ".m4a", ".mp3", ".ogg", ".opus", ".aac", ".wma"}
 
 
 def find_art(src, rel_dir):
-    """Folder image if there is one, else art embedded in the first track (extracted + cached)."""
+    """Cleanup-rule cover, else folder image, else art embedded in the first track (extracted + cached)."""
+    ruled = cleanup.art_file(rel_dir)
+    if ruled:
+        return ruled
     root = Path(src).resolve()
     d = (root / rel_dir).resolve()
     if root not in d.parents and d != root:
@@ -151,7 +156,7 @@ def find_art(src, rel_dir):
 class Player:
     def __init__(self, src):
         self.src = Path(src)
-        self.sock_path = os.path.join(tempfile.gettempdir(), f"phonesync-mpv-{os.getpid()}.sock")
+        self.sock_path = os.path.join(tempfile.gettempdir(), f"runesync-mpv-{os.getpid()}.sock")
         self.proc = None
         self.sock = None
         self.buf = b""

@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Start the Rune desktop app (rune-sync) (http://127.0.0.1:8765), or just open it if it's already running.
+# Extra args go to runesync.py, e.g.  rune --dest /media/wr/OTHERCARD
+here="$(dirname "$(readlink -f "$0")")"
+port=8765
+if (exec 3<>/dev/tcp/127.0.0.1/$port) 2>/dev/null; then
+  echo "already running -> opening http://127.0.0.1:$port"
+  xdg-open "http://127.0.0.1:$port" >/dev/null 2>&1
+else
+  exec python3 "$here/../rune-sync/runesync.py" "$@"
+fi

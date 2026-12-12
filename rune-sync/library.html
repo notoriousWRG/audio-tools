@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>music</title>
+<html lang="en"><head><meta charset="utf-8"><title>rune</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="/fonts.css">
 <style>
-  :root { --accent:#f0436f; --accent2:#ff8a2a; --fg:#f2f2f2; --muted:#9a9aa2; --bg:#0b0b0e;
+  :root { --accent:#0f9f7a; --accent2:#8a7cf5; --fg:#eef3f7; --muted:#8e9aaa; --bg:#060a12;
           --panel:rgba(0,0,0,.45); --bg-image:none; }
   * { box-sizing: border-box; }
   html, body { height: 100%; margin: 0; }
@@ -103,7 +103,7 @@
   .empty { padding: 14px; color: var(--muted); }
 </style></head><body>
 <header>
-  <h1>music</h1><span class="tabs"><a id="tabc" class="on">collection</a><a id="tabp">playlists</a></span><a id="rescan" title="rescan the library for new files">↻ rescan</a>
+  <h1>rune</h1><span class="tabs"><a id="tabc" class="on">collection</a><a id="tabp">playlists</a></span><a id="rescan" title="rescan the library for new files">↻ rescan</a>
   <div id="card"></div>
   <input id="q" type="search" placeholder="search">
 </header>
@@ -144,10 +144,10 @@ let st = {}, queue = [], qver = -1, seeking = false;
 // ---- theme
 (async () => {
   try {
-    const t = await (await fetch('/api/theme?name=default')).json(), s = document.documentElement.style;
+    const t = await (await fetch('/api/theme?name=aurora')).json(), s = document.documentElement.style;
     for (const [k, v] of Object.entries({'--accent':t.accent,'--accent2':t.accent2,'--fg':t.fg,'--muted':t.muted,'--bg':t.bg,'--panel':t.panel}))
       if (v) s.setProperty(k, v);
-    if (t.background) s.setProperty('--bg-image', `url(/themes/${t.name||'default'}/${t.background})`);
+    if (t.background) s.setProperty('--bg-image', `url(/themes/${t.name||'aurora'}/${t.background})`);
   } catch (e) {}
 })();
 
@@ -359,7 +359,7 @@ function wantToggle(list) {
   post('/api/card/want', {files: list.map(t => t.id), on}).then(loadCard);
   draw(); renderCard();
 }
-const gb = b => b >= 1e9 ? (b/1e9).toFixed(1) + ' GB' : (b/1e6).toFixed(0) + ' MB';
+const gb = b => b == null ? '?' : b >= 1e9 ? (b/1e9).toFixed(1) + ' GB' : (b/1e6).toFixed(0) + ' MB';
 async function loadCard() {
   try {
     const c = await (await fetch('/api/card')).json();
@@ -375,8 +375,9 @@ function renderCard() {
     (card.add ? `<span class="gain">+${card.add} songs · ${gb(add)}</span>` : '') +
     (card.rm ? `<span class="loss">−${card.rm} songs · ${gb(rm)}</span>` : '') +
     (card.rm ? `<label><input type="checkbox" id="crm"> also remove</label>` : '') +
-    `<button id="capply" ${(card.add || card.rm) && !cardBusy ? '' : 'disabled'}>${card.add || card.rm ? 'sync' : 'in sync'}</button>`;
-  if (add - rm > card.free) { el.querySelector('.gain').textContent += ' — too big'; el.querySelector('button').disabled = true; }
+    (card.hearts ? `<span class="gain">♥ ${card.hearts} hearts to sync</span>` : '') +
+    `<button id="capply" ${(card.add || card.rm || card.hearts) && !cardBusy ? '' : 'disabled'}>${card.add || card.rm || card.hearts ? 'sync' : 'in sync'}</button>`;
+  if (card.free != null && add - rm > card.free) { el.querySelector('.gain').textContent += ' — too big'; el.querySelector('button').disabled = true; }
   const b = $('capply'); if (b) b.onclick = applyCard;
 }
 async function applyCard() {
@@ -390,7 +391,8 @@ async function applyCard() {
 async function cprog() {
   const j = await (await fetch('/api/progress')).json(), p = $('cprog');
   p.innerHTML = `${j.state === 'done' ? '✓ ' : ''}${j.state}: ${j.done}/${j.total} — ${j.encoded} converted, ${j.copied} copied, ${j.skipped} already there` +
-    (j.removed ? `, ${j.removed} removed` : '') + (j.current ? ' · <span></span>' : '') +
+    (j.removed ? `, ${j.removed} removed` : '') +
+    (j.hearts && (j.hearts.to_pc || j.hearts.to_phone) ? `, ♥ ${j.hearts.to_pc} to PC, ${j.hearts.to_phone} to phone` : '') + (j.current ? ' · <span></span>' : '') +
     (j.errors.length ? `<div class="err">${j.errors.length} errors: ${esc(j.errors.slice(0, 3).join(' | '))}</div>` : '');
   if (j.current) p.querySelector('span').textContent = j.current;
   if (j.state === 'running') return setTimeout(cprog, 800);
