@@ -15,7 +15,7 @@ from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-import cleanup, library, playlists, spotify
+import cleanup, library, playlists, plays, spotify
 
 HERE = Path(__file__).resolve().parent
 DEFAULT_SRC = "/media/wr/Green Media/server/data/media/music"
@@ -38,7 +38,7 @@ canon = {}        # rel -> best-quality twin (same track as FLAC + ALAC etc.); i
 player = None
 pl = None
 tracker = None
-job = {"state": "idle", "done": 0, "total": 0, "current": "", "errors": [], "copied": 0, "encoded": 0, "skipped": 0, "removed": 0, "hearts": None}
+job = {"state": "idle", "done": 0, "total": 0, "current": "", "errors": [], "copied": 0, "encoded": 0, "skipped": 0, "removed": 0, "hearts": None, "plays": None}
 lock = threading.Lock()
 
 
@@ -320,7 +320,7 @@ def phase(name):
 def run_job(files, removes=(), after=None):
     with lock:
         job.update(state="running", done=0, total=len(files), current="", errors=[], copied=0, encoded=0,
-                   skipped=0, removed=0, hearts=None)
+                   skipped=0, removed=0, hearts=None, plays=None)
     if not Path(cfg["dest"]).is_dir():
         with lock:
             job["errors"].append(f"{cfg['dest']} is not mounted (phone locked or unplugged?)")
@@ -360,6 +360,14 @@ def run_job(files, removes=(), after=None):
     except Exception as e:
         with lock:
             job["errors"].append(f"hearts: {e}")
+    phase("pulling play log")
+    try:
+        r = plays.pull(cfg["dest"])
+        with lock:
+            job["plays"] = r[0] if r else 0
+    except Exception as e:
+        with lock:
+            job["errors"].append(f"play log: {e}")
     phase("writing library.json")
     try:
         write_card_library()
@@ -483,8 +491,14 @@ def write_card_library():
     if is_mtp():
         COVERCACHE.parent.mkdir(parents=True, exist_ok=True)
         COVERCACHE.write_text(json.dumps(seen))
-    playlists.write_text_atomic(out, json.dumps({"version": 1, "generated": int(time.time()), "tracks": tracks,
-                                                 "covers": covers}, ensure_ascii=False, separators=(",", ":")))
+    text = json.dumps({"version": 1, "generated": int(time.time()), "tracks": tracks,
+                       "covers": covers}, ensure_ascii=False, separators=(",", ":"))
+    playlists.write_text_atomic(out, text)
+    try:                                        # for re-linking play history when the card is not plugged in
+        plays.LIB_CACHE.parent.mkdir(parents=True, exist_ok=True)
+        plays.LIB_CACHE.write_text(text, encoding="utf-8")
+    except OSError:
+        pass
     return len(tracks)
 
 
@@ -860,6 +874,7 @@ def main():
     ap.add_argument("--run-saved", action="store_true", help="skip the UI: convert saved selection and exit")
     ap.add_argument("--write-library", action="store_true", help="only (re)write <card>/library.json and exit")
     ap.add_argument("--cleanup-report", action="store_true", help="list artist spellings that get merged, then exit")
+    ap.add_argument("--sync-plays", action="store_true", help="only pull the phone's play log (Rune/plays.jsonl) into the desktop store, then exit")
     ap.add_argument("--sync-hearts", action="store_true", help="only merge hearts between the PC Favorites and the phone, then exit")
     a = ap.parse_args()
     global player, pl, tracker
@@ -877,6 +892,9 @@ def main():
     if a.cleanup_report:
         for g in cleanup.rebuild(index):
             print(" | ".join(f"{n} ({c})" for n, c in sorted(g.items(), key=lambda kv: -kv[1])))
+        return
+    if a.sync_plays:
+        print("plays:", plays.pull(a.dest) or "no play log on the card")
         return
     if a.sync_hearts:
         print("hearts:", sync_hearts())

@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # Start the Rune desktop app (rune-sync) (http://127.0.0.1:8765), or just open it if it's already running.
+#   rune plays   print listening totals from the phone's play log (see rune-sync/plays.py)
 # Extra args go to runesync.py, e.g.  rune --dest /media/wr/OTHERCARD
 here="$(dirname "$(readlink -f "$0")")"
 port=8765
+if [ "$1" = plays ]; then shift; exec python3 "$here/../rune-sync/plays.py" "$@"; fi
 if (exec 3<>/dev/tcp/127.0.0.1/$port) 2>/dev/null; then
   echo "already running -> opening http://127.0.0.1:$port"
   xdg-open "http://127.0.0.1:$port" >/dev/null 2>&1

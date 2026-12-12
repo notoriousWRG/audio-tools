@@ -85,3 +85,13 @@ Milestones 1-3 are built and committed. Run `python3 rune-sync/runesync.py` -> h
   `--cleanup-report` lists the merges. Source files are never edited. New rule kinds = new keys in the same file.
 - Aurora palette (green / teal / violet over midnight) is the default desktop theme (`themes/aurora`); the pink
   theme stays in `themes/default` for a future picker. Phone uses the same palette.
+
+## Update 2026-12-12: play log (#63, capture + sync only)
+- The phone appends listens to `<card>/Rune/plays.jsonl` (format in `phone-app/README.md`). The desktop never writes or deletes it.
+- Each sync (card or MTP) copies new events into `rune-sync/data/plays.jsonl` (`plays.py`, append-only, deduped by dev + ts + path). The store is
+  gitignored: it is personal, grows on every sync, and the card log is a second copy. It is the history that survives card/phone swaps, so back it up.
+- Events are stored as the phone wrote them. Re-linking is done when reading: a `path` that is no longer in `library.json` is matched by `key`
+  (only when exactly one library track has it), so retagging/moving files doesn't orphan history. Library comes from the card's `library.json`,
+  else `~/.cache/rune-sync/library-last.json` (copy of the last one written).
+- `bin/rune plays` (pulls first if the card is mounted; `--no-pull` to skip) prints plays, skips, listened hours and the top 10 songs.
+  `runesync.py --sync-plays` does only the pull. Stats page, smart playlists and the yearly wrap are still to do.
