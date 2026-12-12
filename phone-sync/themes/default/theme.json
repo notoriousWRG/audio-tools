@@ -1,0 +1,10 @@
+{
+  "name": "default",
+  "accent": "#f0436f",
+  "accent2": "#ff8a2a",
+  "fg": "#f2f2f2",
+  "muted": "#9a9aa2",
+  "bg": "#0b0b0e",
+  "panel": "rgba(0,0,0,0.45)",
+  "background": "background.svg"
+}

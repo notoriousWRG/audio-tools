@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>music</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="/fonts.css">
+<style>
+  :root { --accent:#f0436f; --accent2:#ff8a2a; --fg:#f2f2f2; --muted:#9a9aa2; --bg:#0b0b0e;
+          --panel:rgba(0,0,0,.45); --bg-image:none; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { font: 300 15px Selawik, "Segoe UI", "Open Sans", system-ui, sans-serif; color: var(--fg);
+         background: var(--bg) var(--bg-image) center/cover fixed; display: flex; flex-direction: column; overflow: hidden; }
+  header { display: flex; align-items: baseline; gap: 28px; padding: 14px 28px 4px; }
+  header h1 { font-weight: 300; font-size: 34px; margin: 0; letter-spacing: -.5px; }
+  header a { color: var(--muted); text-decoration: none; font-size: 20px; }
+  header a:hover { color: var(--fg); }
+  header input { margin-left: auto; background: #0008; border: 1px solid #fff3; color: var(--fg); padding: 6px 10px;
+                 font: inherit; width: 220px; border-radius: 0; }
+  main { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1.2fr 2fr; gap: 18px; padding: 8px 28px 0; }
+  .col { display: flex; flex-direction: column; min-height: 0; background: var(--panel); }
+  .col h2 { font-weight: 300; font-size: 26px; margin: 0; padding: 8px 14px 6px; color: var(--muted); text-transform: lowercase; }
+  .list { overflow-y: auto; flex: 1; padding-bottom: 12px; }
+  .list::-webkit-scrollbar { width: 8px; } .list::-webkit-scrollbar-thumb { background: #fff3; }
+  .it { display: flex; align-items: center; gap: 10px; padding: 5px 14px; cursor: default; user-select: none; position: relative; }
+  .it:hover { background: #fff1; }
+  .it.sel { background: linear-gradient(90deg, var(--accent), var(--accent2)); color: #fff; }
+  .it.playing .t { color: var(--accent2); } .it.sel.playing .t { color: #fff; font-weight: 600; }
+  .it .t { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .it small { color: var(--muted); } .it.sel small { color: #fffc; }
+  .it .add { visibility: hidden; border: 0; background: #fff2; color: inherit; width: 22px; height: 22px; cursor: pointer; font-size: 15px; line-height: 1; padding: 0; }
+  .it:hover .add { visibility: visible; }
+  .art { width: 44px; height: 44px; background: #fff1 center/cover; flex: none; }
+  .num { width: 24px; text-align: right; color: var(--muted); flex: none; } .it.sel .num { color: #fffc; }
+  .alb { padding: 6px 14px; }
+  #now { height: 92px; display: flex; align-items: center; gap: 16px; padding: 10px 28px; background: #000c; border-top: 1px solid #fff2; }
+  #now .art { width: 72px; height: 72px; }
+  #meta { width: 260px; flex: none; overflow: hidden; }
+  #meta div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #meta .tt { font-size: 18px; } #meta .ar { color: var(--muted); }
+  .ctl { display: flex; align-items: center; gap: 6px; }
+  .ctl button { background: none; border: 2px solid var(--fg); color: var(--fg); border-radius: 50%; width: 38px; height: 38px;
+                font-size: 15px; cursor: pointer; padding: 0; }
+  .ctl button:hover { border-color: var(--accent2); color: var(--accent2); }
+  .ctl button.big { width: 48px; height: 48px; font-size: 19px; }
+  .seek { flex: 1; display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 13px; min-width: 0; }
+  input[type=range] { -webkit-appearance: none; appearance: none; background: #fff3; height: 4px; flex: 1; cursor: pointer; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; background: var(--accent2); border-radius: 50%; }
+  input[type=range]::-moz-range-thumb { width: 12px; height: 12px; background: var(--accent2); border: 0; border-radius: 50%; }
+  #vol { width: 90px; flex: none; }
+  #qbtn { background: none; border: 0; color: var(--muted); font: inherit; font-size: 16px; cursor: pointer; }
+  #qbtn:hover, #qbtn.on { color: var(--accent2); }
+  #queue { position: fixed; right: 28px; bottom: 100px; width: 380px; max-height: 60vh; display: none; flex-direction: column;
+           background: #000e; border: 1px solid #fff3; }
+  #queue.show { display: flex; }
+  #queue h2 { display: flex; justify-content: space-between; align-items: center; }
+  #queue h2 button { background: none; border: 0; color: var(--muted); font: inherit; font-size: 14px; cursor: pointer; }
+  .empty { padding: 14px; color: var(--muted); }
+</style></head><body>
+<header>
+  <h1>music</h1><a href="/sync">phone sync</a>
+  <input id="q" type="search" placeholder="search">
+</header>
+<main>
+  <section class="col"><h2>artists</h2><div class="list" id="artists"></div></section>
+  <section class="col"><h2>albums</h2><div class="list" id="albums"></div></section>
+  <section class="col"><h2>songs</h2><div class="list" id="songs"></div></section>
+</main>
+<div id="queue"><h2>queue <button id="qclear">clear</button></h2><div class="list" id="qlist"></div></div>
+<div id="now">
+  <div class="art" id="nart"></div>
+  <div id="meta"><div class="tt" id="ntitle">nothing playing</div><div class="ar" id="nartist"></div></div>
+  <div class="ctl">
+    <button id="prev" title="previous">⏮</button>
+    <button id="pp" class="big" title="play / pause">▶</button>
+    <button id="next" title="next">⏭</button>
+  </div>
+  <div class="seek"><span id="cur">0:00</span><input type="range" id="seek" min="0" max="1" step="0.1" value="0"><span id="dur">0:00</span></div>
+  <input type="range" id="vol" min="0" max="130" value="100" title="volume">
+  <button id="qbtn">queue</button>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const mmss = s => { s = Math.max(0, Math.round(s || 0)); return Math.floor(s/60) + ':' + String(s%60).padStart(2,'0'); };
+const post = (p, b) => fetch(p, {method:'POST', body: JSON.stringify(b||{})}).then(r => r.ok ? r : r.json().then(j => { throw new Error(j.error); })).catch(e => console.warn(e.message));
+const ci = (a, b) => a.localeCompare(b, undefined, {sensitivity:'base', numeric:true});
+const strip = s => s.replace(/^(the|a|an)\s+/i, '');
+
+let tracks = [], byId = {}, artists = new Map(), selArtist = null, selAlbum = null, filter = '';
+let st = {}, queue = [], qver = -1, seeking = false;
+
+// ---- theme
+(async () => {
+  try {
+    const t = await (await fetch('/api/theme?name=default')).json(), s = document.documentElement.style;
+    for (const [k, v] of Object.entries({'--accent':t.accent,'--accent2':t.accent2,'--fg':t.fg,'--muted':t.muted,'--bg':t.bg,'--panel':t.panel}))
+      if (v) s.setProperty(k, v);
+    if (t.background) s.setProperty('--bg-image', `url(/themes/${t.name||'default'}/${t.background})`);
+  } catch (e) {}
+})();
+
+// ---- library
+function group() {
+  artists = new Map(); const canon = new Map();
+  const q = filter.toLowerCase();
+  for (const t of tracks) {
+    if (q && !(t.artist + ' ' + t.album + ' ' + t.title + ' ' + t.by).toLowerCase().includes(q)) continue;
+    const k = canon.get(t.artist.toLowerCase()) || (canon.set(t.artist.toLowerCase(), t.artist), t.artist);
+    let a = artists.get(k); if (!a) artists.set(k, a = new Map());
+    let al = a.get(t.album + '\0' + t.dir); if (!al) a.set(t.album + '\0' + t.dir, al = {name: t.album, dir: t.dir, y: t.y, tr: []});
+    al.tr.push(t);
+  }
+  for (const a of artists.values()) for (const al of a.values()) al.tr.sort((x, y) => x.d - y.d || x.n - y.n || ci(x.title, y.title));
+}
+const albumsOf = a => a ? [...artists.get(a).values()].sort((x, y) => (x.y || 9999) - (y.y || 9999) || ci(x.name, y.name)) : [];
+const artistTracks = a => albumsOf(a).flatMap(al => al.tr);
+const allTracks = () => [...artists.keys()].sort((x, y) => ci(strip(x), strip(y))).flatMap(artistTracks);
+
+function row(cls, html, onclick, ondbl, onadd) {
+  const d = document.createElement('div'); d.className = 'it ' + cls; d.innerHTML = html;
+  d.onclick = onclick; d.ondblclick = ondbl;
+  if (onadd) { const b = document.createElement('button'); b.className = 'add'; b.textContent = '+'; b.title = 'add to queue';
+    b.onclick = e => { e.stopPropagation(); onadd(); }; b.ondblclick = e => e.stopPropagation(); d.append(b); }
+  return d;
+}
+const playList = (list, i) => post('/api/player/play', {files: list.map(t => t.id), start: i || 0}).then(poll);
+const addList = list => post('/api/player/enqueue', {files: list.map(t => t.id)}).then(poll);
+
+function draw() {
+  const names = [...artists.keys()].sort((x, y) => ci(strip(x), strip(y)));
+  if (!artists.has(selArtist)) { selArtist = null; selAlbum = null; }
+  const ar = $('artists'); ar.textContent = '';
+  ar.append(row(selArtist === null ? 'sel' : '', `<span class="t">all artists</span>`, () => { selArtist = null; selAlbum = null; draw(); }, () => playList(allTracks())));
+  for (const n of names)
+    ar.append(row(n === selArtist ? 'sel' : '', `<span class="t">${esc(n)}</span>`, () => { selArtist = n; selAlbum = null; draw(); }, () => playList(artistTracks(n)), () => addList(artistTracks(n))));
+  drawAlbums(); drawSongs(); mark();
+}
+function drawAlbums() {
+  const el = $('albums'); el.textContent = '';
+  const list = selArtist ? albumsOf(selArtist) : [];
+  if (!selArtist) { el.innerHTML = '<div class="empty">pick an artist</div>'; return; }
+  el.append(row(selAlbum === null ? 'sel' : '', `<span class="t">all albums</span>`, () => { selAlbum = null; drawAlbums(); drawSongs(); mark(); }, () => playList(artistTracks(selArtist))));
+  for (const al of list) {
+    const d = row(al === selAlbum ? 'sel' : '',
+      `<div class="art" style="background-image:url('/art?dir=${encodeURIComponent(al.dir)}')"></div><span class="t">${esc(al.name)}<br><small>${al.y || ''} · ${al.tr.length} songs</small></span>`,
+      () => { selAlbum = al; drawAlbums(); drawSongs(); mark(); }, () => playList(al.tr), () => addList(al.tr));
+    el.append(d);
+  }
+}
+function drawSongs() {
+  const el = $('songs'); el.textContent = '';
+  const list = selAlbum ? selAlbum.tr : selArtist ? artistTracks(selArtist) : allTracks();
+  if (!list.length) { el.innerHTML = '<div class="empty">no songs</div>'; return; }
+  list.forEach((t, i) => {
+    const d = row('s', `<span class="num">${selAlbum && t.n ? t.n : ''}</span><span class="t">${esc(t.title)}${!selAlbum ? ` <small>${esc(t.album)}</small>` : ''}</span><small>${mmss(t.t)}</small>`,
+      () => { el.querySelectorAll('.it.sel').forEach(x => x.classList.remove('sel')); d.classList.add('sel'); },
+      () => playList(list, i), () => addList([t]));
+    d.dataset.id = t.id; el.append(d);
+  });
+}
+function mark() {   // highlight the currently playing track
+  const id = queue[st.pos];
+  document.querySelectorAll('#songs .it, #qlist .it').forEach(d => d.classList.toggle('playing', !!id && d.dataset.id === id && (d.dataset.q === undefined || +d.dataset.q === st.pos)));
+}
+
+// ---- player
+function setArt(el, t) { el.style.backgroundImage = t ? `url('/art?dir=${encodeURIComponent(t.dir)}')` : ''; }
+function renderNow() {
+  const t = byId[queue[st.pos]], idle = st.idle || !t;
+  $('ntitle').textContent = idle ? 'nothing playing' : t.title;
+  $('nartist').textContent = idle ? '' : `${t.by} — ${t.album}`;
+  $('pp').textContent = !idle && !st.pause ? '⏸' : '▶';
+  setArt($('nart'), idle ? null : t);
+  $('dur').textContent = mmss(idle ? 0 : st.dur); $('cur').textContent = mmss(idle ? 0 : st.time);
+  if (!seeking) { $('seek').max = st.dur || 1; $('seek').value = idle ? 0 : st.time; }
+  if (document.activeElement !== $('vol')) $('vol').value = st.vol ?? 100;
+  document.title = idle ? 'music' : `${t.title} · ${t.by}`;
+}
+function renderQueue() {
+  const el = $('qlist'); el.textContent = '';
+  if (!queue.length) { el.innerHTML = '<div class="empty">queue is empty</div>'; return; }
+  queue.forEach((id, i) => {
+    const t = byId[id]; if (!t) return;
+    const d = row('', `<span class="t">${esc(t.title)}<br><small>${esc(t.by)}</small></span><small>${mmss(t.t)}</small>`, () => post('/api/player/jump', {v: i}).then(poll));
+    d.dataset.id = id; d.dataset.q = i; el.append(d);
+  });
+  mark();
+}
+async function poll() {
+  try {
+    st = await (await fetch('/api/player')).json();
+    if (st.qver !== qver) { const q = await (await fetch('/api/queue')).json(); queue = q.queue; qver = q.qver; renderQueue(); }
+    renderNow(); mark();
+  } catch (e) {}
+}
+setInterval(poll, 1000);
+$('pp').onclick = () => post('/api/player/toggle').then(poll);
+$('next').onclick = () => post('/api/player/next').then(poll);
+$('prev').onclick = () => post('/api/player/prev').then(poll);
+$('seek').oninput = () => { seeking = true; $('cur').textContent = mmss($('seek').value); };
+$('seek').onchange = () => post('/api/player/seek', {v: $('seek').value}).then(() => { seeking = false; poll(); });
+$('vol').oninput = () => post('/api/player/volume', {v: $('vol').value});
+$('qbtn').onclick = () => { $('queue').classList.toggle('show'); $('qbtn').classList.toggle('on'); };
+$('qclear').onclick = () => post('/api/player/clear').then(poll);
+$('q').oninput = e => { filter = e.target.value.trim(); group(); draw(); };
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' && e.target.type === 'search') return;
+  if (e.code === 'Space') { e.preventDefault(); $('pp').click(); }
+});
+
+(async () => {
+  tracks = await (await fetch('/api/library')).json();
+  tracks.forEach(t => byId[t.id] = t);
+  group(); draw(); poll();
+})();
+</script></body></html>

@@ -10,9 +10,12 @@ Selection is saved to selection.json next to this script, so re-runs remember it
 Files already on the card are skipped, so adding artists later is quick.
 """
 import argparse, json, os, shutil, subprocess, sys, threading, time, webbrowser
+from urllib.parse import parse_qs, unquote, urlparse
 from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+
+import library
 
 HERE = Path(__file__).resolve().parent
 DEFAULT_SRC = "/media/wr/Green Media/server/data/media/music"
@@ -26,6 +29,7 @@ SEL = HERE / "selection.json"
 cfg = {}          # src, dest, bitrate
 index = {}        # rel path -> {size, dur, codec, br}
 tree = {}
+player = None
 job = {"state": "idle", "done": 0, "total": 0, "current": "", "errors": [], "copied": 0, "encoded": 0, "skipped": 0}
 lock = threading.Lock()
 
@@ -35,15 +39,16 @@ def probe(path):
     try:
         out = subprocess.run(
             ["ffprobe", "-v", "error", "-select_streams", "a:0", "-show_entries",
-             "stream=codec_name,bit_rate:format=duration,bit_rate", "-of", "json", str(path)],
+             "stream=codec_name,bit_rate:stream_tags:format=duration,bit_rate:format_tags", "-of", "json", str(path)],
             capture_output=True, text=True, timeout=60).stdout
         j = json.loads(out)
         st = (j.get("streams") or [{}])[0]
         fm = j.get("format", {})
         br = int(st.get("bit_rate") or fm.get("bit_rate") or 0)
-        return {"dur": float(fm.get("duration") or 0), "codec": st.get("codec_name", ""), "br": br}
+        tags = library.parse_tags({**(fm.get("tags") or {}), **(st.get("tags") or {})})
+        return {"dur": float(fm.get("duration") or 0), "codec": st.get("codec_name", ""), "br": br, "tags": tags}
     except Exception:
-        return {"dur": 0.0, "codec": "", "br": 0}
+        return {"dur": 0.0, "codec": "", "br": 0, "tags": {}}
 
 
 def should_copy(info):
@@ -81,7 +86,7 @@ def build_index():
     for rel, p in files:
         st = p.stat()
         o = old.get(rel)
-        if o and o.get("size") == st.st_size and o.get("mtime") == int(st.st_mtime):
+        if o and "tags" in o and o.get("size") == st.st_size and o.get("mtime") == int(st.st_mtime):
             res[rel] = o
         else:
             todo.append((rel, p, st))
@@ -252,8 +257,50 @@ class H(BaseHTTPRequestHandler):
         self.wfile.write(b)
 
     def do_GET(self):
-        if self.path == "/":
+        u = urlparse(self.path)
+        q = {k: v[0] for k, v in parse_qs(u.query).items()}
+        if u.path == "/":
+            self.send((HERE / "library.html").read_bytes(), "text/html; charset=utf-8")
+        elif u.path == "/sync":
             self.send((HERE / "picker.html").read_bytes(), "text/html; charset=utf-8")
+        elif u.path == "/api/library":
+            self.send(json.dumps(library.library(index)))
+        elif u.path == "/art":
+            f = library.find_art(cfg["src"], q.get("dir", ""))
+            if not f:
+                return self.send("no art", "text/plain", 404)
+            ct = {".png": "image/png", ".webp": "image/webp"}.get(f.suffix.lower(), "image/jpeg")
+            self.send(f.read_bytes(), ct)
+        elif u.path == "/api/player":
+            try:
+                self.send(json.dumps(player.status()))
+            except Exception as e:
+                self.send(json.dumps({"error": str(e)}), code=500)
+        elif u.path == "/api/queue":
+            self.send(json.dumps({"qver": player.qver, "queue": player.queue}))
+        elif u.path == "/api/theme":
+            name = q.get("name", "default")
+            t = HERE / "themes" / Path(name).name / "theme.json"
+            self.send(t.read_bytes() if t.is_file() else "{}")
+        elif u.path.startswith("/themes/"):
+            parts = unquote(u.path).split("/")[2:]
+            f = (HERE / "themes").joinpath(*[Path(x).name for x in parts])
+            if not f.is_file():
+                return self.send("not found", "text/plain", 404)
+            ct = {".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg"}.get(f.suffix.lower(), "application/octet-stream")
+            self.send(f.read_bytes(), ct)
+        elif u.path.startswith("/fonts/"):
+            f = HERE / "fonts" / Path(unquote(u.path)).name
+            if not f.is_file():
+                return self.send("not found", "text/plain", 404)
+            self.send(f.read_bytes(), "font/ttf" if f.suffix.lower() == ".ttf" else "font/woff2")
+        elif u.path == "/fonts.css":
+            fd = HERE / "fonts"
+            css = ""
+            for f in sorted(fd.glob("Selawik*.*")) if fd.is_dir() else []:
+                w = 300 if "light" in f.name.lower() else 700 if "bold" in f.name.lower() else 400
+                css += f"@font-face{{font-family:Selawik;font-weight:{w};src:url(/fonts/{f.name})}}\n"
+            self.send(css, "text/css")
         elif self.path == "/api/tree":
             self.send(json.dumps({"tree": tree, "sel": load_sel(), "free": free_space(),
                                   "dest": cfg["dest"], "bitrate": cfg["bitrate"]}))
@@ -266,6 +313,20 @@ class H(BaseHTTPRequestHandler):
     def do_POST(self):
         n = int(self.headers.get("Content-Length") or 0)
         data = json.loads(self.rfile.read(n) or b"{}")
+        if self.path.startswith("/api/player/"):
+            try:
+                act = self.path.rsplit("/", 1)[1]
+                if act == "play":
+                    player.play(data["files"], int(data.get("start", 0)))
+                elif act == "enqueue":
+                    player.enqueue(data["files"])
+                else:
+                    player.action(act, data.get("v"))
+                return self.send("{}")
+            except (ValueError, KeyError) as e:
+                return self.send(json.dumps({"error": str(e)}), code=400)
+            except Exception as e:
+                return self.send(json.dumps({"error": str(e)}), code=500)
         if self.path == "/api/selection":
             SEL.write_text(json.dumps(data.get("sel", []), indent=1))
             self.send("{}")
@@ -291,7 +352,9 @@ def main():
     ap.add_argument("--no-browser", action="store_true")
     ap.add_argument("--run-saved", action="store_true", help="skip the UI: convert saved selection and exit")
     a = ap.parse_args()
+    global player
     cfg.update(src=a.src, dest=a.dest, bitrate=a.bitrate)
+    player = library.Player(a.src)
     if not Path(a.src).is_dir():
         sys.exit(f"source not found: {a.src} (is Green Media mounted?)")
     build_index()
@@ -305,13 +368,15 @@ def main():
         return
     srv = ThreadingHTTPServer(("127.0.0.1", a.port), H)
     url = f"http://127.0.0.1:{a.port}"
-    print(f"picker: {url}  (Ctrl-C to quit)")
+    print(f"music: {url}   card sync: {url}/sync  (Ctrl-C to quit)")
     if not a.no_browser:
         webbrowser.open(url)
     try:
         srv.serve_forever()
     except KeyboardInterrupt:
         pass
+    finally:
+        player.stop()
 
 
 if __name__ == "__main__":
