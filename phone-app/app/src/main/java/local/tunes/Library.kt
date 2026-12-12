@@ -10,10 +10,13 @@ import java.io.File
 data class Track(
     val title: String, val number: Int, val uri: Uri, val path: String,
     val artist: String, val album: String, val cover: Uri?, val dur: Int, val disc: Int = 0,
+    val genres: List<String> = emptyList(),
 )
 
 data class Album(val artist: String, val name: String, val cover: Uri?, val tracks: List<Track>)
 data class Artist(val name: String, val albums: List<Album>)
+/** Everything tagged with one genre; an artist or track with several genres is in several groups. */
+class GenreGroup(val name: String, val artists: List<Artist>, val tracks: List<Track>)
 data class Playlist(val name: String, val tracks: List<Track>, val missing: Int)
 
 private val LAST_FIRST = Regex("^\\S+, \\S+$")
@@ -31,6 +34,18 @@ class Lib(val fs: Fs, val artists: List<Artist>, val generated: Long = 0) {
     val albums = artists.flatMap { it.albums }
         .sortedWith(compareBy({ sortKey(it.artist) }, { it.name.lowercase() }))
     val tracks = albums.flatMap { it.tracks }.sortedBy { it.title.lowercase().dropWhile { c -> !c.isLetterOrDigit() } }
+    val genres: List<GenreGroup> = run {
+        val tracksBy = LinkedHashMap<String, MutableList<Track>>()
+        val artistsBy = LinkedHashMap<String, MutableList<Artist>>()
+        for (a in artists) {
+            val seen = HashSet<String>()
+            for (t in a.albums.flatMap { it.tracks }) for (g in t.genres) {
+                tracksBy.getOrPut(g) { ArrayList() } += t
+                if (seen.add(g)) artistsBy.getOrPut(g) { ArrayList() } += a
+            }
+        }
+        tracksBy.keys.sortedBy { it.lowercase() }.map { GenreGroup(it, artistsBy.getValue(it), tracksBy.getValue(it)) }
+    }
     val byPath: Map<String, Track> = tracks.associateBy { it.path }
     val byStem: Map<String, Track> = tracks.associateBy { it.path.substringBeforeLast('.').lowercase() }
 }
@@ -209,7 +224,7 @@ object Library {
 
         class Row(
             val path: String, val title: String, val artist: String, val album: String,
-            val disc: Int, val number: Int, val dur: Int,
+            val disc: Int, val number: Int, val dur: Int, val genres: List<String>,
         )
         // One album = first two path parts (Artist folder / Album folder); deeper folders are discs.
         val groups = LinkedHashMap<String, MutableList<Row>>()
@@ -224,6 +239,8 @@ object Library {
                 o.optString("album"),
                 o.optInt("disc").takeIf { it > 0 } ?: discFromFolder(parts),
                 o.optInt("track"), o.optInt("dur"),
+                o.optJSONArray("genres")?.let { g -> (0 until g.length()).map { g.optString(it).trim() }.filter { it.isNotEmpty() }.distinct() }
+                    ?: emptyList(),
             )
         }
         fun top(rows: List<Row>, sel: (Row) -> String) = rows.map(sel).filter { it.isNotBlank() }
@@ -253,7 +270,7 @@ object Library {
             val tracks = rows.sortedWith(
                 compareBy<Row> { it.disc }.thenBy { if (it.number == 0) Int.MAX_VALUE else it.number }
                     .thenBy { it.title.lowercase() }
-            ).map { Track(it.title, it.number, fs.uri(it.path), it.path, artist, album, cover, it.dur, it.disc) }
+            ).map { Track(it.title, it.number, fs.uri(it.path), it.path, artist, album, cover, it.dur, it.disc, it.genres) }
             byArtist.getOrPut(artist) { ArrayList() } += Album(artist, album, cover, tracks)
         }
         byArtist.map { (name, albums) -> Artist(name, albums.sortedBy { it.name.lowercase() }) }

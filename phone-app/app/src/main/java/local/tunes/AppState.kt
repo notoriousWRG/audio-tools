@@ -19,6 +19,7 @@ import java.util.concurrent.Executors
 
 sealed interface Detail {
     data class OfArtist(val artist: Artist) : Detail
+    data class OfGenre(val genre: GenreGroup) : Detail
     data class OfAlbum(val album: Album) : Detail
     data class OfList(val title: String, val sub: String, val tracks: List<Track>) : Detail
 }

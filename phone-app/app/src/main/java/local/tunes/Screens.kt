@@ -94,18 +94,22 @@ private fun Overlay(content: @Composable () -> Unit) {
     ) { content() }
 }
 
-private val PAGES = listOf("playlists", "artists", "albums", "songs", "settings")
-private const val START_PAGE = 1   // artists; playlists is one swipe to the left
+// genres sits between playlists and artists, so it is one swipe from the start page; hidden when the card has no genre tags
+private fun pagesFor(lib: Lib) =
+    if (lib.genres.isEmpty()) listOf("playlists", "artists", "albums", "songs", "settings")
+    else listOf("playlists", "genres", "artists", "albums", "songs", "settings")
 
 @Composable
 private fun Pivot(app: AppState, lib: Lib) {
-    val pager = rememberPagerState(initialPage = START_PAGE, pageCount = { PAGES.size })
-    val head = rememberLazyListState(initialFirstVisibleItemIndex = START_PAGE)
+    val pages = pagesFor(lib)
+    val start = pages.indexOf("artists")   // the app opens on artists
+    val pager = rememberPagerState(initialPage = start, pageCount = { pages.size })
+    val head = rememberLazyListState(initialFirstVisibleItemIndex = start)
     val scope = rememberCoroutineScope()
     LaunchedEffect(pager.currentPage) { head.animateScrollToItem(pager.currentPage) }
     Column(Modifier.fillMaxSize()) {
         LazyRow(modifier = Modifier.fillMaxWidth().padding(top = 4.dp), state = head) {
-            itemsIndexed(PAGES) { i, name ->
+            itemsIndexed(pages) { i, name ->
                 val on = pager.currentPage == i
                 BasicText(
                     name,
@@ -118,13 +122,23 @@ private fun Pivot(app: AppState, lib: Lib) {
             }
         }
         HorizontalPager(pager, Modifier.weight(1f).fillMaxWidth()) { page ->
-            when (page) {
-                0 -> PlaylistsPage(app)
-                1 -> ArtistsPage(app, lib)
-                2 -> AlbumsPage(app, lib)
-                3 -> SongsPage(app, lib)
+            when (pages[page]) {
+                "playlists" -> PlaylistsPage(app)
+                "genres" -> GenresPage(app, lib)
+                "artists" -> ArtistsPage(app, lib)
+                "albums" -> AlbumsPage(app, lib)
+                "songs" -> SongsPage(app, lib)
                 else -> SettingsPage(app, lib)
             }
+        }
+    }
+}
+
+@Composable
+private fun GenresPage(app: AppState, lib: Lib) {
+    LazyColumn(Modifier.fillMaxSize()) {
+        items(lib.genres, key = { it.name }) { g ->
+            PlainRow(g.name, trailing = g.artists.size.toString()) { app.detail += Detail.OfGenre(g) }
         }
     }
 }
@@ -281,6 +295,14 @@ private fun DetailScreen(app: AppState, lib: Lib, d: Detail) {
                         BasicText(songsLabel(al.tracks.size), style = TextStyle(Dim, 12.sp))
                     }
                 }
+            }
+        }
+
+        is Detail.OfGenre -> LazyColumn(Modifier.fillMaxSize()) {
+            item { Heading(d.genre.name, "${d.genre.artists.size} ${if (d.genre.artists.size == 1) "artist" else "artists"} · ${songsLabel(d.genre.tracks.size)}") }
+            item { ActionRow("play all" to { Playback.play(d.genre.tracks, 0) }, "shuffle" to { Playback.shuffleAll(d.genre.tracks) }) }
+            items(d.genre.artists, key = { it.name }) { a ->
+                PlainRow(a.name) { app.detail += Detail.OfArtist(a) }
             }
         }
 

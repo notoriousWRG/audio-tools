@@ -9,7 +9,7 @@ the UI is text-first with big touch rows and no app bar.
 ## Status: MVP (tested on an emulator, not yet on the phone)
 - **Library**: reads `library.json` from the card root (written by rune-sync on every sync, or
   `python3 rune-sync/runesync.py --write-library`). If missing, falls back to scanning folders.
-- **Pivot UI** (swipe sideways or tap the headings): artists, albums (art grid), songs, playlists, settings.
+- **Pivot UI** (swipe sideways or tap the headings): playlists, genres, artists, albums (art grid), songs, settings.
   Tap an artist/album/playlist to drill in; Back goes up.
 - **Playback**: Media3 ExoPlayer in a MediaSessionService (background, lock screen, Bluetooth/headset
   buttons, gapless). Mini player at the bottom; tap it for now playing (art, seek, prev/play/next,
@@ -43,7 +43,8 @@ Toolchain lives in `~/jdk`, `~/gradle`, `~/android-sdk` (+ an emulator AVD named
 - Hearts are merged into the desktop Favorites master by rune-sync on each sync (phone-added and phone-removed; PC-only favorites stay).
 
 ## v0.4 (2026-12-12)
-- Nav: playlists | artists | albums | songs | settings. Starts on artists; playlists is one swipe left.
+- Nav: playlists | genres | artists | albums | songs | settings. Starts on artists; genres is one swipe left. The genres page only exists when `library.json` carries `genres` (rune-sync, #77); older libraries get the old five pages.
+- Genres page: each genre with its artist count. Tap one for play all / shuffle (every track tagged with that genre, via `Playback.shuffleAll`) and its artists; an artist with several genres is listed under each, and tapping one opens the normal artist page. Untagged songs are not listed (#78).
 - Songs page has a search box (title, artist, album; all words must match). Artists and songs have an A-Z
   strip on the right edge (tap or drag). Album counts were dropped from the artists list.
 - Aurora palette (green, teal, violet on midnight). Headings use a gradient.
