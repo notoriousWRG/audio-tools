@@ -349,8 +349,11 @@ fun NowPlaying(app: AppState) {
 
     BackHandler(enabled = showQueue) { showQueue = false }
     if (showQueue) {
-        val q = remember(Playback.queueVersion, Playback.shuffle) { Playback.queue() }
-        val st = rememberLazyListState(q.indexOfFirst { it.index == Playback.index }.coerceAtLeast(0))
+        // Now playing first, then what comes next; songs earlier in the play order are not shown
+        val q = remember(Playback.queueVersion, Playback.shuffle, Playback.index) {
+            Playback.queue().let { all -> all.drop(all.indexOfFirst { it.index == Playback.index }.coerceAtLeast(0)) }
+        }
+        val st = rememberLazyListState()
         Column(Modifier.fillMaxSize()) {
             Heading("queue", songsLabel(q.size))
             LazyColumn(Modifier.weight(1f), state = st) {
