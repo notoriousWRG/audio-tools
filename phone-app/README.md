@@ -44,7 +44,7 @@ Toolchain lives in `~/jdk`, `~/gradle`, `~/android-sdk` (+ an emulator AVD named
 
 ## v0.4 (2026-12-12)
 - Nav: playlists | genres | artists | albums | songs | settings. Starts on artists; genres is one swipe left. The genres page only exists when `library.json` carries `genres` (rune-sync, #77); older libraries get the old five pages.
-- Genres page: each genre with its artist count. Tap one for play all / shuffle (every track tagged with that genre, via `Playback.shuffleAll`) and its artists; an artist with several genres is listed under each, and tapping one opens the normal artist page. Untagged songs are not listed (#78).
+- Genres page: each genre with its artist count. Tap one for play all / shuffle (every track tagged with that genre, via `Playback.shuffleAll`) and its artists; an artist with several genres is listed under each, and tapping one opens that artist's page with only the songs of that genre. Untagged songs are not listed (#78).
 - Songs page has a search box (title, artist, album; all words must match). Artists and songs have an A-Z
   strip on the right edge (tap or drag). Album counts were dropped from the artists list.
 - Aurora palette (green, teal, violet on midnight). Headings use a gradient.
