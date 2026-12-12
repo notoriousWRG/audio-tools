@@ -3,3 +3,4 @@ __pycache__/
 .pytest_cache/
 phone-app/fonts/compare.html
 rune-sync/data/plays.jsonl
+rune-sync/data/tag-journal.jsonl

@@ -17,6 +17,13 @@ data class Album(val artist: String, val name: String, val cover: Uri?, val trac
 data class Artist(val name: String, val albums: List<Album>)
 /** Everything tagged with one genre; an artist or track with several genres is in several groups. */
 class GenreGroup(val name: String, val artists: List<Artist>, val tracks: List<Track>)
+/** This artist reduced to the songs of [g]; albums with none of them drop out. */
+fun Artist.onlyIn(g: GenreGroup): Artist {
+    val keep = g.tracks.mapTo(HashSet()) { it.path }
+    return Artist(name, albums.mapNotNull { al ->
+        al.tracks.filter { it.path in keep }.takeIf { it.isNotEmpty() }?.let { al.copy(tracks = it) }
+    })
+}
 data class Playlist(val name: String, val tracks: List<Track>, val missing: Int)
 
 private val LAST_FIRST = Regex("^\\S+, \\S+$")

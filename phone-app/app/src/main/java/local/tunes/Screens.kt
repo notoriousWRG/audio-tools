@@ -278,7 +278,7 @@ private fun SettingsPage(app: AppState, lib: Lib) {
 private fun DetailScreen(app: AppState, lib: Lib, d: Detail) {
     when (d) {
         is Detail.OfArtist -> LazyColumn(Modifier.fillMaxSize()) {
-            item { Heading(d.artist.name, "${d.artist.albums.size} albums") }
+            item { Heading(d.artist.name, "${d.artist.albums.size} ${if (d.artist.albums.size == 1) "album" else "albums"}") }
             item {
                 val all = d.artist.albums.flatMap { it.tracks }
                 ActionRow("play all" to { Playback.play(all, 0) }, "shuffle" to { Playback.shuffleAll(all) })
@@ -302,7 +302,8 @@ private fun DetailScreen(app: AppState, lib: Lib, d: Detail) {
             item { Heading(d.genre.name, "${d.genre.artists.size} ${if (d.genre.artists.size == 1) "artist" else "artists"} · ${songsLabel(d.genre.tracks.size)}") }
             item { ActionRow("play all" to { Playback.play(d.genre.tracks, 0) }, "shuffle" to { Playback.shuffleAll(d.genre.tracks) }) }
             items(d.genre.artists, key = { it.name }) { a ->
-                PlainRow(a.name) { app.detail += Detail.OfArtist(a) }
+                // the artist page from here only holds this genre's songs (an artist can be in several genres)
+                PlainRow(a.name) { app.detail += Detail.OfArtist(a.onlyIn(d.genre)) }
             }
         }
 
