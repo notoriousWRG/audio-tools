@@ -310,6 +310,11 @@ def copy_covers(rels):
             pass
 
 
+def phase(name):
+    with lock:
+        job["current"] = name + "…"
+
+
 def run_job(files, removes=(), after=None):
     with lock:
         job.update(state="running", done=0, total=len(files), current="", errors=[], copied=0, encoded=0,
@@ -337,8 +342,10 @@ def run_job(files, removes=(), after=None):
 
     with ThreadPoolExecutor(max(2, (os.cpu_count() or 4) - 1)) as ex:
         list(ex.map(work, files))
+    phase("copying album art")
     copy_covers(files)
     card_cache["t"] = 0
+    phase("merging hearts")
     try:
         h = sync_hearts()
         with lock:
@@ -346,13 +353,13 @@ def run_job(files, removes=(), after=None):
     except Exception as e:
         with lock:
             job["errors"].append(f"hearts: {e}")
+    phase("writing library.json")
     try:
         write_card_library()
     except Exception as e:
         with lock:
             job["errors"].append(f"library.json: {e}")
-    with lock:
-        job["current"] = "syncing to card..."
+    phase("finishing up")
     if after:
         try:
             after()
