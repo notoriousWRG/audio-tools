@@ -1,0 +1,406 @@
+CD_DA
+
+CD_TEXT {
+  LANGUAGE_MAP {
+    0: 9
+  }
+  LANGUAGE 0 {
+    TITLE "Action Bible - Disc 1"
+    PERFORMER " "
+    SIZE_INFO { 0,  1, 28,  0, 48,  5,  0,  0,  0,  0,  0,  0,
+                0,  0,  0,  0,  0,  0,  0,  3, 55,  0,  0,  0,
+                0,  0,  0,  0,  9,  0,  0,  0,  0,  0,  0,  0}
+  }
+}
+
+// Track 1
+TRACK AUDIO
+NO COPY
+NO PRE_EMPHASIS
+TWO_CHANNEL_AUDIO
+CD_TEXT {
+  LANGUAGE 0 {
+    TITLE "000 Intro"
+    PERFORMER " "
+  }
+}
+FILE "data.wav" 0 00:08:59
+
+
+// Track 2
+TRACK AUDIO
+NO COPY
+NO PRE_EMPHASIS
+TWO_CHANNEL_AUDIO
+CD_TEXT {
+  LANGUAGE 0 {
+    TITLE "001 In the Beginning"
+    PERFORMER " "
+  }
+}
+FILE "data.wav" 00:08:59 03:17:17
+
+
+// Track 3
+TRACK AUDIO
+NO COPY
+NO PRE_EMPHASIS
+TWO_CHANNEL_AUDIO
+CD_TEXT {
+  LANGUAGE 0 {
+    TITLE "002 Tempted in the Garden"
+    PERFORMER " "
+  }
+}
+FILE "data.wav" 03:26:01 02:18:49
+
+
+// Track 4
+TRACK AUDIO
+NO COPY
+NO PRE_EMPHASIS
+TWO_CHANNEL_AUDIO
+CD_TEXT {
+  LANGUAGE 0 {
+    TITLE "003 Brothers Blood Cry"
+    PERFORMER " "
+  }
+}
+FILE "data.wav" 05:44:50 03:21:06
+
+
+// Track 5
+TRACK AUDIO
+NO COPY
+NO PRE_EMPHASIS
+TWO_CHANNEL_AUDIO
+CD_TEXT {
+  LANGUAGE 0 {
+    TITLE "004 Rainy Days"
+    PERFORMER " "
+  }
+}
+FILE "data.wav" 09:05:56 02:38:57
+
+
+// Track 6
+TRACK AUDIO
+NO COPY
+NO PRE_EMPHASIS
+TWO_CHANNEL_AUDIO
+CD_TEXT {
+  LANGUAGE 0 {
+    TITLE "005 Rainbow Promise"
+    PERFORMER " "
+  }
+}
+FILE "data.wav" 11:44:38 02:41:42
+
+
+// Track 7
+TRACK AUDIO
+NO COPY
+NO PRE_EMPHASIS
+TWO_CHANNEL_AUDIO
+CD_TEXT {
+  LANGUAGE 0 {
+    TITLE "006 Babbling Tower"
+    PERFORMER " "
+  }
+}
+FILE "data.wav" 14:26:05 01:10:50
+
+
+// Track 8
+TRACK AUDIO
+NO COPY
+NO PRE_EMPHASIS
+TWO_CHANNEL_AUDIO
+CD_TEXT {
+  LANGUAGE 0 {
+    TITLE "007 Gods Wager"
+    PERFORMER " "
+  }
+}
+FILE "data.wav" 15:36:55 06:44:02
+
+
+// Track 9
+TRACK AUDIO
+NO COPY
+NO PRE_EMPHASIS
+TWO_CHANNEL_AUDIO
+CD_TEXT {
+  LANGUAGE 0 {
+    TITLE "008 God Calls Abram"
+    PERFORMER " "
+  }
+}
+FILE "data.wav" 22:20:57 04:23:73
+
+
+// Track 10
+TRACK AUDIO
+NO COPY
+NO PRE_EMPHASIS
+TWO_CHANNEL_AUDIO
+CD_TEXT {
+  LANGUAGE 0 {
+    TITLE "009 A Lot is Too Much"
+    PERFORMER " "
+  }
+}
+FILE "data.wav" 26:44:55 01:23:27
+
+
+// Track 11
+TRACK AUDIO
+NO COPY
+NO PRE_EMPHASIS
+TWO_CHANNEL_AUDIO
+CD_TEXT {
+  LANGUAGE 0 {
+    TITLE "010 Insufficient Sons"
+    PERFORMER " "
+  }
+}
+FILE "data.wav" 28:08:07 02:59:58
+
+
+// Track 12
+TRACK AUDIO
+NO COPY
+NO PRE_EMPHASIS
+TWO_CHANNEL_AUDIO
+CD_TEXT {
+  LANGUAGE 0 {
+    TITLE "011 A Lot is Not Enough"
+    PERFORMER " "
+  }
+}
+FILE "data.wav" 31:07:65 02:17:20
+
+
+// Track 13
+TRACK AUDIO
+NO COPY
+NO PRE_EMPHASIS
+TWO_CHANNEL_AUDIO
+CD_TEXT {
+  LANGUAGE 0 {
+    TITLE "012 Too Many Sons"
+    PERFORMER " "
+  }
+}
+FILE "data.wav" 33:25:10 02:57:10
+
+
+// Track 14
+TRACK AUDIO
+NO COPY
+NO PRE_EMPHASIS
+TWO_CHANNEL_AUDIO
+CD_TEXT {
+  LANGUAGE 0 {
+    TITLE "013 A Fathers Sacrifice"
+    PERFORMER " "
+  }
+}
+FILE "data.wav" 36:22:20 03:08:36
+
+
+// Track 15
+TRACK AUDIO
+NO COPY
+NO PRE_EMPHASIS
+TWO_CHANNEL_AUDIO
+CD_TEXT {
+  LANGUAGE 0 {
+    TITLE "014 A Wife for Isaac"
+    PERFORMER " "
+  }
+}
+FILE "data.wav" 39:30:56 03:18:12
+
+
+// Track 16
+TRACK AUDIO
+NO COPY
+NO PRE_EMPHASIS
+TWO_CHANNEL_AUDIO
+CD_TEXT {
+  LANGUAGE 0 {
+    TITLE "015 Birthright Stew"
+    PERFORMER " "
+  }
+}
+FILE "data.wav" 42:48:68 03:49:37
+
+
+// Track 17
+TRACK AUDIO
+NO COPY
+NO PRE_EMPHASIS
+TWO_CHANNEL_AUDIO
+CD_TEXT {
+  LANGUAGE 0 {
+    TITLE "016 A Stolen Blessing"
+    PERFORMER " "
+  }
+}
+FILE "data.wav" 46:38:30 03:40:40
+
+
+// Track 18
+TRACK AUDIO
+NO COPY
+NO PRE_EMPHASIS
+TWO_CHANNEL_AUDIO
+CD_TEXT {
+  LANGUAGE 0 {
+    TITLE "017 Stairway to Heaven"
+    PERFORMER " "
+  }
+}
+FILE "data.wav" 50:18:70 02:58:06
+
+
+// Track 19
+TRACK AUDIO
+NO COPY
+NO PRE_EMPHASIS
+TWO_CHANNEL_AUDIO
+CD_TEXT {
+  LANGUAGE 0 {
+    TITLE "018 Wife Swap"
+    PERFORMER " "
+  }
+}
+FILE "data.wav" 53:17:01 02:41:05
+
+
+// Track 20
+TRACK AUDIO
+NO COPY
+NO PRE_EMPHASIS
+TWO_CHANNEL_AUDIO
+CD_TEXT {
+  LANGUAGE 0 {
+    TITLE "019 Leavin' Labin"
+    PERFORMER " "
+  }
+}
+FILE "data.wav" 55:58:06 01:38:44
+
+
+// Track 21
+TRACK AUDIO
+NO COPY
+NO PRE_EMPHASIS
+TWO_CHANNEL_AUDIO
+CD_TEXT {
+  LANGUAGE 0 {
+    TITLE "020 Touched by an Angel"
+    PERFORMER " "
+  }
+}
+FILE "data.wav" 57:36:50 02:29:40
+
+
+// Track 22
+TRACK AUDIO
+NO COPY
+NO PRE_EMPHASIS
+TWO_CHANNEL_AUDIO
+CD_TEXT {
+  LANGUAGE 0 {
+    TITLE "021 Homecoming"
+    PERFORMER " "
+  }
+}
+FILE "data.wav" 60:06:15 02:19:05
+
+
+// Track 23
+TRACK AUDIO
+NO COPY
+NO PRE_EMPHASIS
+TWO_CHANNEL_AUDIO
+CD_TEXT {
+  LANGUAGE 0 {
+    TITLE "022 Big Dreams"
+    PERFORMER " "
+  }
+}
+FILE "data.wav" 62:25:20 01:53:55
+
+
+// Track 24
+TRACK AUDIO
+NO COPY
+NO PRE_EMPHASIS
+TWO_CHANNEL_AUDIO
+CD_TEXT {
+  LANGUAGE 0 {
+    TITLE "023 Dreamer For Sale"
+    PERFORMER " "
+  }
+}
+FILE "data.wav" 64:19:00 02:16:39
+
+
+// Track 25
+TRACK AUDIO
+NO COPY
+NO PRE_EMPHASIS
+TWO_CHANNEL_AUDIO
+CD_TEXT {
+  LANGUAGE 0 {
+    TITLE "024 Management Crisis"
+    PERFORMER " "
+  }
+}
+FILE "data.wav" 66:35:39 02:03:28
+
+
+// Track 26
+TRACK AUDIO
+NO COPY
+NO PRE_EMPHASIS
+TWO_CHANNEL_AUDIO
+CD_TEXT {
+  LANGUAGE 0 {
+    TITLE "025 Jailhouse Shock"
+    PERFORMER " "
+  }
+}
+FILE "data.wav" 68:38:67 03:21:12
+
+
+// Track 27
+TRACK AUDIO
+NO COPY
+NO PRE_EMPHASIS
+TWO_CHANNEL_AUDIO
+CD_TEXT {
+  LANGUAGE 0 {
+    TITLE "026 Pharaohs Man"
+    PERFORMER " "
+  }
+}
+FILE "data.wav" 72:00:04 03:53:25
+
+
+// Track 28
+TRACK AUDIO
+NO COPY
+NO PRE_EMPHASIS
+TWO_CHANNEL_AUDIO
+CD_TEXT {
+  LANGUAGE 0 {
+    TITLE "027 Bringing Benjamin"
+    PERFORMER " "
+  }
+}
+FILE "data.wav" 75:53:29 03:31:35
+

@@ -1,0 +1,467 @@
+{
+ "standard": "ntsc",
+ "capacity": 4700372992,
+ "min_vbr": 3700,
+ "discs": [
+  {
+   "number": 1,
+   "vbr": 3999,
+   "aspect": "4:3",
+   "items": [
+    {
+     "title": "Mister Rogers' Neighborhood - S16E11 - Celebrations (1)",
+     "duration": 1705.118005,
+     "width": 640,
+     "height": 360,
+     "dar": 1.4722222222222223,
+     "fps": 30.0,
+     "interlaced": false,
+     "audio_tracks": 1,
+     "size": 177568040,
+     "crop": [
+      530,
+      360,
+      56,
+      0
+     ],
+     "path": "/media/wr/Green Media/server/data/media/tv/Mister Rogers' Neighborhood/Mister Rogers Neighborhood Season 16/Mister Rogers' Neighborhood - S16E11 - Celebrations (1).mp4"
+    },
+    {
+     "title": "Mister Rogers' Neighborhood - S16E12 - Celebrations (2)",
+     "duration": 1724.065011,
+     "width": 640,
+     "height": 360,
+     "dar": 1.4722222222222223,
+     "fps": 29.97,
+     "interlaced": false,
+     "audio_tracks": 1,
+     "size": 179916510,
+     "crop": [
+      530,
+      360,
+      56,
+      0
+     ],
+     "path": "/media/wr/Green Media/server/data/media/tv/Mister Rogers' Neighborhood/Mister Rogers Neighborhood Season 16/Mister Rogers' Neighborhood - S16E12 - Celebrations (2).mp4"
+    },
+    {
+     "title": "Mister Rogers' Neighborhood - S16E13 - Celebrations (3)",
+     "duration": 1719.92,
+     "width": 640,
+     "height": 360,
+     "dar": 1.4555555555555555,
+     "fps": 29.97,
+     "interlaced": false,
+     "audio_tracks": 1,
+     "size": 178737511,
+     "crop": [
+      524,
+      360,
+      56,
+      0
+     ],
+     "path": "/media/wr/Green Media/server/data/media/tv/Mister Rogers' Neighborhood/Mister Rogers Neighborhood Season 16/Mister Rogers' Neighborhood - S16E13 - Celebrations (3).mp4"
+    },
+    {
+     "title": "Mister Rogers' Neighborhood - S16E14 - Celebrations Part 4",
+     "duration": 1729.58,
+     "width": 640,
+     "height": 360,
+     "dar": 1.4748603351955307,
+     "fps": 30.0,
+     "interlaced": false,
+     "audio_tracks": 1,
+     "size": 180259414,
+     "crop": [
+      528,
+      358,
+      56,
+      2
+     ],
+     "path": "/media/wr/Green Media/server/data/media/tv/Mister Rogers' Neighborhood/Mister Rogers Neighborhood Season 16/Mister Rogers' Neighborhood - S16E14 - Celebrations Part 4.mp4"
+    },
+    {
+     "title": "Mister Rogers' Neighborhood - S16E15 - Celebrations (5)",
+     "duration": 1734.677007,
+     "width": 640,
+     "height": 360,
+     "dar": 1.4722222222222223,
+     "fps": 29.97,
+     "interlaced": false,
+     "audio_tracks": 1,
+     "size": 180431087,
+     "crop": [
+      530,
+      360,
+      56,
+      0
+     ],
+     "path": "/media/wr/Green Media/server/data/media/tv/Mister Rogers' Neighborhood/Mister Rogers Neighborhood Season 16/Mister Rogers' Neighborhood - S16E15 - Celebrations (5).mp4"
+    }
+   ]
+  },
+  {
+   "number": 2,
+   "vbr": 3989,
+   "aspect": "4:3",
+   "items": [
+    {
+     "title": "Mister Rogers' Neighborhood - S15E11 - Music (1)",
+     "duration": 1726.682268,
+     "width": 1920,
+     "height": 1080,
+     "dar": 1.476808905380334,
+     "fps": 30.0,
+     "interlaced": false,
+     "audio_tracks": 1,
+     "size": 537107598,
+     "crop": [
+      1592,
+      1078,
+      158,
+      2
+     ],
+     "path": "/media/wr/Green Media/server/data/media/tv/Mister Rogers' Neighborhood/Mister Rogers Neighborhood Season 15/Mister Rogers' Neighborhood - S15E11 - Music (1).mp4"
+    },
+    {
+     "title": "Mister Rogers' Neighborhood - S15E12 - Music (2)",
+     "duration": 1725.66059,
+     "width": 1920,
+     "height": 1080,
+     "dar": 1.4648148148148148,
+     "fps": 30.0,
+     "interlaced": false,
+     "audio_tracks": 1,
+     "size": 670290029,
+     "crop": [
+      1582,
+      1080,
+      170,
+      0
+     ],
+     "path": "/media/wr/Green Media/server/data/media/tv/Mister Rogers' Neighborhood/Mister Rogers Neighborhood Season 15/Mister Rogers' Neighborhood - S15E12 - Music (2).mp4"
+    },
+    {
+     "title": "Mister Rogers' Neighborhood - S15E13 - Music (3)",
+     "duration": 1727.889705,
+     "width": 1920,
+     "height": 1080,
+     "dar": 1.4823747680890538,
+     "fps": 30.0,
+     "interlaced": false,
+     "audio_tracks": 1,
+     "size": 583521884,
+     "crop": [
+      1598,
+      1078,
+      152,
+      2
+     ],
+     "path": "/media/wr/Green Media/server/data/media/tv/Mister Rogers' Neighborhood/Mister Rogers Neighborhood Season 15/Mister Rogers' Neighborhood - S15E13 - Music (3).mp4"
+    },
+    {
+     "title": "Mister Rogers' Neighborhood - S15E14 - Music (4)",
+     "duration": 1722.549116,
+     "width": 1920,
+     "height": 1080,
+     "dar": 1.4648148148148148,
+     "fps": 30.0,
+     "interlaced": false,
+     "audio_tracks": 1,
+     "size": 713397594,
+     "crop": [
+      1582,
+      1080,
+      166,
+      0
+     ],
+     "path": "/media/wr/Green Media/server/data/media/tv/Mister Rogers' Neighborhood/Mister Rogers Neighborhood Season 15/Mister Rogers' Neighborhood - S15E14 - Music (4).mp4"
+    },
+    {
+     "title": "Mister Rogers' Neighborhood - S15E15 - Music Part 5",
+     "duration": 1729.468662,
+     "width": 1920,
+     "height": 1080,
+     "dar": 1.4666666666666666,
+     "fps": 29.97002997002997,
+     "interlaced": false,
+     "audio_tracks": 1,
+     "size": 641739483,
+     "crop": [
+      1584,
+      1080,
+      162,
+      0
+     ],
+     "path": "/media/wr/Green Media/server/data/media/tv/Mister Rogers' Neighborhood/Mister Rogers Neighborhood Season 15/Mister Rogers' Neighborhood - S15E15 - Music Part 5.mp4"
+    }
+   ]
+  },
+  {
+   "number": 3,
+   "vbr": 4007,
+   "aspect": "4:3",
+   "items": [
+    {
+     "title": "Mister Rogers' Neighborhood - S10E11 - Making an Opera The Story of 'Bubble Trouble'",
+     "duration": 1726.124989,
+     "width": 640,
+     "height": 480,
+     "dar": 1.3333333333333333,
+     "fps": 29.97002997002997,
+     "interlaced": false,
+     "audio_tracks": 1,
+     "size": 121926459,
+     "crop": null,
+     "path": "/media/wr/Green Media/server/data/media/tv/Mister Rogers' Neighborhood/Mister Rogers Neighborhood Season 10/Mister Rogers' Neighborhood - S10E11 - Making an Opera The Story of 'Bubble Trouble'.mp4"
+    },
+    {
+     "title": "Mister Rogers' Neighborhood - S10E12 - Making an Opera How People Make Sweaters",
+     "duration": 1720.720998,
+     "width": 640,
+     "height": 480,
+     "dar": 1.3333333333333333,
+     "fps": 29.94,
+     "interlaced": false,
+     "audio_tracks": 1,
+     "size": 179079703,
+     "crop": null,
+     "path": "/media/wr/Green Media/server/data/media/tv/Mister Rogers' Neighborhood/Mister Rogers Neighborhood Season 10/Mister Rogers' Neighborhood - S10E12 - Making an Opera How People Make Sweaters.mp4"
+    },
+    {
+     "title": "Mister Rogers' Neighborhood - S10E13 - Making an Opera Favorite Moments from Neighborhood Operas",
+     "duration": 1700.745578,
+     "width": 640,
+     "height": 480,
+     "dar": 1.3333333333333333,
+     "fps": 29.97002997002997,
+     "interlaced": false,
+     "audio_tracks": 1,
+     "size": 127181432,
+     "crop": null,
+     "path": "/media/wr/Green Media/server/data/media/tv/Mister Rogers' Neighborhood/Mister Rogers Neighborhood Season 10/Mister Rogers' Neighborhood - S10E13 - Making an Opera Favorite Moments from Neighborhood Operas.mp4"
+    },
+    {
+     "title": "Mister Rogers' Neighborhood - S10E14 - Making an Opera Exploring the Wind",
+     "duration": 1734.711995,
+     "width": 640,
+     "height": 480,
+     "dar": 1.3333333333333333,
+     "fps": 29.97,
+     "interlaced": false,
+     "audio_tracks": 1,
+     "size": 180547168,
+     "crop": null,
+     "path": "/media/wr/Green Media/server/data/media/tv/Mister Rogers' Neighborhood/Mister Rogers Neighborhood Season 10/Mister Rogers' Neighborhood - S10E14 - Making an Opera Exploring the Wind.mp4"
+    },
+    {
+     "title": "Mister Rogers' Neighborhood - S10E15 - Making an Opera 'Windstorm in Bubbleland'",
+     "duration": 1713.720998,
+     "width": 640,
+     "height": 480,
+     "dar": 1.3333333333333333,
+     "fps": 29.97,
+     "interlaced": false,
+     "audio_tracks": 1,
+     "size": 178371026,
+     "crop": null,
+     "path": "/media/wr/Green Media/server/data/media/tv/Mister Rogers' Neighborhood/Mister Rogers Neighborhood Season 10/Mister Rogers' Neighborhood - S10E15 - Making an Opera 'Windstorm in Bubbleland'.mp4"
+    }
+   ]
+  },
+  {
+   "number": 4,
+   "vbr": 4011,
+   "aspect": "4:3",
+   "items": [
+    {
+     "title": "Mister Rogers' Neighborhood - S31E01 - Celebrating the Arts All About Trees",
+     "duration": 1718.491995,
+     "width": 568,
+     "height": 360,
+     "dar": 1.3194130972249254,
+     "fps": 29.97,
+     "interlaced": false,
+     "audio_tracks": 1,
+     "size": 179134703,
+     "crop": [
+      472,
+      358,
+      48,
+      2
+     ],
+     "path": "/media/wr/Green Media/server/data/media/tv/Mister Rogers' Neighborhood/Mister Rogers Neighborhood Season 31/Mister Rogers' Neighborhood - S31E01 - Celebrating the Arts All About Trees.mp4"
+    },
+    {
+     "title": "Mister Rogers' Neighborhood - S31E02 - Celebrating the Arts Sand Art",
+     "duration": 1714.213152,
+     "width": 1920,
+     "height": 1216,
+     "dar": 1.3206611570247935,
+     "fps": 29.97002997002997,
+     "interlaced": false,
+     "audio_tracks": 1,
+     "size": 1075721661,
+     "crop": [
+      1598,
+      1210,
+      158,
+      6
+     ],
+     "path": "/media/wr/Green Media/server/data/media/tv/Mister Rogers' Neighborhood/Mister Rogers Neighborhood Season 31/Mister Rogers' Neighborhood - S31E02 - Celebrating the Arts Sand Art.mp4"
+    },
+    {
+     "title": "Mister Rogers' Neighborhood - S31E03 - Celebrating the Arts A Native American Potter",
+     "duration": 1719.595011,
+     "width": 568,
+     "height": 360,
+     "dar": 1.3194130972249254,
+     "fps": 29.97,
+     "interlaced": false,
+     "audio_tracks": 1,
+     "size": 179306085,
+     "crop": [
+      472,
+      358,
+      48,
+      2
+     ],
+     "path": "/media/wr/Green Media/server/data/media/tv/Mister Rogers' Neighborhood/Mister Rogers Neighborhood Season 31/Mister Rogers' Neighborhood - S31E03 - Celebrating the Arts A Native American Potter.mp4"
+    },
+    {
+     "title": "Mister Rogers' Neighborhood - S31E04 - Celebrating the Arts The Art of Being Kind",
+     "duration": 1716.349388,
+     "width": 1920,
+     "height": 1216,
+     "dar": 1.3206611570247935,
+     "fps": 29.97002997002997,
+     "interlaced": false,
+     "audio_tracks": 1,
+     "size": 1060381276,
+     "crop": [
+      1598,
+      1210,
+      160,
+      6
+     ],
+     "path": "/media/wr/Green Media/server/data/media/tv/Mister Rogers' Neighborhood/Mister Rogers Neighborhood Season 31/Mister Rogers' Neighborhood - S31E04 - Celebrating the Arts The Art of Being Kind.mp4"
+    },
+    {
+     "title": "Mister Rogers' Neighborhood - S31E05 - Celebrating the Arts The Last Program",
+     "duration": 1718.857143,
+     "width": 1920,
+     "height": 1216,
+     "dar": 1.3173553719008264,
+     "fps": 29.97002997002997,
+     "interlaced": false,
+     "audio_tracks": 1,
+     "size": 1012546343,
+     "crop": [
+      1594,
+      1210,
+      158,
+      6
+     ],
+     "path": "/media/wr/Green Media/server/data/media/tv/Mister Rogers' Neighborhood/Mister Rogers Neighborhood Season 31/Mister Rogers' Neighborhood - S31E05 - Celebrating the Arts The Last Program.mp4"
+    }
+   ]
+  },
+  {
+   "number": 5,
+   "vbr": 4021,
+   "aspect": "4:3",
+   "items": [
+    {
+     "title": "Mister Rogers' Neighborhood - S12E11 - Creativity Spoons! How People Make Them and Play Them",
+     "duration": 1722.920635,
+     "width": 1920,
+     "height": 1080,
+     "dar": 1.4685185185185186,
+     "fps": 29.97002997002997,
+     "interlaced": false,
+     "audio_tracks": 1,
+     "size": 667649950,
+     "crop": [
+      1586,
+      1080,
+      168,
+      0
+     ],
+     "path": "/media/wr/Green Media/server/data/media/tv/Mister Rogers' Neighborhood/Mister Rogers Neighborhood Season 12/Mister Rogers' Neighborhood - S12E11 - Creativity Spoons! How People Make Them and Play Them.mp4"
+    },
+    {
+     "title": "Mister Rogers' Neighborhood - S12E12 - Creativity A Visit to the Emergency Room",
+     "duration": 1705.761088,
+     "width": 1920,
+     "height": 1080,
+     "dar": 1.4759259259259259,
+     "fps": 30.0,
+     "interlaced": false,
+     "audio_tracks": 1,
+     "size": 532026214,
+     "crop": [
+      1594,
+      1080,
+      166,
+      0
+     ],
+     "path": "/media/wr/Green Media/server/data/media/tv/Mister Rogers' Neighborhood/Mister Rogers Neighborhood Season 12/Mister Rogers' Neighborhood - S12E12 - Creativity A Visit to the Emergency Room.mp4"
+    },
+    {
+     "title": "Mister Rogers' Neighborhood - S12E13 - Creativity Seatbelts and How they Are Installed",
+     "duration": 1720.896009,
+     "width": 640,
+     "height": 360,
+     "dar": 1.4692737430167597,
+     "fps": 29.97,
+     "interlaced": false,
+     "audio_tracks": 1,
+     "size": 179532110,
+     "crop": [
+      526,
+      358,
+      58,
+      2
+     ],
+     "path": "/media/wr/Green Media/server/data/media/tv/Mister Rogers' Neighborhood/Mister Rogers Neighborhood Season 12/Mister Rogers' Neighborhood - S12E13 - Creativity Seatbelts and How they Are Installed.mp4"
+    },
+    {
+     "title": "Mister Rogers' Neighborhood - S12E14 - Creativity Getting Ready for an Opera",
+     "duration": 1709.127982,
+     "width": 1920,
+     "height": 1080,
+     "dar": 1.4786641929499071,
+     "fps": 29.97002997002997,
+     "interlaced": false,
+     "audio_tracks": 1,
+     "size": 574405052,
+     "crop": [
+      1594,
+      1078,
+      168,
+      2
+     ],
+     "path": "/media/wr/Green Media/server/data/media/tv/Mister Rogers' Neighborhood/Mister Rogers Neighborhood Season 12/Mister Rogers' Neighborhood - S12E14 - Creativity Getting Ready for an Opera.mp4"
+    },
+    {
+     "title": "Mister Rogers' Neighborhood - S12E15 - Creativity A Neighborhood Opera - Spoon Mountain",
+     "duration": 1708.408163,
+     "width": 1920,
+     "height": 1080,
+     "dar": 1.476808905380334,
+     "fps": 29.97002997002997,
+     "interlaced": false,
+     "audio_tracks": 1,
+     "size": 641714880,
+     "crop": [
+      1592,
+      1078,
+      164,
+      2
+     ],
+     "path": "/media/wr/Green Media/server/data/media/tv/Mister Rogers' Neighborhood/Mister Rogers Neighborhood Season 12/Mister Rogers' Neighborhood - S12E15 - Creativity A Neighborhood Opera - Spoon Mountain.mp4"
+    }
+   ]
+  }
+ ]
+}

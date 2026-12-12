@@ -1,0 +1,160 @@
+#!/usr/bin/env python3
+"""Copy beets playlists (and the tracks they reference) to an SD card.
+
+Layout on the card:  <card>/Music/<same tree as ~/Music/Library>, with the .m3u files
+in <card>/Music/ so their relative paths resolve on the phone.
+
+  card-sync /media/wr/CARD --all                 # every playlist in the library root
+  card-sync /media/wr/CARD kids road-trip        # just these (name, name.m3u or path)
+  card-sync /media/wr/CARD --all --dry-run       # show what would be copied
+  card-sync /media/wr/CARD --all --prune         # also remove card tracks no playlist uses
+
+Run `beet splupdate` first so the playlist files are current.
+"""
+import argparse
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+DEFAULT_LIB = Path("~/Music/Library").expanduser()
+
+
+def read_playlist(m3u: Path) -> list[str]:
+    out = []
+    for line in m3u.read_text(encoding="utf-8", errors="replace").splitlines():
+        line = line.strip()
+        if line and not line.startswith("#"):
+            out.append(line.replace("\\", "/"))
+    return out
+
+
+def resolve_playlists(lib: Path, names: list[str], use_all: bool) -> list[Path]:
+    if use_all:
+        found = sorted(lib.glob("*.m3u"))
+        if not found:
+            sys.exit(f"No .m3u files in {lib}. Define smartplaylists in beets/config.yaml and run `beet splupdate`.")
+        return found
+    result = []
+    for n in names:
+        p = Path(n)
+        cands = [p, lib / n, lib / f"{n}.m3u"]
+        hit = next((c for c in cands if c.is_file()), None)
+        if hit is None:
+            sys.exit(f"Playlist not found: {n} (looked in {lib})")
+        result.append(hit)
+    return result
+
+
+def fmt_size(n: float) -> str:
+    for unit in ("B", "KB", "MB", "GB"):
+        if n < 1024 or unit == "GB":
+            return f"{n:.1f} {unit}"
+        n /= 1024
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("card", type=Path, help="mounted SD card root")
+    ap.add_argument("playlists", nargs="*", help="playlist names/paths (default: none; use --all)")
+    ap.add_argument("--all", action="store_true", help="sync every .m3u in the library root")
+    ap.add_argument("--library", type=Path, default=DEFAULT_LIB, help=f"library root (default {DEFAULT_LIB})")
+    ap.add_argument("--dest", default="Music", help="folder on the card (default Music)")
+    ap.add_argument("--prune", action="store_true", help="delete card tracks/playlists not in the synced playlists")
+    ap.add_argument("--dry-run", "-n", action="store_true")
+    ap.add_argument("--yes", "-y", action="store_true", help="don't ask before pruning")
+    args = ap.parse_intermixed_args()
+
+    lib = args.library.expanduser().resolve()
+    card = args.card.expanduser().resolve()
+    if not lib.is_dir():
+        sys.exit(f"Library not found: {lib}")
+    if not card.is_dir():
+        sys.exit(f"Card not found: {card}")
+    if not args.all and not args.playlists:
+        ap.error("give playlist names or --all")
+    if not os.path.ismount(card) and not args.dry_run:
+        print(f"warning: {card} is not a mount point; copying into a plain folder.", file=sys.stderr)
+
+    dest = card / args.dest
+    pls = resolve_playlists(lib, args.playlists, args.all)
+
+    tracks: dict[str, Path] = {}
+    missing = []
+    for pl in pls:
+        for rel in read_playlist(pl):
+            if Path(rel).is_absolute():
+                try:
+                    rel = Path(rel).relative_to(lib).as_posix()
+                except ValueError:
+                    missing.append((pl.name, rel))
+                    continue
+            src = lib / rel
+            if src.is_file():
+                tracks[rel] = src
+            else:
+                missing.append((pl.name, rel))
+    for pl_name, rel in missing:
+        print(f"skip (not in library): {rel}  [{pl_name}]", file=sys.stderr)
+
+    # Cover art lives beside the tracks; bring it along.
+    extras = set()
+    for rel in tracks:
+        for cover in (lib / rel).parent.glob("cover.*"):
+            extras.add(cover.relative_to(lib).as_posix())
+
+    files = sorted(set(tracks) | extras | {p.name for p in pls})
+    total = sum((lib / f).stat().st_size for f in files)
+    print(f"{len(pls)} playlist(s), {len(tracks)} track(s), {fmt_size(total)} -> {dest}")
+
+    free = shutil.disk_usage(card).free
+    if not args.dry_run and total > free:
+        print(f"note: needs up to {fmt_size(total)} but card has {fmt_size(free)} free "
+              "(already-copied files don't count again)", file=sys.stderr)
+
+    if not args.dry_run:
+        dest.mkdir(exist_ok=True)
+
+    # exFAT/FAT: no unix perms/owners, coarse mtimes.
+    cmd = ["rsync", "-rtv", "--no-perms", "--no-owner", "--no-group", "--modify-window=2",
+           "--files-from=-", "--info=stats1", str(lib) + "/", str(dest) + "/"]
+    if args.dry_run:
+        cmd.insert(1, "-n")
+    r = subprocess.run(cmd, input="\n".join(files) + "\n", text=True)
+    if r.returncode:
+        sys.exit(r.returncode)
+
+    if args.prune:
+        keep = set(files)
+        stale = []
+        if dest.is_dir():
+            for p in dest.rglob("*"):
+                if p.is_file() and p.relative_to(dest).as_posix() not in keep:
+                    stale.append(p)
+        if not stale:
+            print("prune: nothing to remove")
+        else:
+            print(f"prune: {len(stale)} file(s) on the card are in no synced playlist:")
+            for p in stale[:50]:
+                print("  ", p.relative_to(dest))
+            if len(stale) > 50:
+                print(f"   ... and {len(stale) - 50} more")
+            if args.dry_run:
+                print("(dry run: nothing deleted)")
+            elif args.yes or input("Delete these from the card? [y/N] ").lower().startswith("y"):
+                for p in stale:
+                    p.unlink()
+                for d in sorted((x for x in dest.rglob("*") if x.is_dir()), reverse=True):
+                    try:
+                        d.rmdir()
+                    except OSError:
+                        pass
+                print("pruned.")
+    if not args.dry_run:
+        subprocess.run(["sync"])
+        print("done. Safe to unmount once you see this.")
+
+
+if __name__ == "__main__":
+    main()

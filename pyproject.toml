@@ -1,0 +1,29 @@
+[project]
+name = "discrip"
+version = "0.1.0"
+description = "Back up audio CDs and audiobooks to tagged, verified, re-burnable FLAC"
+requires-python = ">=3.12"
+dependencies = [
+    "discid",
+    "musicbrainzngs",
+    "mutagen",
+    "rich",
+    "questionary",
+    "tomli-w",
+]
+
+[project.scripts]
+discrip = "discrip.cli:main"
+
+[dependency-groups]
+dev = ["pytest"]
+
+[build-system]
+requires = ["uv_build>=0.9,<0.14"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-root = ""
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

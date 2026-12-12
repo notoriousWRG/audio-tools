@@ -1,0 +1,232 @@
+{
+ "disc": "Action Bible - Disc 1",
+ "source": "GNOME gvfs cdda copy, 2026-11-20, unverified",
+ "note": "Reference only: a correct rip with zero read offset should match these. A mismatch on a few tracks may mean a scratch in either rip; a mismatch on all tracks suggests a read-offset difference.",
+ "track_count": 28,
+ "tracks": [
+  {
+   "track": 1,
+   "cdtext_title": "000 Intro",
+   "samples": 387492,
+   "sectors": 659.0,
+   "pcm_md5": "e85d6855a8cbe18af8f66511f5c826e0",
+   "pcm_crc32": "b68c60e5"
+  },
+  {
+   "track": 2,
+   "cdtext_title": "001 In the Beginning",
+   "samples": 8697696,
+   "sectors": 14792.0,
+   "pcm_md5": "5cb63ce433a13629a75856ca4d4b27e0",
+   "pcm_crc32": "8a998a9f"
+  },
+  {
+   "track": 3,
+   "cdtext_title": "002 Tempted in the Garden",
+   "samples": 6114612,
+   "sectors": 10399.0,
+   "pcm_md5": "3cfde8052f9f686f49e7b39a6294d2be",
+   "pcm_crc32": "05d635fe"
+  },
+  {
+   "track": 4,
+   "cdtext_title": "003 Brothers Blood Cry",
+   "samples": 8867628,
+   "sectors": 15081.0,
+   "pcm_md5": "b2784ee944b909a2ae0c43babfa89640",
+   "pcm_crc32": "c26e8354"
+  },
+  {
+   "track": 5,
+   "cdtext_title": "004 Rainy Days",
+   "samples": 7001316,
+   "sectors": 11907.0,
+   "pcm_md5": "d16073e51ec9015b1c4e4323604eb6d7",
+   "pcm_crc32": "fd724f95"
+  },
+  {
+   "track": 6,
+   "cdtext_title": "005 Rainbow Promise",
+   "samples": 7124796,
+   "sectors": 12117.0,
+   "pcm_md5": "f856f6f9dbbae102c03488ff8a4ae86b",
+   "pcm_crc32": "2dc5cd1d"
+  },
+  {
+   "track": 7,
+   "cdtext_title": "006 Babbling Tower",
+   "samples": 3116400,
+   "sectors": 5300.0,
+   "pcm_md5": "6540ba0988134525dda57b01c64b7b16",
+   "pcm_crc32": "5926e2be"
+  },
+  {
+   "track": 8,
+   "cdtext_title": "007 Gods Wager",
+   "samples": 17817576,
+   "sectors": 30302.0,
+   "pcm_md5": "b45b76b72ec63ab47777fc2ded116047",
+   "pcm_crc32": "363f69cc"
+  },
+  {
+   "track": 9,
+   "cdtext_title": "008 God Calls Abram",
+   "samples": 11641224,
+   "sectors": 19798.0,
+   "pcm_md5": "a9c957906bf2e71b99317012e2f63833",
+   "pcm_crc32": "6685c3c2"
+  },
+  {
+   "track": 10,
+   "cdtext_title": "009 A Lot is Too Much",
+   "samples": 3676176,
+   "sectors": 6252.0,
+   "pcm_md5": "4b48daf9ab0b5bb8c7d7a89afc26ced2",
+   "pcm_crc32": "c007fdf7"
+  },
+  {
+   "track": 11,
+   "cdtext_title": "010 Insufficient Sons",
+   "samples": 7928004,
+   "sectors": 13483.0,
+   "pcm_md5": "e26610a11b319ebaf0a146f8469caf93",
+   "pcm_crc32": "807c2848"
+  },
+  {
+   "track": 12,
+   "cdtext_title": "011 A Lot is Not Enough",
+   "samples": 6053460,
+   "sectors": 10295.0,
+   "pcm_md5": "016e8303c756c8122a62ecd75b3cfe88",
+   "pcm_crc32": "ea27182b"
+  },
+  {
+   "track": 13,
+   "cdtext_title": "012 Too Many Sons",
+   "samples": 7811580,
+   "sectors": 13285.0,
+   "pcm_md5": "ff38eb132c25c474d8e54f1462cb4377",
+   "pcm_crc32": "b5611d78"
+  },
+  {
+   "track": 14,
+   "cdtext_title": "013 A Fathers Sacrifice",
+   "samples": 8311968,
+   "sectors": 14136.0,
+   "pcm_md5": "f9f528d2e665105ef9fd76d58d4b6b0c",
+   "pcm_crc32": "18d3c688"
+  },
+  {
+   "track": 15,
+   "cdtext_title": "014 A Wife for Isaac",
+   "samples": 8738856,
+   "sectors": 14862.0,
+   "pcm_md5": "383840ab64d3051433c69724dbc382f9",
+   "pcm_crc32": "bad6e16d"
+  },
+  {
+   "track": 16,
+   "cdtext_title": "015 Birthright Stew",
+   "samples": 10120656,
+   "sectors": 17212.0,
+   "pcm_md5": "e860e9e30b2a9ae9ee6002b288f3a3d9",
+   "pcm_crc32": "035f0c30"
+  },
+  {
+   "track": 17,
+   "cdtext_title": "016 A Stolen Blessing",
+   "samples": 9725520,
+   "sectors": 16540.0,
+   "pcm_md5": "52dfc5b5dd7558b08853ff8fae951073",
+   "pcm_crc32": "3cf12950"
+  },
+  {
+   "track": 18,
+   "cdtext_title": "017 Stairway to Heaven",
+   "samples": 7853328,
+   "sectors": 13356.0,
+   "pcm_md5": "694f770042ba3b21f744cfa712dd28f9",
+   "pcm_crc32": "5a54e5e6"
+  },
+  {
+   "track": 19,
+   "cdtext_title": "018 Wife Swap",
+   "samples": 7103040,
+   "sectors": 12080.0,
+   "pcm_md5": "c9a9ebc0f97a153f2704dba16dddb208",
+   "pcm_crc32": "d9175aff"
+  },
+  {
+   "track": 20,
+   "cdtext_title": "019 Leavin' Labin",
+   "samples": 4347672,
+   "sectors": 7394.0,
+   "pcm_md5": "f0deee0e4f089589c88334961c7582db",
+   "pcm_crc32": "9d303f1f"
+  },
+  {
+   "track": 21,
+   "cdtext_title": "020 Touched by an Angel",
+   "samples": 6594420,
+   "sectors": 11215.0,
+   "pcm_md5": "62694f017b0b244da42047859ded121b",
+   "pcm_crc32": "62980f29"
+  },
+  {
+   "track": 22,
+   "cdtext_title": "021 Homecoming",
+   "samples": 6132840,
+   "sectors": 10430.0,
+   "pcm_md5": "0bb8ea7fd96bf9707518318233f47006",
+   "pcm_crc32": "f505382c"
+  },
+  {
+   "track": 23,
+   "cdtext_title": "022 Big Dreams",
+   "samples": 5015640,
+   "sectors": 8530.0,
+   "pcm_md5": "97aca0a06b5e593823574243eec0ca73",
+   "pcm_crc32": "6891dfc3"
+  },
+  {
+   "track": 24,
+   "cdtext_title": "023 Dreamer For Sale",
+   "samples": 6020532,
+   "sectors": 10239.0,
+   "pcm_md5": "e42f7908df5ef5470313a2341235d21b",
+   "pcm_crc32": "cd00a320"
+  },
+  {
+   "track": 25,
+   "cdtext_title": "024 Management Crisis",
+   "samples": 5440764,
+   "sectors": 9253.0,
+   "pcm_md5": "44a210689363205bdad25c1d1fdec1c3",
+   "pcm_crc32": "0cab957a"
+  },
+  {
+   "track": 26,
+   "cdtext_title": "025 Jailhouse Shock",
+   "samples": 8871156,
+   "sectors": 15087.0,
+   "pcm_md5": "6ff1da99cdc34f5a87e7b03e280c1cab",
+   "pcm_crc32": "35aa6274"
+  },
+  {
+   "track": 27,
+   "cdtext_title": "026 Pharaohs Man",
+   "samples": 10290000,
+   "sectors": 17500.0,
+   "pcm_md5": "d8ae9160e904ba14f6668c5e16db86ce",
+   "pcm_crc32": "c8b72170"
+  },
+  {
+   "track": 28,
+   "cdtext_title": "027 Bringing Benjamin",
+   "samples": 9325680,
+   "sectors": 15860.0,
+   "pcm_md5": "e88f5499627447d6516887cb0330a452",
+   "pcm_crc32": "fb41c8e0"
+  }
+ ]
+}

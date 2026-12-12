@@ -1,0 +1,70 @@
+# beets config for the music library (separate from discrip's ~/Music/Audio Books).
+# Real file lives in the audio-tools repo; ~/.config/beets/config.yaml symlinks here.
+
+directory: ~/Music/Library
+library: ~/.local/share/beets/library.db
+
+import:
+  copy: yes          # keep originals where they are; beets makes the tidy copy
+  write: yes         # write corrected tags into the files
+  incremental: yes   # skip dirs already imported
+  log: ~/.local/share/beets/import.log
+
+# Folder layout. Replacement rules (beets defaults) already strip characters that
+# FAT/exFAT cards reject (: " ? * < > |), so the same tree can be copied to the SD card.
+paths:
+  default: $albumartist/$album%aunique{}/$track $title
+  singleton: Non-Album/$artist/$title
+  comp: Compilations/$album%aunique{}/$track $title
+
+asciify_paths: no
+max_filename_length: 120
+
+plugins:
+  - fetchart       # cover art -> cover.jpg in each album folder
+  - embedart       # also embed it in the files (phone players like this)
+  - lastgenre
+  - ftintitle
+  - scrub          # clear junk tags before writing
+  - duplicates
+  - missing
+  - info
+  - edit
+  - smartplaylist  # writes .m3u files into the library root (see below)
+  - convert        # `beet convert` to make smaller copies if the card gets full
+
+fetchart:
+  auto: yes
+  maxwidth: 1000
+embedart:
+  auto: yes
+  maxwidth: 1000
+lastgenre:
+  auto: yes
+  count: 1
+ftintitle:
+  auto: yes
+
+convert:
+  format: opus
+  formats:
+    opus:
+      command: ffmpeg -i $source -y -vn -c:a libopus -b:a 128k $dest
+      extension: opus
+
+# Playlists are written into the library ROOT with paths relative to it, e.g.
+#   Artist/Album/01 Song.flac
+# The sync script copies the library to <card>/Music/ with the same layout, so the
+# playlist files resolve on the phone too. Regenerate with:  beet splupdate
+smartplaylist:
+  playlist_dir: ~/Music/Library
+  relative_to: ~/Music/Library
+  forward_slash: yes
+  playlists:
+    - name: recently-added.m3u
+      query: 'added:-30d..'
+    # Add your own, e.g.:
+    # - name: road-trip.m3u
+    #   query: 'genre:rock year:1990..1999'
+    # - name: kids.m3u
+    #   query: ['albumartist:"Mister Rogers"', 'albumartist:"Raffi"']
