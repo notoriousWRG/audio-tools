@@ -15,7 +15,7 @@ from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-import library
+import library, playlists
 
 HERE = Path(__file__).resolve().parent
 DEFAULT_SRC = "/media/wr/Green Media/server/data/media/music"
@@ -29,6 +29,7 @@ SEL = HERE / "selection.json"
 cfg = {}          # src, dest, bitrate
 index = {}        # rel path -> {size, dur, codec, br}
 player = None
+pl = None
 job = {"state": "idle", "done": 0, "total": 0, "current": "", "errors": [], "copied": 0, "encoded": 0, "skipped": 0, "removed": 0}
 lock = threading.Lock()
 
@@ -180,7 +181,7 @@ def copy_covers(rels):
             pass
 
 
-def run_job(files, removes=()):
+def run_job(files, removes=(), after=None):
     with lock:
         job.update(state="running", done=0, total=len(files), current="", errors=[], copied=0, encoded=0,
                    skipped=0, removed=0)
@@ -205,6 +206,12 @@ def run_job(files, removes=()):
     card_cache["t"] = 0
     with lock:
         job["current"] = "syncing to card..."
+    if after:
+        try:
+            after()
+        except Exception as e:
+            with lock:
+                job["errors"].append(f"playlist: {e}")
     subprocess.run(["sync"])
     with lock:
         job.update(state="done", current="")
@@ -366,6 +373,13 @@ class H(BaseHTTPRequestHandler):
                 return self.send("no art", "text/plain", 404)
             ct = {".png": "image/png", ".webp": "image/webp"}.get(f.suffix.lower(), "image/jpeg")
             self.send(f.read_bytes(), ct)
+        elif u.path == "/api/playlists":
+            self.send(json.dumps({"lists": pl.summary(), "favs": pl.tracks_of(playlists.FAVORITES)}))
+        elif u.path == "/api/playlist":
+            try:
+                self.send(json.dumps(pl.entries(q.get("name", ""))))
+            except ValueError as e:
+                self.send(json.dumps({"error": str(e)}), code=400)
         elif u.path == "/api/card":
             self.send(json.dumps(card_state()))
         elif u.path == "/api/player":
@@ -421,6 +435,34 @@ class H(BaseHTTPRequestHandler):
                 return self.send(json.dumps({"error": str(e)}), code=400)
             except Exception as e:
                 return self.send(json.dumps({"error": str(e)}), code=500)
+        if self.path.startswith("/api/playlist/"):
+            try:
+                act, name = self.path.rsplit("/", 1)[1], data.get("name", "")
+                if act == "create":
+                    pl.create(name)
+                elif act == "add":
+                    pl.add(name, data.get("files", []))
+                elif act == "remove":
+                    pl.remove(name, data.get("files", []), data.get("raws", []))
+                elif act == "delete":
+                    pl.delete(name)
+                elif act == "device":
+                    if not data.get("on"):
+                        pl.remove_card(name)
+                    else:
+                        if job["state"] == "running":
+                            return self.send(json.dumps({"error": "a sync is already running"}), code=409)
+                        if not Path(cfg["dest"]).is_dir():
+                            return self.send(json.dumps({"error": f"{cfg['dest']} is not mounted"}), code=400)
+                        tracks = pl.tracks_of(name)
+                        set_want(tracks, True)                  # pulls in anything not yet ticked
+                        files = selected_files(tracks)          # convert only this playlist's tracks
+                        threading.Thread(target=run_job, args=(files, (), lambda: pl.write_card(name)), daemon=True).start()
+                else:
+                    return self.send("not found", "text/plain", 404)
+                return self.send("{}")
+            except ValueError as e:
+                return self.send(json.dumps({"error": str(e)}), code=400)
         if self.path == "/api/card/want":
             set_want(data.get("files", []), bool(data.get("on")))
             return self.send("{}")
@@ -446,12 +488,13 @@ def main():
     ap.add_argument("--no-browser", action="store_true")
     ap.add_argument("--run-saved", action="store_true", help="skip the UI: convert saved selection and exit")
     a = ap.parse_args()
-    global player
+    global player, pl
     cfg.update(src=a.src, dest=a.dest, bitrate=a.bitrate)
     player = library.Player(a.src)
     if not Path(a.src).is_dir():
         sys.exit(f"source not found: {a.src} (is Green Media mounted?)")
     build_index()
+    pl = playlists.Playlists(cfg, index, card_path, card_files)
     print(f"{len(index)} tracks")
     if a.run_saved:
         files = selected_files(load_sel())

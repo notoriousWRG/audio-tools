@@ -68,22 +68,38 @@
   #card label { cursor: pointer; }
   #cprog { padding: 0 28px; color: var(--accent2); font-size: 14px; min-height: 0; }
   #cprog:empty { display: none; } #cprog .err { color: #f55; }
+  header .tabs { display: flex; gap: 20px; }
+  header .tabs a { cursor: pointer; color: var(--muted); font-size: 20px; } header .tabs a.on { color: var(--fg); }
+  body.pv main { grid-template-columns: 1fr 2.4fr; } body.pv #albumscol { display: none; }
+  .hb { border: 0; background: none; padding: 0 3px; width: 22px; color: #fff4; cursor: pointer; font-size: 16px; flex: none; line-height: 1; }
+  .it:hover .hb { color: #fff9; } .hb.on { color: var(--accent); } .it.sel .hb.on, .it.sel .hb { color: #fff; }
+  #nowheart { font-size: 22px; width: 30px; }
+  .missing .t { color: #f77; text-decoration: line-through; opacity: .8; }
+  .x { border: 0; background: none; color: inherit; cursor: pointer; font-size: 16px; visibility: hidden; padding: 0 6px; }
+  .it:hover .x { visibility: visible; }
+  .dev { font-size: 12px; margin-left: 6px; } .dev.cur { color: var(--accent2); } .dev.old, .dev.gap { color: #7dd87d; }
+  .tool { padding: 8px 14px; color: var(--muted); cursor: pointer; } .tool:hover { color: var(--fg); }
+  #menu { position: fixed; z-index: 9; background: #111; border: 1px solid #fff3; min-width: 190px; max-height: 60vh; overflow-y: auto; display: none; }
+  #menu div { padding: 6px 14px; cursor: pointer; } #menu div:hover { background: linear-gradient(90deg, var(--accent), var(--accent2)); }
+  #menu .sep { color: var(--muted); font-size: 12px; cursor: default; padding-top: 8px; } #menu .sep:hover { background: none; }
   .empty { padding: 14px; color: var(--muted); }
 </style></head><body>
 <header>
-  <h1>music</h1>
+  <h1>music</h1><span class="tabs"><a id="tabc" class="on">collection</a><a id="tabp">playlists</a></span>
   <div id="card"></div>
   <input id="q" type="search" placeholder="search">
 </header>
 <div id="cprog"></div>
 <main>
-  <section class="col"><h2>artists</h2><div class="list" id="artists"></div></section>
-  <section class="col"><h2>albums</h2><div class="list" id="albums"></div></section>
+  <section class="col"><h2 id="h1c">artists</h2><div class="list" id="artists"></div></section>
+  <section class="col" id="albumscol"><h2>albums</h2><div class="list" id="albums"></div></section>
   <section class="col"><h2>songs</h2><div class="list" id="songs"></div></section>
 </main>
+<div id="menu"></div>
 <div id="queue"><h2>queue <button id="qclear">clear</button></h2><div class="list" id="qlist"></div></div>
 <div id="now">
   <div class="art" id="nart"></div>
+  <button class="hb" id="nowheart" title="favorite">♥</button>
   <div id="meta"><div class="tt" id="ntitle">nothing playing</div><div class="ar" id="nartist"></div></div>
   <div class="ctl">
     <button id="prev" title="previous">⏮</button>
@@ -137,12 +153,123 @@ function row(cls, html, onclick, ondbl, onadd, tl) {
   d.onclick = onclick; d.ondblclick = ondbl;
   if (onadd) { const b = document.createElement('button'); b.className = 'add'; b.textContent = '+'; b.title = 'add to queue';
     b.onclick = e => { e.stopPropagation(); onadd(); }; b.ondblclick = e => e.stopPropagation(); d.append(b); }
+  if (tl) d.oncontextmenu = e => { e.preventDefault(); menu(e, tl); };
   if (tl) { const b = document.createElement('button'), v = cstate(tl);
     b.className = 'ph ' + v; b.dataset.tl = ''; b.title = {on:'on phone — click to remove', add:'will be copied on sync', part:'some on phone — click to add the rest', rm:'will be removed on sync — click to keep', '':'add to phone'}[v];
     b.innerHTML = PHONE; b.onclick = e => { e.stopPropagation(); wantToggle(tl); }; b.ondblclick = e => e.stopPropagation();
     d.insertBefore(b, d.querySelector('.add')); }
   return d;
 }
+let view = 'collection', pls = {lists: [], favs: new Set()}, selPl = null, plEntries = [];
+const FAV = 'Favorites';
+const devTitle = {none: 'not on phone — click to copy playlist + tracks to the card', current: 'on phone and up to date — click to remove from phone (tracks stay)',
+  stale: 'on phone but out of date — click to update', gap: 'on phone, but some tracks are not on the card yet — click to update'};
+async function loadPls() {
+  try { const r = await (await fetch('/api/playlists')).json(); pls = {lists: r.lists, favs: new Set(r.favs)}; } catch (e) { return; }
+  if (selPl && !plList().some(l => l.name === selPl)) selPl = null;
+  syncHearts(); if (view === 'playlists') drawPlaylists();
+}
+const plList = () => [{name: FAV, n: 0, bad: 0, device: {state: 'none', missing: 0}}, ...pls.lists.filter(l => l.name !== FAV)].map(l => pls.lists.find(x => x.name === l.name) || l);
+const devKey = l => l.device.state === 'none' ? 'none' : l.device.state === 'stale' ? 'stale' : l.device.missing ? 'gap' : 'current';
+function heartBtn(t) {
+  const b = document.createElement('button'); b.className = 'hb' + (pls.favs.has(t.id) ? ' on' : ''); b.textContent = '♥'; b.dataset.hid = t.id;
+  b.title = 'favorite'; b.onclick = e => { e.stopPropagation(); toggleHeart(t); }; b.ondblclick = e => e.stopPropagation(); return b;
+}
+function toggleHeart(t) {
+  const on = !pls.favs.has(t.id);
+  on ? pls.favs.add(t.id) : pls.favs.delete(t.id); syncHearts();
+  post('/api/playlist/' + (on ? 'add' : 'remove'), {name: FAV, files: [t.id]}).then(() => { loadPls(); if (view === 'playlists' && selPl === FAV) openPl(FAV); });
+}
+function syncHearts() {
+  document.querySelectorAll('.hb[data-hid]').forEach(b => b.classList.toggle('on', pls.favs.has(b.dataset.hid)));
+  const t = byId[queue[st.pos]]; $('nowheart').classList.toggle('on', !!t && pls.favs.has(t.id));
+}
+$('nowheart').onclick = () => { const t = byId[queue[st.pos]]; if (t) toggleHeart(t); };
+
+function setView(v) {
+  view = v; document.body.classList.toggle('pv', v === 'playlists');
+  $('tabc').classList.toggle('on', v === 'collection'); $('tabp').classList.toggle('on', v === 'playlists');
+  $('h1c').textContent = v === 'playlists' ? 'playlists' : 'artists';
+  if (v === 'playlists') { loadPls(); if (!selPl) selPl = FAV; openPl(selPl); } else draw();
+}
+$('tabc').onclick = () => setView('collection'); $('tabp').onclick = () => setView('playlists');
+async function openPl(name) {
+  selPl = name;
+  try { const r = await fetch('/api/playlist?name=' + encodeURIComponent(name)); plEntries = r.ok ? await r.json() : []; } catch (e) { plEntries = []; }
+  drawPlaylists();
+}
+function drawPlaylists() {
+  const ar = $('artists'); ar.textContent = '';
+  ar.append(Object.assign(row('tool', '＋ new playlist', async () => {
+    const n = (prompt('Playlist name') || '').trim(); if (!n) return;
+    const r = await fetch('/api/playlist/create', {method: 'POST', body: JSON.stringify({name: n})});
+    if (!r.ok) return alert((await r.json()).error);
+    selPl = n; await loadPls(); openPl(n);
+  }), {}));
+  for (const l of plList()) {
+    const k = devKey(l);
+    const d = row(l.name === selPl ? 'sel' : '', `<span class="t">${esc(l.name)}<br><small>${l.n} songs${l.bad ? ` · ${l.bad} broken` : ''}${l.device.missing && l.device.state !== 'none' ? ` · ${l.device.missing} not on card` : ''}</small></span>`,
+      () => openPl(l.name), () => plPlay(l.name));
+    const b = document.createElement('button'); b.className = 'ph ' + ({none: '', current: 'on', stale: 'add', gap: 'part'}[k]); b.innerHTML = PHONE; b.title = devTitle[k];
+    b.onclick = e => { e.stopPropagation(); plDevice(l, k); }; b.ondblclick = e => e.stopPropagation(); d.append(b);
+    ar.append(d);
+  }
+  const el = $('songs'); el.textContent = '';
+  if (!selPl) { el.innerHTML = '<div class="empty">pick a playlist</div>'; return; }
+  if (selPl !== FAV) el.append(row('tool', 'delete this playlist', async () => {
+    if (!confirm(`Delete playlist "${selPl}"? It is moved to _playlists/_deleted, not erased. The phone copy is left alone.`)) return;
+    await post('/api/playlist/delete', {name: selPl}); selPl = FAV; await loadPls(); openPl(FAV);
+  }));
+  if (!plEntries.length) { el.insertAdjacentHTML('beforeend', '<div class="empty">empty — right-click songs, albums or artists to add them here</div>'); return; }
+  const good = plEntries.filter(e => e.id).map(e => byId[e.id]).filter(Boolean);
+  plEntries.forEach(e => {
+    const t = e.id && byId[e.id];
+    let d;
+    if (t) {
+      const i = good.indexOf(t);
+      d = row('s', `<span class="num"></span><span class="t">${esc(t.title)} <small>${esc(t.by)}</small></span><small>${mmss(t.t)}</small>`,
+        () => { el.querySelectorAll('.it.sel').forEach(x => x.classList.remove('sel')); d.classList.add('sel'); }, () => playList(good, i), () => addList([t]), [t]);
+      d.insertBefore(heartBtn(t), d.querySelector('.ph')); d.dataset.id = t.id;
+    } else d = row('missing', `<span class="num">!</span><span class="t" title="file not found in the library">${esc(e.raw)}</span>`);
+    const x = document.createElement('button'); x.className = 'x'; x.textContent = '×'; x.title = 'remove from playlist';
+    x.onclick = ev => { ev.stopPropagation(); post('/api/playlist/remove', t ? {name: selPl, files: [t.id]} : {name: selPl, raws: [e.raw]}).then(() => { loadPls(); openPl(selPl); }); };
+    d.append(x); el.append(d);
+  });
+  mark();
+}
+function plPlay(name) {
+  const list = (name === selPl ? plEntries : []).filter(e => e.id && byId[e.id]).map(e => byId[e.id]);
+  if (list.length) playList(list);
+}
+async function plDevice(l, k) {
+  if (k === 'current') { await post('/api/playlist/device', {name: l.name, on: false}); return loadPls(); }
+  if (cardBusy) return;
+  cardBusy = true; renderCard();
+  const r = await fetch('/api/playlist/device', {method: 'POST', body: JSON.stringify({name: l.name, on: true})});
+  if (!r.ok) { alert((await r.json()).error); cardBusy = false; renderCard(); return; }
+  cprog();
+}
+function addToPlaylist(name, list) {
+  return post('/api/playlist/add', {name, files: list.map(t => t.id)}).then(loadPls);
+}
+function menu(e, list) {
+  const m = $('menu'); m.textContent = '';
+  const item = (label, fn, cls) => { const d = document.createElement('div'); d.textContent = label; if (cls) d.className = cls; if (fn) d.onclick = () => { m.style.display = 'none'; fn(); }; m.append(d); };
+  item('play', () => playList(list)); item('add to queue', () => addList(list));
+  item('add to playlist', null, 'sep');
+  item('＋ new playlist…', async () => {
+    const n = (prompt('Playlist name') || '').trim(); if (!n) return;
+    const r = await fetch('/api/playlist/create', {method: 'POST', body: JSON.stringify({name: n})});
+    if (!r.ok) return alert((await r.json()).error);
+    addToPlaylist(n, list);
+  });
+  for (const l of plList()) item(l.name === FAV ? '♥ ' + FAV : l.name, () => addToPlaylist(l.name, list));
+  m.style.display = 'block';
+  m.style.left = Math.min(e.clientX, innerWidth - m.offsetWidth - 8) + 'px'; m.style.top = Math.min(e.clientY, innerHeight - m.offsetHeight - 8) + 'px';
+}
+document.addEventListener('click', () => $('menu').style.display = 'none');
+document.addEventListener('scroll', () => $('menu').style.display = 'none', true);
+
 const PHONE = '<svg viewBox="0 0 14 20"><rect x="1.5" y="1" width="11" height="18" rx="2"/><line x1="5" y1="16" x2="9" y2="16"/></svg>';
 let card = {mounted: false, on: new Set(), want: new Set()}, cardBusy = false;
 function cstate(list) {
@@ -193,12 +320,13 @@ async function cprog() {
     (j.errors.length ? `<div class="err">${j.errors.length} errors: ${esc(j.errors.slice(0, 3).join(' | '))}</div>` : '');
   if (j.current) p.querySelector('span').textContent = j.current;
   if (j.state === 'running') return setTimeout(cprog, 800);
-  cardBusy = false; loadCard();
+  cardBusy = false; loadCard(); loadPls();
 }
 const playList = (list, i) => post('/api/player/play', {files: list.map(t => t.id), start: i || 0}).then(poll);
 const addList = list => post('/api/player/enqueue', {files: list.map(t => t.id)}).then(poll);
 
-function draw() {
+function draw() { view === 'playlists' ? drawPlaylists() : drawColl(); }
+function drawColl() {
   const names = [...artists.keys()].sort((x, y) => ci(strip(x), strip(y)));
   if (!artists.has(selArtist)) { selArtist = null; selAlbum = null; }
   const ar = $('artists'); ar.textContent = '';
@@ -227,7 +355,7 @@ function drawSongs() {
     const d = row('s', `<span class="num">${selAlbum && t.n ? t.n : ''}</span><span class="t">${esc(t.title)}${!selAlbum ? ` <small>${esc(t.album)}</small>` : ''}</span><small>${mmss(t.t)}</small>`,
       () => { el.querySelectorAll('.it.sel').forEach(x => x.classList.remove('sel')); d.classList.add('sel'); },
       () => playList(list, i), () => addList([t]), [t]);
-    d.dataset.id = t.id; el.append(d);
+    d.insertBefore(heartBtn(t), d.querySelector('.ph')); d.dataset.id = t.id; el.append(d);
   });
 }
 function mark() {   // highlight the currently playing track
@@ -242,7 +370,7 @@ function renderNow() {
   $('ntitle').textContent = idle ? 'nothing playing' : t.title;
   $('nartist').textContent = idle ? '' : `${t.by} — ${t.album}`;
   $('pp').textContent = !idle && !st.pause ? '⏸' : '▶';
-  setArt($('nart'), idle ? null : t);
+  setArt($('nart'), idle ? null : t); syncHearts();
   $('dur').textContent = mmss(idle ? 0 : st.dur); $('cur').textContent = mmss(idle ? 0 : st.time);
   if (!seeking) { $('seek').max = st.dur || 1; $('seek').value = idle ? 0 : st.time; }
   if (document.activeElement !== $('vol')) $('vol').value = st.vol ?? 100;
@@ -283,7 +411,7 @@ document.addEventListener('keydown', e => {
 (async () => {
   tracks = await (await fetch('/api/library')).json();
   tracks.forEach(t => byId[t.id] = t);
-  await loadCard(); group(); draw(); poll();
+  await Promise.all([loadCard(), loadPls()]); group(); draw(); poll();
   fetch('/api/progress').then(r => r.json()).then(j => { if (j.state === 'running') { cardBusy = true; cprog(); } });
 })();
 </script></body></html>
