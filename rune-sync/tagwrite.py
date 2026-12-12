@@ -130,11 +130,7 @@ def plan_edits(root, changes):
     return edits
 
 
-BULK = 25      # an --apply touching more files than this must say where its backup goes (or pass --no-backup)
-
-
-def write_tags(root, edits, apply=False, journal=JOURNAL, batch=None, verify_audio=False, undo_of=None, backup_dir=None,
-               allow_bulk=False):
+def write_tags(root, edits, apply=False, journal=JOURNAL, batch=None, verify_audio=False, undo_of=None, backup_dir=None):
     """The one write path. edits: [{"file": rel, "field": f, "value": str|list, "expect_old": [..]?, "fp": [size, mtime_ns]?}].
     Returns one result per file: {"file", "status": planned|written|unchanged|refused|error, "changes": [{field, old, new}], "reason"}.
     Nothing is touched unless apply=True. With apply, the journal entries are appended BEFORE the file is saved."""
@@ -143,9 +139,6 @@ def write_tags(root, edits, apply=False, journal=JOURNAL, batch=None, verify_aud
     for e in edits:
         by_file.setdefault(e["file"], []).append(e)
     results = []
-    if apply and not backup_dir and not allow_bulk and not undo_of and len(by_file) > BULK:
-        return [{"file": rel, "status": "refused", "changes": [], "reason": f"{len(by_file)} files: give --backup-dir DIR (or --no-backup)"}
-                for rel in by_file]
     for rel, group in by_file.items():
         res = {"file": rel, "status": "planned", "changes": [], "reason": ""}
         results.append(res)
@@ -270,8 +263,7 @@ def main(argv=None):
     ap.add_argument("--src", default=DEFAULT_SRC)
     ap.add_argument("--journal", default=str(JOURNAL))
     ap.add_argument("--apply", action="store_true", help="really write (default is a dry run)")
-    ap.add_argument("--backup-dir", metavar="DIR", help="copy each file to DIR/<batch>/<path> before its tags are written (required above 25 files)")
-    ap.add_argument("--no-backup", action="store_true", help="allow a bulk --apply without --backup-dir (you have a snapshot)")
+    ap.add_argument("--backup-dir", metavar="DIR", help="copy each file to DIR/<batch>/<path> before its tags are written (optional; the journal already restores tags)")
     ap.add_argument("--verify-audio", action="store_true", help="hash the audio stream before/after each write (slow)")
     ap.add_argument("--from-json", metavar="FILE", help='bulk changes: [{"file": "A/B/01 x.flac", "genre": ["Rock","Pop"]}, ...]')
     ap.add_argument("--undo", nargs="?", const="last", metavar="BATCH", help="put a journal batch back (default: the last one)")
@@ -299,8 +291,7 @@ def main(argv=None):
                 changes.append({"file": rel, **vals})
             if not changes:
                 ap.error("give files and --field values, --from-json, or --undo")
-            res = write_tags(a.src, plan_edits(a.src, changes), apply=a.apply, journal=journal, verify_audio=a.verify_audio,
-                             backup_dir=a.backup_dir, allow_bulk=a.no_backup)
+            res = write_tags(a.src, plan_edits(a.src, changes), apply=a.apply, journal=journal, verify_audio=a.verify_audio, backup_dir=a.backup_dir)
     except TagError as e:
         print("error:", e)
         return 2
