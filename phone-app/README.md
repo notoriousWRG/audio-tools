@@ -38,8 +38,6 @@ Toolchain lives in `~/jdk`, `~/gradle`, `~/android-sdk` (+ an emulator AVD named
 ## Known gaps / ideas
 - Not run on real hardware yet; sizes/spacing tuned only on a 480x854@320dpi emulator.
 - No search, no letter-jump list for 2.8k songs, no sleep timer, no equaliser.
-- Multi-disc albums are merged (sorted disc then track). Artist spellings come from tags
-  (`Nobigdyl.` vs `nobigdyl.` show as two artists).
 - Themes (accent colour/background) not wired up; accent is fixed pink.
 - Stale library.json: re-run rune-sync after changing the card by hand. "rescan library" re-reads it.
 - Hearts are merged into the desktop Favorites master by rune-sync on each sync (phone-added and phone-removed; PC-only favorites stay).
@@ -62,3 +60,4 @@ The app uses `app/src/main/res/font/head.ttf`; to switch, copy the other file ov
 ## Unreleased
 - Queue screen follows the player's real (shuffle) order (#53).
 - Queue, current song, position, shuffle (with its order) and repeat are saved and restored after the app/service is killed; it comes back paused (#57).
+- Multi-disc albums keep one album page, sorted disc then track, with "disc N" separators (disc from the tag, else a `Disc 2`/`CD2` sub-folder) (#60). Artist case variants (`Nobigdyl.`/`nobigdyl.`) were already merged by rune-sync cleanup and again in the app.

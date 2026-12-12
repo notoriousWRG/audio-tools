@@ -295,6 +295,14 @@ private fun DetailScreen(app: AppState, lib: Lib, d: Detail) {
                     ActionRow("play all" to { Playback.play(al.tracks, 0) }, "shuffle" to { Playback.shuffleAll(al.tracks) })
                 }
                 itemsIndexed(al.tracks, key = { _, t -> t.path }) { i, t ->
+                    val multi = al.tracks.any { it.disc > 1 }
+                    if (multi && (i == 0 || al.tracks[i - 1].disc != t.disc)) {
+                        BasicText(
+                            if (t.disc > 0) "disc ${t.disc}" else "other",
+                            Modifier.padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 2.dp),
+                            style = TextStyle(Accent, 13.sp),
+                        )
+                    }
                     TrackRow(
                         t, false, t.path in app.heartSet, lead = if (t.number > 0) t.number.toString() else null,
                         onClick = { Playback.play(al.tracks, i) }, onLong = { app.toggleHeart(t.path) },

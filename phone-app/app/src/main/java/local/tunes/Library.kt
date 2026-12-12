@@ -9,7 +9,7 @@ import java.io.File
 /** [path] is relative to the music root, e.g. `Artist/Album/01 Song.opus`; it is also the MediaItem id. */
 data class Track(
     val title: String, val number: Int, val uri: Uri, val path: String,
-    val artist: String, val album: String, val cover: Uri?, val dur: Int,
+    val artist: String, val album: String, val cover: Uri?, val dur: Int, val disc: Int = 0,
 )
 
 data class Album(val artist: String, val name: String, val cover: Uri?, val tracks: List<Track>)
@@ -165,6 +165,12 @@ object Library {
         return if (a != null) Lib(fs, a, generatedAt) else Lib(fs, scan(fs))
     }
 
+    private val DISC_DIR = Regex("""(?i)^(?:disc|disk|cd)\s*0*(\d+)\b.*""")
+
+    /** Disc number from a "Disc 2" / "CD2" sub-folder of the album folder, 0 if there is none. */
+    private fun discFromFolder(parts: List<String>): Int =
+        if (parts.size >= 4) DISC_DIR.matchEntire(parts[2])?.groupValues?.get(1)?.toIntOrNull() ?: 0 else 0
+
     // ---------- library.json ----------
     private fun fromJson(fs: Fs): List<Artist>? = try {
         val text = fs.read("library.json") ?: return null
@@ -187,7 +193,9 @@ object Library {
             val aa = o.optString("albumartist").ifBlank { o.optString("artist") }
             groups.getOrPut(key) { ArrayList() } += Row(
                 path, o.optString("title").ifBlank { parts.last().substringBeforeLast('.') }, aa,
-                o.optString("album"), o.optInt("disc"), o.optInt("track"), o.optInt("dur"),
+                o.optString("album"),
+                o.optInt("disc").takeIf { it > 0 } ?: discFromFolder(parts),
+                o.optInt("track"), o.optInt("dur"),
             )
         }
         fun top(rows: List<Row>, sel: (Row) -> String) = rows.map(sel).filter { it.isNotBlank() }
@@ -217,7 +225,7 @@ object Library {
             val tracks = rows.sortedWith(
                 compareBy<Row> { it.disc }.thenBy { if (it.number == 0) Int.MAX_VALUE else it.number }
                     .thenBy { it.title.lowercase() }
-            ).map { Track(it.title, it.number, fs.uri(it.path), it.path, artist, album, cover, it.dur) }
+            ).map { Track(it.title, it.number, fs.uri(it.path), it.path, artist, album, cover, it.dur, it.disc) }
             byArtist.getOrPut(artist) { ArrayList() } += Album(artist, album, cover, tracks)
         }
         byArtist.map { (name, albums) -> Artist(name, albums.sortedBy { it.name.lowercase() }) }
