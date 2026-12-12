@@ -240,11 +240,24 @@
   "AC-DC": [
    "rock"
   ],
+  "AJR": [
+   "pop",
+   "alternative"
+  ],
+  "American Authors": [
+   "alternative",
+   "folk"
+  ],
   "Andy Mineo": [
    "hip-hop"
   ],
   "Andy Mineo & Wordsplayed": [
    "hip-hop"
+  ],
+  "Avenged Sevenfold": [
+   "metal",
+   "alternative",
+   "rock"
   ],
   "BABYMETAL": [
    "rock"
@@ -252,11 +265,25 @@
   "Backstreet Boys": [
    "pop"
   ],
+  "Bowling For Soup": [
+   "rock",
+   "punk"
+  ],
   "Brothers of Metal": [
    "metal"
   ],
   "Canon": [
    "hip-hop"
+  ],
+  "Charley Crockett": [
+   "country",
+   "blues",
+   "folk"
+  ],
+  "Childish Gambino": [
+   "hip-hop",
+   "pop",
+   "soul"
   ],
   "Colter Wall": [
    "country"
@@ -267,14 +294,54 @@
   "Def Leppard": [
    "rock"
   ],
+  "DJ Mykael V": [
+   "hip-hop"
+  ],
+  "Fall Out Boy": [
+   "rock",
+   "pop",
+   "punk"
+  ],
+  "Gorillaz": [
+   "alternative",
+   "pop"
+  ],
   "Green Day": [
    "alternative"
   ],
   "Guns N' Roses": [
    "rock"
   ],
+  "Indie Tribe": [
+   "hip-hop",
+   "christian"
+  ],
+  "Jack Johnson": [
+   "folk"
+  ],
+  "Jack White": [
+   "rock",
+   "alternative",
+   "blues",
+   "punk"
+  ],
   "Jamie Cullum": [
    "jazz"
+  ],
+  "Jimmy Buffett": [
+   "folk",
+   "country"
+  ],
+  "John Mark McMillan": [
+   "folk",
+   "christian"
+  ],
+  "John Mayer": [
+   "blues",
+   "pop"
+  ],
+  "Jon Bellion": [
+   "pop"
   ],
   "Kanye West": [
    "hip-hop"
@@ -288,8 +355,26 @@
   "KoЯn": [
    "metal"
   ],
+  "Lake Street Dive": [
+   "alternative",
+   "jazz",
+   "soul"
+  ],
+  "Lawrence": [
+   "pop",
+   "soul"
+  ],
   "Lecrae": [
    "christian"
+  ],
+  "Linkin Park": [
+   "alternative",
+   "rock",
+   "metal"
+  ],
+  "mama nous": [
+   "alternative",
+   "kids"
   ],
   "MGMT": [
    "rock",
@@ -306,11 +391,31 @@
    "folk",
    "country"
   ],
+  "Nobigdyl.": [
+   "hip-hop",
+   "christian"
+  ],
+  "Polyphia": [
+   "rock",
+   "alternative"
+  ],
   "Queen": [
    "rock"
   ],
+  "Rage Against The Machine": [
+   "rock",
+   "alternative"
+  ],
+  "Relient K": [
+   "rock",
+   "christian",
+   "punk"
+  ],
   "Run The Jewels": [
    "hip-hop"
+  ],
+  "Sammy Rae & The Friends": [
+   "pop"
   ],
   "Stevie Ray Vaughan And Double Trouble": [
    "blues",
@@ -327,11 +432,22 @@
   "Taking Back Sunday": [
    "rock"
   ],
+  "The Beach Boys": [
+   "pop"
+  ],
   "The Hu": [
    "metal"
   ],
   "The Laurie Berkner Band": [
    "kids"
+  ],
+  "The Offspring": [
+   "rock",
+   "punk"
+  ],
+  "The Okee Dokee Brothers": [
+   "folk",
+   "country"
   ],
   "The Sidh": [
    "folk"
@@ -340,8 +456,17 @@
    "rock",
    "alternative"
   ],
+  "Twenty One Pilots": [
+   "alternative",
+   "rock",
+   "pop"
+  ],
   "Tyler, The Creator": [
    "hip-hop"
+  ],
+  "Unleash The Archers": [
+   "metal",
+   "rock"
   ],
   "Van Halen": [
    "rock"
@@ -357,6 +482,11 @@
    "folk"
   ]
  },
- "albums": {},
+ "albums": {
+  "The Beach Boys/The Beach Boys' Christmas Album": [
+   "pop",
+   "holiday"
+  ]
+ },
  "tracks": {}
 }
