@@ -28,6 +28,8 @@ def parse_tags(raw):
         "track": _int(t.get("track") or t.get("tracknumber")),
         "disc": _int(t.get("disc") or t.get("discnumber")),
         "year": _int(t.get("date") or t.get("year")),
+        # several genres come out of ffprobe joined with ";" (one GENRE comment per value in the file)
+        "genre": [g.strip() for g in re.split(r"[;\x00]", t.get("genre") or "") if g.strip()],
     }
 
 

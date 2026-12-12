@@ -82,3 +82,9 @@ bin/rune tags "Artist/Album/01 Song.flac" --genre Rock --genre Pop          # sh
 bin/rune tags "Artist/Album/01 Song.flac" --genre Rock --genre Pop --apply
 bin/rune tags --undo --apply
 ```
+
+## Rune missing-metadata report (`bin/rune check metadata`)
+
+Read-only worklist of tracks whose file tags lack title, artist, album, album artist, track number, year, genre or cover,
+grouped by field and album folder. `--field genre`, `--tracks`, `--all`, `--json`, `--artists-no-genre`. The desktop page has
+the same list under **missing tags**. Details: `rune-sync/PLAN.md` ("Missing-metadata report").

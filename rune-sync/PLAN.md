@@ -129,3 +129,14 @@ Findings behind the design (checked against the real setup, 2026-12-12):
   page cache. A bulk write over the real library therefore reads/writes up to the FLAC share of ~127 GB on a spinning exFAT disk.
 - Writes are in place (not temp-file + rename), so a crash or unplug *during* one file's save can damage that file. The journal
   is written first, but it is not a backup: take a snapshot/backup of the library before the first bulk write (decision for the user).
+
+## Missing-metadata report (#65) — `metacheck.py`
+Read-only worklist of tracks whose *file tags* lack title, artist, album, album artist, track number, year, genre or cover
+(cover = no embedded picture, no folder `cover/folder/front/albumart/album` image, no `album_art` rule). Grouped per field, then
+per album folder, with counts.
+- CLI: `bin/rune check metadata [--field genre] [--tracks] [--all] [--json]`; `--artists-no-genre` lists artists none of whose
+  tracks has a genre. Desktop page: header link **missing tags** (counts per field, folders, artists without genre).
+- Reusable: `metacheck.artists_without_genre(index)`, `metacheck.tracks_missing(index, field)`, `metacheck.report(index, src)`;
+  `GET /api/check/metadata` serves the same data. Fixing is done with `rune tags` (#64) or a cleanup rule; no fix buttons yet.
+- The index now also stores `genre` (list) and `pic` (embedded picture). Cache entries without them are re-probed once
+  (ffprobe header reads of the whole library) the first time Rune starts after this change.

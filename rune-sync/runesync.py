@@ -15,7 +15,7 @@ from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-import cleanup, library, playlists, plays, spotify
+import cleanup, library, metacheck, playlists, plays, spotify
 
 HERE = Path(__file__).resolve().parent
 DEFAULT_SRC = "/media/wr/Green Media/server/data/media/music"
@@ -46,18 +46,20 @@ lock = threading.Lock()
 def probe(path):
     try:
         out = subprocess.run(
-            ["ffprobe", "-v", "error", "-select_streams", "a:0", "-show_entries",
-             "stream=codec_name,bit_rate,sample_rate,bits_per_raw_sample,sample_fmt:stream_tags:format=duration,bit_rate:format_tags", "-of", "json", str(path)],
+            ["ffprobe", "-v", "error", "-show_entries",
+             "stream=codec_type,codec_name,bit_rate,sample_rate,bits_per_raw_sample,sample_fmt:stream_tags:format=duration,bit_rate:format_tags", "-of", "json", str(path)],
             capture_output=True, text=True, timeout=60).stdout
         j = json.loads(out)
-        st = (j.get("streams") or [{}])[0]
+        streams = j.get("streams") or []
+        st = next((s for s in streams if s.get("codec_type") == "audio"), {})
+        pic = any(s.get("codec_type") == "video" for s in streams)      # embedded cover = attached-picture stream
         fm = j.get("format", {})
         br = int(st.get("bit_rate") or fm.get("bit_rate") or 0)
         tags = library.parse_tags({**(fm.get("tags") or {}), **(st.get("tags") or {})})
         return {"dur": float(fm.get("duration") or 0), "codec": st.get("codec_name", ""), "br": br, "tags": tags,
-                "sr": int(st.get("sample_rate") or 0), "bits": library.bit_depth(st)}
+                "sr": int(st.get("sample_rate") or 0), "bits": library.bit_depth(st), "pic": pic}
     except Exception:
-        return {"dur": 0.0, "codec": "", "br": 0, "tags": {}, "sr": 0, "bits": 0}
+        return {"dur": 0.0, "codec": "", "br": 0, "tags": library.parse_tags({}), "sr": 0, "bits": 0, "pic": False}
 
 
 def should_copy(info):
@@ -95,11 +97,11 @@ def build_index():
     for rel, p in files:
         st = p.stat()
         o = old.get(rel)
-        if o and "bits" in o and o.get("size") == st.st_size and o.get("mtime") == int(st.st_mtime):
+        if o and "bits" in o and "genre" in (o.get("tags") or {}) and "pic" in o and o.get("size") == st.st_size and o.get("mtime") == int(st.st_mtime):
             res[rel] = o
         else:
             todo.append((rel, p, st))
-    print(f"indexing: {len(files)} files, {len(todo)} to probe", flush=True)
+    print(f"indexing: {len(files)} files, {len(todo)} to probe", file=sys.stderr, flush=True)
     t0 = time.time()
 
     def work(item):
@@ -112,7 +114,7 @@ def build_index():
         for i, (rel, d) in enumerate(ex.map(work, todo), 1):
             res[rel] = d
             if i % 500 == 0:
-                print(f"  probed {i}/{len(todo)} ({time.time()-t0:.0f}s)", flush=True)
+                print(f"  probed {i}/{len(todo)} ({time.time()-t0:.0f}s)", file=sys.stderr, flush=True)
     CACHE.parent.mkdir(parents=True, exist_ok=True)
     CACHE.write_text(json.dumps(res))
     index.clear()
@@ -728,6 +730,9 @@ class H(BaseHTTPRequestHandler):
         elif u.path == "/api/library":
             cleanup.refresh(index)
             self.send(json.dumps(library.library(index, canon)))
+        elif u.path == "/api/check/metadata":
+            self.send(json.dumps({**metacheck.report(index, cfg["src"], canon),
+                                  "artists_no_genre": metacheck.artists_without_genre(index, canon)}))
         elif u.path == "/art":
             f = library.find_art(cfg["src"], q.get("dir", ""))
             if not f:
@@ -874,6 +879,12 @@ def main():
     ap.add_argument("--run-saved", action="store_true", help="skip the UI: convert saved selection and exit")
     ap.add_argument("--write-library", action="store_true", help="only (re)write <card>/library.json and exit")
     ap.add_argument("--cleanup-report", action="store_true", help="list artist spellings that get merged, then exit")
+    ap.add_argument("--check-metadata", action="store_true", help="list tracks missing title/artist/album/album artist/track/year/genre/cover, then exit")
+    ap.add_argument("--field", action="append", choices=metacheck.FIELDS, help="with --check-metadata: only this field (repeatable)")
+    ap.add_argument("--tracks", action="store_true", help="with --check-metadata: list every track, not just folders")
+    ap.add_argument("--all", action="store_true", help="with --check-metadata: do not cut the folder lists short")
+    ap.add_argument("--json", action="store_true", help="with --check-metadata: machine-readable output")
+    ap.add_argument("--artists-no-genre", action="store_true", help="with --check-metadata: artists with no genre on any track")
     ap.add_argument("--sync-plays", action="store_true", help="only pull the phone's play log (Rune/plays.jsonl) into the desktop store, then exit")
     ap.add_argument("--sync-hearts", action="store_true", help="only merge hearts between the PC Favorites and the phone, then exit")
     a = ap.parse_args()
@@ -887,7 +898,15 @@ def main():
     tracker = spotify.Tracker(HERE / "data" / "spotify", index)
     pl = playlists.Playlists(cfg, index, card_path, card_files, tracker, lambda r: canon.get(r, r))
     threading.Thread(target=tracker.refresh, daemon=True).start()
-    print(f"{len(index)} tracks")
+    print(f"{len(index)} tracks", file=sys.stderr)
+    if a.check_metadata:
+        if a.artists_no_genre:
+            res = metacheck.artists_without_genre(index, canon)
+            print(json.dumps(res, indent=1) if a.json else "\n".join(f"{r['artist']}  ({r['tracks']} tracks, {r['albums']} albums)" for r in res) or "every artist has a genre")
+        else:
+            rep = metacheck.report(index, a.src, canon)
+            print(json.dumps(rep, indent=1) if a.json else metacheck.format_text(rep, a.field, a.tracks, 0 if a.all else 25))
+        return
     find_card()
     if a.cleanup_report:
         for g in cleanup.rebuild(index):

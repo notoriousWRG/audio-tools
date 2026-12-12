@@ -86,7 +86,15 @@
   .it:hover .lnk { visibility: visible; } .gone .lnk { opacity: 1; }
   .gone:hover { opacity: .85; }
   #mm { position: fixed; inset: 0; background: #000b; z-index: 20; display: none; align-items: center; justify-content: center; }
-  #mm.show { display: flex; }
+  #mm.show, #ck.show { display: flex; }
+  #ck { position: fixed; inset: 0; background: #000b; z-index: 20; display: none; align-items: center; justify-content: center; }
+  #ckbox { width: min(820px, 94vw); max-height: 86vh; display: flex; flex-direction: column; background: #101014; border: 1px solid #fff3; }
+  #ckbox h2 { margin: 0; padding: 14px 18px 2px; font-weight: 300; font-size: 24px; font-family: Uncial, Selawik, "Segoe UI", system-ui, sans-serif; }
+  #ckbox .sub { padding: 0 18px 8px; color: var(--muted); font-size: 14px; }
+  #cktabs { padding: 0 18px 8px; display: flex; flex-wrap: wrap; gap: 6px; }
+  #cktabs a { cursor: pointer; padding: 3px 10px; border: 1px solid #fff3; color: var(--muted); font-size: 14px; } #cktabs a.on { color: var(--fg); border-color: var(--accent); }
+  #ckres { overflow-y: auto; flex: 1; padding: 0 18px 8px; font-size: 14px; } #ckres .d { padding: 4px 0; border-bottom: 1px solid #fff1; } #ckres small { color: var(--muted); }
+  #ckclose { align-self: flex-end; margin: 0 18px 14px; background: none; border: 1px solid #fff3; color: var(--muted); padding: 5px 14px; font: inherit; cursor: pointer; }
   #mmbox { width: min(720px, 92vw); max-height: 82vh; display: flex; flex-direction: column; background: #101014; border: 1px solid #fff3; }
   #mmbox h2 { margin: 0; padding: 14px 18px 2px; font-weight: 300; font-size: 24px; }
   #mmbox .sub { padding: 0 18px 10px; color: var(--muted); font-size: 14px; }
@@ -105,7 +113,7 @@
   .empty { padding: 14px; color: var(--muted); }
 </style></head><body>
 <header>
-  <h1>rune</h1><span class="tabs"><a id="tabc" class="on">collection</a><a id="tabp">playlists</a></span><a id="rescan" title="rescan the library for new files">↻ rescan</a>
+  <h1>rune</h1><span class="tabs"><a id="tabc" class="on">collection</a><a id="tabp">playlists</a></span><a id="rescan" title="rescan the library for new files">↻ rescan</a><a id="chkbtn" title="tracks missing tags or covers (read-only)">missing tags</a>
   <div id="card"></div>
   <input id="q" type="search" placeholder="search">
 </header>
@@ -116,6 +124,7 @@
   <section class="col"><h2>songs</h2><div class="list" id="songs"></div></section>
 </main>
 <div id="menu"></div>
+<div id="ck"><div id="ckbox"><h2>missing tags</h2><div class="sub" id="cksub"></div><div id="cktabs"></div><div id="ckres"></div><button id="ckclose">close</button></div></div>
 <div id="mm"><div id="mmbox"><h2>match to a file in your library</h2><div class="sub" id="mmsub"></div><input id="mmq" type="search" placeholder="search your library"><div id="mmres"></div><button id="mmclose">cancel</button></div></div>
 <div id="queue"><h2>queue <button id="qclear">clear</button></h2><div class="list" id="qlist"></div></div>
 <div id="now">
@@ -221,6 +230,20 @@ $('rescan').onclick = async () => {
   group(); await Promise.all([loadCard(), loadPls()]); if (view === 'playlists' && selPl) await openPl(selPl); else draw();
   $('rescan').textContent = '↻ rescan';
 };
+// missing-metadata worklist (read-only; fix with `rune tags` or a cleanup rule)
+let ckData = null, ckField = 'genre';
+function drawCheck() {
+  const d = ckData, L = {title:'title',artist:'artist',album:'album',albumartist:'album artist',track:'track no.',year:'year',genre:'genre',cover:'cover'};
+  $('cksub').textContent = `${d.total} tracks, ${d.with_gaps} with something missing. Fix with  rune tags <file> --genre … --apply`;
+  const tabs = $('cktabs'); tabs.textContent = '';
+  for (const f of Object.keys(L)) { const a = document.createElement('a'); a.textContent = `${L[f]} ${d.counts[f]}`; a.className = f === ckField ? 'on' : ''; a.onclick = () => { ckField = f; drawCheck(); }; tabs.append(a); }
+  const el = $('ckres'); el.textContent = '';
+  let rows = (d.groups[ckField] || []).slice(0, 300).map(g => `<div class="d">${esc(g.dir)} <small>${g.tracks.length} tracks</small></div>`);
+  if (ckField === 'genre' && d.artists_no_genre.length) rows.unshift(`<div class="d"><b>artists with no genre at all (${d.artists_no_genre.length})</b><br><small>${d.artists_no_genre.slice(0, 60).map(a => esc(a.artist)).join(' · ')}</small></div>`);
+  el.innerHTML = rows.join('') || '<div class="empty">nothing missing</div>';
+}
+$('chkbtn').onclick = async () => { $('ck').classList.add('show'); $('cksub').textContent = 'checking…'; ckData = await (await fetch('/api/check/metadata')).json(); drawCheck(); };
+$('ckclose').onclick = () => $('ck').classList.remove('show');
 $('tabc').onclick = () => setView('collection'); $('tabp').onclick = () => setView('playlists');
 async function openPl(name) {
   selPl = name;
