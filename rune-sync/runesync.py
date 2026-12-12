@@ -229,6 +229,8 @@ def put_on_card(local, dst):
     key = str(dst.relative_to(dest))
     size = local.stat().st_size
     with card_io:
+        if not dest.is_dir():               # phone locked / unplugged: don't recreate the folders on the local disk
+            raise OSError("card is not mounted (phone locked or unplugged?)")
         dst.parent.mkdir(parents=True, exist_ok=True)
     _pending(add=key)
     with card_io:
@@ -319,6 +321,11 @@ def run_job(files, removes=(), after=None):
     with lock:
         job.update(state="running", done=0, total=len(files), current="", errors=[], copied=0, encoded=0,
                    skipped=0, removed=0, hearts=None)
+    if not Path(cfg["dest"]).is_dir():
+        with lock:
+            job["errors"].append(f"{cfg['dest']} is not mounted (phone locked or unplugged?)")
+            job.update(state="done", current="")
+        return
     if is_mtp():
         try:
             recover_pending()
