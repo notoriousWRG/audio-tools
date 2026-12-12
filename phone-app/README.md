@@ -38,7 +38,6 @@ Toolchain lives in `~/jdk`, `~/gradle`, `~/android-sdk` (+ an emulator AVD named
 ## Known gaps / ideas
 - Not run on real hardware yet; sizes/spacing tuned only on a 480x854@320dpi emulator.
 - No search, no letter-jump list for 2.8k songs, no sleep timer, no equaliser.
-- Playback queue is not restored after the app/service is killed.
 - Multi-disc albums are merged (sorted disc then track). Artist spellings come from tags
   (`Nobigdyl.` vs `nobigdyl.` show as two artists).
 - Themes (accent colour/background) not wired up; accent is fixed pink.
@@ -59,3 +58,7 @@ Toolchain lives in `~/jdk`, `~/gradle`, `~/android-sdk` (+ an emulator AVD named
 `fonts/` holds the two candidates (SIL Open Font License, texts alongside), from the google/fonts repo:
 Uncial Antiqua (heavier, more rune-like; currently in use) and Almendra (lighter, more readable).
 The app uses `app/src/main/res/font/head.ttf`; to switch, copy the other file over it and rebuild.
+
+## Unreleased
+- Queue screen follows the player's real (shuffle) order (#53).
+- Queue, current song, position, shuffle (with its order) and repeat are saved and restored after the app/service is killed; it comes back paused (#57).

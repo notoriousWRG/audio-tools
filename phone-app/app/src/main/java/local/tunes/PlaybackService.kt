@@ -10,6 +10,7 @@ import androidx.media3.session.MediaSessionService
 /** Owns the ExoPlayer so music keeps playing with the screen off / app closed. */
 class PlaybackService : MediaSessionService() {
     private var session: MediaSession? = null
+    private var store: PlaybackStore? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -24,6 +25,7 @@ class PlaybackService : MediaSessionService() {
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_LOCAL)
             .build()
+        store = PlaybackStore(this, player).also { it.restore(); it.start() }
         session = MediaSession.Builder(this, player).build()
     }
 
@@ -35,6 +37,7 @@ class PlaybackService : MediaSessionService() {
     }
 
     override fun onDestroy() {
+        store?.save()
         session?.run {
             player.release()
             release()
