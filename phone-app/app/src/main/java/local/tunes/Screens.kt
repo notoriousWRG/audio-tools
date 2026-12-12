@@ -1,0 +1,406 @@
+package local.tunes
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items as gridItems
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.media3.common.Player
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+/** Everything under the (always-visible) mini player. Overlays sit on top of the pivot so it keeps its scroll state. */
+@Composable
+fun AppRoot(app: AppState, pickFolder: () -> Unit, openAllFiles: () -> Unit) {
+    Column(Modifier.fillMaxSize().background(Bg)) {
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            val lib = app.lib
+            when {
+                app.root == null -> StartScreen(app, pickFolder, openAllFiles)
+                app.status.isNotEmpty() -> Message("music", app.status) { app.forgetRoot() }
+                lib == null -> Message("music", "reading library…")
+                else -> {
+                    Pivot(app, lib)
+                    val d = app.detail.lastOrNull()
+                    if (d != null) Overlay { DetailScreen(app, lib, d) }
+                    if (app.showNow) Overlay { NowPlaying(app) }
+                }
+            }
+        }
+        if (!app.showNow) MiniPlayer(app)
+    }
+}
+
+@Composable
+private fun StartScreen(app: AppState, pickFolder: () -> Unit, openAllFiles: () -> Unit) {
+    var tick by remember { mutableStateOf(0) }
+    val vols = remember(tick, app.allFiles) { if (app.allFiles) app.volumes() else emptyList() }
+    val diag = remember(tick, app.allFiles) { if (app.allFiles) app.volumeDiagnostics() else emptyList() }
+    LazyColumn(Modifier.fillMaxSize()) {
+        item { Heading("music", "choose where your songs are") }
+        if (!app.allFiles) {
+            item {
+                BasicText(
+                    "to open your SD card, Rune needs \"all files access\". tap below, switch it on, then come back.",
+                    Modifier.padding(12.dp), style = TextStyle(Color.White, 14.sp),
+                )
+            }
+            item { PlainRow("grant file access", color = Accent, onClick = openAllFiles) }
+        } else {
+            items(vols, key = { it.absolutePath }) { v ->
+                PlainRow(
+                    if (v.name == "Music") "phone storage / Music" else "SD card (${v.name})",
+                    sub = v.absolutePath,
+                ) { app.setFileRoot(v) }
+            }
+            if (vols.isEmpty()) item {
+                BasicText("no SD card found. is it in?", Modifier.padding(12.dp), style = TextStyle(Dim, 14.sp))
+            }
+            item { PlainRow("look again", onClick = { tick++ }) }
+            if (vols.none { it.name != "Music" }) items(diag) {
+                BasicText(it, Modifier.padding(horizontal = 12.dp, vertical = 2.dp), style = TextStyle(Dim, 11.sp))
+            }
+        }
+        item { PlainRow("pick a folder instead", sub = "can't be the very top of the card", onClick = pickFolder) }
+    }
+}
+
+@Composable
+private fun Overlay(content: @Composable () -> Unit) {
+    Box(
+        Modifier.fillMaxSize().background(Bg)
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
+    ) { content() }
+}
+
+private val PAGES = listOf("playlists", "artists", "albums", "songs", "settings")
+private const val START_PAGE = 1   // artists; playlists is one swipe to the left
+
+@Composable
+private fun Pivot(app: AppState, lib: Lib) {
+    val pager = rememberPagerState(initialPage = START_PAGE, pageCount = { PAGES.size })
+    val head = rememberLazyListState(initialFirstVisibleItemIndex = START_PAGE)
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(pager.currentPage) { head.animateScrollToItem(pager.currentPage) }
+    Column(Modifier.fillMaxSize()) {
+        LazyRow(modifier = Modifier.fillMaxWidth().padding(top = 4.dp), state = head) {
+            itemsIndexed(PAGES) { i, name ->
+                val on = pager.currentPage == i
+                BasicText(
+                    name,
+                    Modifier.clickable { scope.launch { pager.animateScrollToPage(i) } }
+                        .padding(start = 12.dp, end = 4.dp),
+                    style = if (on) TextStyle(brush = AuroraBrush, fontSize = 30.sp, fontWeight = FontWeight.Light, fontFamily = HeadFamily)
+                    else TextStyle(color = Color(0xFF4F5B6B), fontSize = 30.sp, fontWeight = FontWeight.Light, fontFamily = HeadFamily),
+                    maxLines = 1,
+                )
+            }
+        }
+        HorizontalPager(pager, Modifier.weight(1f).fillMaxWidth()) { page ->
+            when (page) {
+                0 -> PlaylistsPage(app)
+                1 -> ArtistsPage(app, lib)
+                2 -> AlbumsPage(app, lib)
+                3 -> SongsPage(app, lib)
+                else -> SettingsPage(app, lib)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ArtistsPage(app: AppState, lib: Lib) {
+    val state = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    val starts = remember(lib) {
+        LinkedHashMap<Char, Int>().also { m -> lib.artists.forEachIndexed { i, a -> m.putIfAbsent(letterOf(sortKey(a.name)), i) } }
+    }
+    Box(Modifier.fillMaxSize()) {
+        LazyColumn(Modifier.fillMaxSize(), state = state, contentPadding = PaddingValues(end = 22.dp)) {
+            items(lib.artists, key = { it.name }) { a ->
+                PlainRow(a.name) { app.detail += Detail.OfArtist(a) }
+            }
+        }
+        LetterStrip(starts.keys.toList(), Modifier.align(Alignment.CenterEnd)) { c ->
+            starts[c]?.let { scope.launch { state.scrollToItem(it) } }
+        }
+    }
+}
+
+@Composable
+private fun AlbumsPage(app: AppState, lib: Lib) {
+    LazyVerticalGrid(
+        GridCells.Fixed(2), Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        gridItems(lib.albums, key = { it.tracks.first().path }) { al ->
+            Column(Modifier.clickable { app.detail += Detail.OfAlbum(al) }) {
+                CoverArt(al.cover, Modifier.fillMaxWidth().aspectRatio(1f), 240)
+                BasicText(al.name, Modifier.padding(top = 3.dp), style = TextStyle(Color.White, 13.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                BasicText(al.artist, style = TextStyle(Dim, 11.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
+}
+
+@Composable
+private fun SongsPage(app: AppState, lib: Lib) {
+    var q by rememberSaveable { mutableStateOf("") }
+    val searching = q.isNotBlank()
+    val shown = remember(q, lib) {
+        if (!searching) lib.tracks else {
+            val words = q.lowercase().split(' ').filter { it.isNotEmpty() }
+            lib.tracks.filter { t ->
+                val hay = "${t.title} ${t.artist} ${t.album}".lowercase()
+                words.all { it in hay }
+            }
+        }
+    }
+    val state = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    val starts = remember(shown) {
+        LinkedHashMap<Char, Int>().also { m -> shown.forEachIndexed { i, t -> m.putIfAbsent(letterOf(t.title), i + 2) } }
+    }
+    Box(Modifier.fillMaxSize()) {
+        LazyColumn(Modifier.fillMaxSize(), state = state, contentPadding = PaddingValues(end = if (searching) 0.dp else 22.dp)) {
+            item { SearchBox(q) { q = it } }
+            item {
+                if (searching) ActionRow("play results" to { Playback.play(shown, 0) }, "shuffle" to { Playback.shuffleAll(shown) })
+                else ActionRow("shuffle all" to { Playback.shuffleAll(lib.tracks) })
+            }
+            if (searching && shown.isEmpty()) item {
+                BasicText("nothing matches.", Modifier.padding(12.dp), style = TextStyle(Dim, 14.sp))
+            }
+            itemsIndexed(shown, key = { _, t -> t.path }) { i, t ->
+                TrackRow(t, true, t.path in app.heartSet, onClick = { Playback.play(shown, i) }, onLong = { app.toggleHeart(t.path) })
+            }
+        }
+        if (!searching) LetterStrip(starts.keys.toList(), Modifier.align(Alignment.CenterEnd)) { c ->
+            starts[c]?.let { scope.launch { state.scrollToItem(it) } }
+        }
+    }
+}
+
+@Composable
+private fun PlaylistsPage(app: AppState) {
+    LazyColumn(Modifier.fillMaxSize()) {
+        item {
+            val h = app.heartTracks()
+            PlainRow("♥\uFE0E hearts", trailing = h.size.toString(), color = Accent) {
+                app.detail += Detail.OfList("hearts", songsLabel(h.size), h)
+            }
+        }
+        items(app.playlists, key = { it.name }) { p ->
+            PlainRow(
+                p.name, sub = if (p.missing > 0) "${p.missing} not found on card" else null,
+                trailing = p.tracks.size.toString(),
+            ) { app.detail += Detail.OfList(p.name, songsLabel(p.tracks.size), p.tracks) }
+        }
+        if (app.playlists.isEmpty()) item {
+            BasicText(
+                "no playlists on the card yet. add some from Rune desktop (it writes a Playlists folder).",
+                Modifier.padding(12.dp), style = TextStyle(Dim, 13.sp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun SettingsPage(app: AppState, lib: Lib) {
+    LazyColumn(Modifier.fillMaxSize()) {
+        item { PlainRow("change music folder", onClick = { app.forgetRoot() }) }
+        item { PlainRow("rescan library", onClick = { app.rescan() }) }
+        item {
+            BasicText(
+                "${lib.tracks.size} songs · ${lib.albums.size} albums · ${lib.artists.size} artists",
+                Modifier.padding(horizontal = 12.dp, vertical = 8.dp), style = TextStyle(Dim, 13.sp),
+            )
+        }
+        item {
+            val msg = when (app.heartsOnCard) {
+                true -> "hearts are saved to Playlists/$HEARTS_FILE on the card."
+                false -> "couldn't write hearts to the card (re-pick the folder and allow access). they are kept on the phone."
+                null -> "hearts (long-press a song, or the ♥ on now playing) save to Playlists/$HEARTS_FILE on the card."
+            }
+            BasicText(msg, Modifier.padding(horizontal = 12.dp, vertical = 8.dp), style = TextStyle(Dim, 13.sp))
+        }
+        item {
+            val stamp = if (lib.generated > 0)
+                java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT)
+                    .format(java.util.Date(lib.generated * 1000))
+            else "unknown (no library.json on the card)"
+            BasicText("card last synced: $stamp", Modifier.padding(horizontal = 12.dp, vertical = 8.dp), style = TextStyle(Dim, 13.sp))
+        }
+        item {
+            BasicText("rune 0.4", Modifier.padding(horizontal = 12.dp, vertical = 8.dp), style = TextStyle(Color(0xFF555555), 12.sp))
+        }
+    }
+}
+
+@Composable
+private fun DetailScreen(app: AppState, lib: Lib, d: Detail) {
+    when (d) {
+        is Detail.OfArtist -> LazyColumn(Modifier.fillMaxSize()) {
+            item { Heading(d.artist.name, "${d.artist.albums.size} albums") }
+            item {
+                val all = d.artist.albums.flatMap { it.tracks }
+                ActionRow("play all" to { Playback.play(all, 0) }, "shuffle" to { Playback.shuffleAll(all) })
+            }
+            items(d.artist.albums, key = { it.tracks.first().path }) { al ->
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable { app.detail += Detail.OfAlbum(al) }
+                        .padding(horizontal = 12.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    CoverArt(al.cover, Modifier.size(44.dp), 120)
+                    Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                        BasicText(al.name, style = TextStyle(Color.White, 16.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        BasicText(songsLabel(al.tracks.size), style = TextStyle(Dim, 12.sp))
+                    }
+                }
+            }
+        }
+
+        is Detail.OfAlbum -> {
+            val al = d.album
+            LazyColumn(Modifier.fillMaxSize()) {
+                item {
+                    Box(Modifier.fillMaxWidth().padding(top = 8.dp), contentAlignment = Alignment.Center) {
+                        CoverArt(al.cover, Modifier.size(130.dp), 400)
+                    }
+                    Heading(al.name, al.artist)
+                    ActionRow("play all" to { Playback.play(al.tracks, 0) }, "shuffle" to { Playback.shuffleAll(al.tracks) })
+                }
+                itemsIndexed(al.tracks, key = { _, t -> t.path }) { i, t ->
+                    TrackRow(
+                        t, false, t.path in app.heartSet, lead = if (t.number > 0) t.number.toString() else null,
+                        onClick = { Playback.play(al.tracks, i) }, onLong = { app.toggleHeart(t.path) },
+                    )
+                }
+            }
+        }
+
+        is Detail.OfList -> LazyColumn(Modifier.fillMaxSize()) {
+            item {
+                Heading(d.title, d.sub)
+                if (d.tracks.isEmpty()) {
+                    BasicText("nothing here yet. long-press a song to heart it.", Modifier.padding(12.dp), style = TextStyle(Dim, 13.sp))
+                } else {
+                    ActionRow("play all" to { Playback.play(d.tracks, 0) }, "shuffle" to { Playback.shuffleAll(d.tracks) })
+                }
+            }
+            itemsIndexed(d.tracks) { i, t ->
+                TrackRow(t, true, t.path in app.heartSet, onClick = { Playback.play(d.tracks, i) }, onLong = { app.toggleHeart(t.path) })
+            }
+        }
+    }
+}
+
+@Composable
+fun NowPlaying(app: AppState) {
+    val item = Playback.item
+    if (item == null) {
+        Message("now playing", "nothing playing. pick a song.") { app.showNow = false }
+        return
+    }
+    var showQueue by remember { mutableStateOf(false) }
+    var pos by remember { mutableLongStateOf(0L) }
+    var dur by remember { mutableLongStateOf(0L) }
+    LaunchedEffect(item.mediaId, Playback.isPlaying) {
+        while (true) {
+            pos = Playback.position()
+            dur = Playback.duration()
+            delay(400)
+        }
+    }
+    val md = item.mediaMetadata
+    val path = item.mediaId
+
+    BackHandler(enabled = showQueue) { showQueue = false }
+    if (showQueue) {
+        val q = remember(Playback.queueVersion) { Playback.queue() }
+        val st = rememberLazyListState(Playback.index.coerceAtLeast(0))
+        Column(Modifier.fillMaxSize()) {
+            Heading("queue", songsLabel(q.size))
+            LazyColumn(Modifier.weight(1f), state = st) {
+                itemsIndexed(q) { i, m ->
+                    PlainRow(
+                        m.mediaMetadata.title?.toString() ?: "", sub = m.mediaMetadata.artist?.toString(),
+                        color = if (i == Playback.index) Accent else Color.White,
+                    ) { Playback.jumpTo(i) }
+                }
+            }
+            ActionRow("back" to { showQueue = false })
+        }
+        return
+    }
+
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val art = (maxHeight - 250.dp).coerceIn(70.dp, maxWidth - 24.dp)
+        Column(Modifier.fillMaxSize().padding(horizontal = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Spacer(Modifier.height(6.dp))
+            CoverArt(md.artworkUri, Modifier.size(art), 500)
+            Spacer(Modifier.height(6.dp))
+            BasicText(
+                md.title?.toString() ?: "", Modifier.fillMaxWidth(),
+                style = TextStyle(Color.White, 18.sp), maxLines = 2, overflow = TextOverflow.Ellipsis,
+            )
+            BasicText(
+                listOfNotNull(md.artist, md.albumTitle).joinToString(" · "), Modifier.fillMaxWidth(),
+                style = TextStyle(Dim, 13.sp), maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+            SeekBar(pos, dur) { Playback.seekTo(it); pos = it }
+            Row(Modifier.fillMaxWidth()) {
+                BasicText(fmtTime(pos), style = TextStyle(Dim, 11.sp))
+                Spacer(Modifier.weight(1f))
+                BasicText(fmtTime(dur), style = TextStyle(Dim, 11.sp))
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+                IconBtn(Ic.Prev, 52.dp) { Playback.prev() }
+                IconBtn(if (Playback.isPlaying) Ic.Pause else Ic.Play, 60.dp, ring = true) { Playback.toggle() }
+                IconBtn(Ic.Next, 52.dp) { Playback.next() }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Opt("shuffle", Playback.shuffle) { Playback.toggleShuffle() }
+                Opt(
+                    when (Playback.repeat) { Player.REPEAT_MODE_ONE -> "repeat 1"; else -> "repeat" },
+                    Playback.repeat != Player.REPEAT_MODE_OFF,
+                ) { Playback.cycleRepeat() }
+                Opt(if (path in app.heartSet) "♥\uFE0E" else "♡\uFE0E", path in app.heartSet) { app.toggleHeart(path) }
+                Opt("queue", false) { showQueue = true }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Opt(label: String, on: Boolean, onClick: () -> Unit) {
+    BasicText(
+        label,
+        Modifier.clickable { onClick() }.heightIn(min = 44.dp).wrapContentHeight(Alignment.CenterVertically).padding(horizontal = 2.dp),
+        style = TextStyle(if (on) Accent else Dim, 13.sp),
+    )
+}

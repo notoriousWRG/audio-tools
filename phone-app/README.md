@@ -1,0 +1,61 @@
+# Rune: Zune-style player for the Rune desktop SD card
+
+(Formerly "Tunes". The internal package stays `local.tunes` so updates install over the old app and keep its settings.)
+
+Local-only Android player (Kotlin, Compose, Media3). No sync, no network: `rune-sync/runesync.py`
+fills the SD card, this app plays it. Target device: Unihertz Jelly Star (~3" screen), so
+the UI is text-first with big touch rows and no app bar.
+
+## Status: MVP (tested on an emulator, not yet on the phone)
+- **Library**: reads `library.json` from the card root (written by rune-sync on every sync, or
+  `python3 rune-sync/runesync.py --write-library`). If missing, falls back to scanning folders.
+- **Pivot UI** (swipe sideways or tap the headings): artists, albums (art grid), songs, playlists, settings.
+  Tap an artist/album/playlist to drill in; Back goes up.
+- **Playback**: Media3 ExoPlayer in a MediaSessionService (background, lock screen, Bluetooth/headset
+  buttons, gapless). Mini player at the bottom; tap it for now playing (art, seek, prev/play/next,
+  shuffle, repeat off/all/one, heart, queue).
+- **Playlists**: every `Playlists/*.m3u` on the card (what rune-sync "Add to device" writes); entries not
+  found on the card are counted, not hidden.
+- **Hearts**: long-press any song, or the heart on now playing. Stored on the phone and mirrored to
+  `Playlists/Phone Hearts.m3u` on the card (the desktop never writes that name, so it can't clobber it).
+  First launch on a new phone imports that file.
+
+## Storage access (important)
+Android 11+ refuses to let an app pick the *root* of an SD card with the folder picker, and the card
+here has artists at its root. So the app uses **All files access**: first launch shows a screen that
+opens the right Settings page, then lists `/storage/<card-id>` to tap. "Pick a folder instead" (the
+picker) still works for music kept in a sub-folder. Both paths share one `Fs` interface (`Library.kt`).
+
+## Install
+APK is on the card as `Rune.apk` (open it in a file manager; allow "install unknown apps" once), or:
+
+    export JAVA_HOME=~/jdk ANDROID_HOME=~/android-sdk PATH=~/jdk/bin:~/android-sdk/platform-tools:$PATH
+    cd phone-app && ./gradlew assembleDebug
+    adb install -r app/build/outputs/apk/debug/app-debug.apk
+
+Toolchain lives in `~/jdk`, `~/gradle`, `~/android-sdk` (+ an emulator AVD named `jelly`, 480x854).
+
+## Known gaps / ideas
+- Not run on real hardware yet; sizes/spacing tuned only on a 480x854@320dpi emulator.
+- No search, no letter-jump list for 2.8k songs, no sleep timer, no equaliser.
+- Playback queue is not restored after the app/service is killed.
+- Multi-disc albums are merged (sorted disc then track). Artist spellings come from tags
+  (`Nobigdyl.` vs `nobigdyl.` show as two artists).
+- Themes (accent colour/background) not wired up; accent is fixed pink.
+- Stale library.json: re-run rune-sync after changing the card by hand. "rescan library" re-reads it.
+- Hearts are merged into the desktop Favorites master by rune-sync on each sync (phone-added and phone-removed; PC-only favorites stay).
+
+## v0.4 (2026-12-12)
+- Nav: playlists | artists | albums | songs | settings. Starts on artists; playlists is one swipe left.
+- Songs page has a search box (title, artist, album; all words must match). Artists and songs have an A-Z
+  strip on the right edge (tap or drag). Album counts were dropped from the artists list.
+- Aurora palette (green, teal, violet on midnight). Headings use a gradient.
+- Header font: drop a TTF at `app/src/main/res/font/head.ttf` (lowercase name) and rebuild; headings pick it up,
+  otherwise the system font is used.
+- Settings shows "card last synced" (the `generated` time in library.json).
+- Hearts are two-way with the desktop: if `Playlists/Phone Hearts.m3u` was rewritten by rune-sync, the app adopts it.
+
+### Header font
+`fonts/` holds the two candidates (SIL Open Font License, texts alongside), from the google/fonts repo:
+Uncial Antiqua (heavier, more rune-like; currently in use) and Almendra (lighter, more readable).
+The app uses `app/src/main/res/font/head.ttf`; to switch, copy the other file over it and rebuild.

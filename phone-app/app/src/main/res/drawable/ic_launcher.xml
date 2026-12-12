@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ᚱ (Raidho) in aurora colours on a midnight sky -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="96dp"
+    android:height="96dp"
+    android:viewportWidth="96"
+    android:viewportHeight="96">
+    <path android:fillColor="#060A12" android:pathData="M0,0h96v96h-96z" />
+    <path
+        android:strokeWidth="9"
+        android:strokeLineJoin="miter"
+        android:strokeMiterLimit="10"
+        android:pathData="M35,18L35,78M35,20L63,36L35,52M35,52L63,78">
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:type="linear"
+                android:startX="35" android:startY="18"
+                android:endX="63" android:endY="78"
+                android:startColor="#3EF2A6"
+                android:centerColor="#22D3EE"
+                android:endColor="#9B8CFF" />
+        </aapt:attr>
+    </path>
+</vector>
