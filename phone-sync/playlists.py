@@ -47,8 +47,9 @@ def resolve(raw, nfc):
 
 
 class Playlists:
-    def __init__(self, cfg, index, card_path, card_files):
+    def __init__(self, cfg, index, card_path, card_files, tracker=None):
         self.cfg, self.index, self.card_path, self.card_files = cfg, index, card_path, card_files
+        self.tracker = tracker
 
     # -- masters
     @property
@@ -174,9 +175,37 @@ class Playlists:
         return [e["id"] for e in self.entries(name) if e["id"]]
 
     def summary(self):
+        tr = self.tracker
+        names = set(self.names()) | (set(tr.names()) if tr and tr.ready else set())
         out = []
-        for n in self.names():
+        for n in sorted(names, key=str.lower):
             es = self.entries(n)
             out.append({"name": n, "n": len(es), "bad": sum(1 for e in es if not e["id"]),
-                        "device": self.device_state(n)})
+                        "device": self.device_state(n), "sp": tr.summary(n) if tr and tr.ready else None})
         return out
+
+    def view(self, name):
+        """Entries for the playlist page. With a saved Spotify export, follows the Spotify order and
+        includes tracks not in the library yet ({missing: true}); anything else in the master goes last."""
+        entries = self.entries(name)
+        st = self.tracker.status.get(name) if self.tracker and self.tracker.ready else None
+        if not st:
+            return {"entries": entries, "sp": None}
+        key = lambda rel: unicodedata.normalize("NFC", str(Path(rel).with_suffix(""))).lower()   # FLAC/ALAC twins
+        have = {key(e["id"]): e for e in entries if e["id"]}
+        out, used, new = [], set(), []
+        for r in st["rows"]:
+            if not r["rel"]:
+                out.append({"missing": True, "title": r["title"], "artist": r["artist"], "album": r["album"]})
+                continue
+            k = key(r["rel"])
+            if k in have:
+                used.add(k)
+                out.append({**have[k], "inList": True})
+            else:
+                out.append({"raw": "../" + r["rel"], "id": r["rel"], "inList": False})
+                if r["rel"] not in new:
+                    new.append(r["rel"])
+        out += [{**e, "inList": True} for e in entries if not e["id"] or key(e["id"]) not in used]
+        miss = sum(1 for r in st["rows"] if not r["rel"])
+        return {"entries": out, "sp": {"total": st["total"], "have": st["total"] - miss, "missing": miss, "new": new}}

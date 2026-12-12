@@ -15,7 +15,7 @@ from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-import library, playlists
+import library, playlists, spotify
 
 HERE = Path(__file__).resolve().parent
 DEFAULT_SRC = "/media/wr/Green Media/server/data/media/music"
@@ -30,6 +30,7 @@ cfg = {}          # src, dest, bitrate
 index = {}        # rel path -> {size, dur, codec, br}
 player = None
 pl = None
+tracker = None
 job = {"state": "idle", "done": 0, "total": 0, "current": "", "errors": [], "copied": 0, "encoded": 0, "skipped": 0, "removed": 0}
 lock = threading.Lock()
 
@@ -377,7 +378,7 @@ class H(BaseHTTPRequestHandler):
             self.send(json.dumps({"lists": pl.summary(), "favs": pl.tracks_of(playlists.FAVORITES)}))
         elif u.path == "/api/playlist":
             try:
-                self.send(json.dumps(pl.entries(q.get("name", ""))))
+                self.send(json.dumps(pl.view(q.get("name", ""))))
             except ValueError as e:
                 self.send(json.dumps({"error": str(e)}), code=400)
         elif u.path == "/api/card":
@@ -441,6 +442,8 @@ class H(BaseHTTPRequestHandler):
                 if act == "create":
                     pl.create(name)
                 elif act == "add":
+                    if name in tracker.names() and not pl._file(name).exists():
+                        pl.create(name)                      # Spotify playlist that had no master yet
                     pl.add(name, data.get("files", []))
                 elif act == "remove":
                     pl.remove(name, data.get("files", []), data.get("raws", []))
@@ -463,6 +466,11 @@ class H(BaseHTTPRequestHandler):
                 return self.send("{}")
             except ValueError as e:
                 return self.send(json.dumps({"error": str(e)}), code=400)
+        if self.path == "/api/rescan":     # pick up newly bought files, then recheck the Spotify lists
+            build_index()
+            card_cache["t"] = 0
+            tracker.refresh(force=True)
+            return self.send("{}")
         if self.path == "/api/card/want":
             set_want(data.get("files", []), bool(data.get("on")))
             return self.send("{}")
@@ -488,13 +496,15 @@ def main():
     ap.add_argument("--no-browser", action="store_true")
     ap.add_argument("--run-saved", action="store_true", help="skip the UI: convert saved selection and exit")
     a = ap.parse_args()
-    global player, pl
+    global player, pl, tracker
     cfg.update(src=a.src, dest=a.dest, bitrate=a.bitrate)
     player = library.Player(a.src)
     if not Path(a.src).is_dir():
         sys.exit(f"source not found: {a.src} (is Green Media mounted?)")
     build_index()
-    pl = playlists.Playlists(cfg, index, card_path, card_files)
+    tracker = spotify.Tracker(HERE / "data" / "spotify", index)
+    pl = playlists.Playlists(cfg, index, card_path, card_files, tracker)
+    threading.Thread(target=tracker.refresh, daemon=True).start()
     print(f"{len(index)} tracks")
     if a.run_saved:
         files = selected_files(load_sel())
