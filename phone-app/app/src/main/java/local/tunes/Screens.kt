@@ -341,16 +341,17 @@ fun NowPlaying(app: AppState) {
 
     BackHandler(enabled = showQueue) { showQueue = false }
     if (showQueue) {
-        val q = remember(Playback.queueVersion) { Playback.queue() }
-        val st = rememberLazyListState(Playback.index.coerceAtLeast(0))
+        val q = remember(Playback.queueVersion, Playback.shuffle) { Playback.queue() }
+        val st = rememberLazyListState(q.indexOfFirst { it.index == Playback.index }.coerceAtLeast(0))
         Column(Modifier.fillMaxSize()) {
             Heading("queue", songsLabel(q.size))
             LazyColumn(Modifier.weight(1f), state = st) {
-                itemsIndexed(q) { i, m ->
+                items(q) { e ->
+                    val m = e.item
                     PlainRow(
                         m.mediaMetadata.title?.toString() ?: "", sub = m.mediaMetadata.artist?.toString(),
-                        color = if (i == Playback.index) Accent else Color.White,
-                    ) { Playback.jumpTo(i) }
+                        color = if (e.index == Playback.index) Accent else Color.White,
+                    ) { Playback.jumpTo(e.index) }
                 }
             }
             ActionRow("back" to { showQueue = false })

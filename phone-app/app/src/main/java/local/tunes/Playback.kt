@@ -37,7 +37,7 @@ object Playback {
             c = ctl
             ctl.addListener(object : Player.Listener {
                 override fun onEvents(player: Player, events: Player.Events) {
-                    if (events.contains(Player.EVENT_TIMELINE_CHANGED)) queueVersion++
+                    if (events.containsAny(Player.EVENT_TIMELINE_CHANGED, Player.EVENT_SHUFFLE_MODE_ENABLED_CHANGED)) queueVersion++
                     sync()
                 }
             })
@@ -109,8 +109,21 @@ object Playback {
 
     fun position(): Long = c?.currentPosition ?: 0L
     fun duration(): Long = c?.duration?.takeIf { it != C.TIME_UNSET && it > 0 } ?: 0L
-    fun queue(): List<MediaItem> {
+
+    /** One row of the queue: [index] is the item's index in the player's playlist (use it for jumpTo / future edits). */
+    class QueueEntry(val index: Int, val item: MediaItem)
+
+    /** The queue in actual play order: the player's shuffle order when shuffle is on, playlist order otherwise. */
+    fun queue(): List<QueueEntry> {
         val ctl = c ?: return emptyList()
-        return List(ctl.mediaItemCount) { ctl.getMediaItemAt(it) }
+        val tl = ctl.currentTimeline
+        val shuffled = ctl.shuffleModeEnabled
+        val out = ArrayList<QueueEntry>(tl.windowCount)
+        var i = tl.getFirstWindowIndex(shuffled)
+        while (i != C.INDEX_UNSET && out.size < tl.windowCount) {
+            out += QueueEntry(i, ctl.getMediaItemAt(i))
+            i = tl.getNextWindowIndex(i, Player.REPEAT_MODE_OFF, shuffled)
+        }
+        return out
     }
 }
