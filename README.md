@@ -60,3 +60,13 @@ bin/card-sync /media/$USER/CARD kids --prune   # one playlist; remove card track
 
 Playlists are `.m3u` files in the library root with relative paths; they land in `<card>/Music/`
 next to the tracks so they resolve on the phone. `~/Music/Audio Books` (discrip) is untouched.
+
+## Spotify playlists -> m3u (`playlist-match/`)
+
+```
+python3 playlist-match/match.py ~/Downloads/playlist\ exports --write   # Exportify CSVs -> <lib>/_playlists/*.m3u
+python3 playlist-match/issues.py report.json                           # one GitHub issue per playlist for missing tracks
+```
+
+Only tracks already in the library are written. Each playlist gets a normal `.m3u` and a `(phone).m3u`
+whose paths use `.opus` where `phone-sync` converts; copy `_playlists/` to the card by hand.
