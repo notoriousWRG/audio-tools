@@ -42,15 +42,25 @@ mpv as the playback engine. Replaces Strawberry for day-to-day use once it feels
   before generating all of them.
 
 ## Milestones
-1. **Browse + play.** Three-column Artists | Albums | Songs, lowercase light headings
+1. **Browse + play.** ✅ done. Three-column Artists | Albums | Songs, lowercase light headings
    (bundle Selawik), album art (folder.jpg/cover), transport bar, queue, mpv playback.
    Read real tags via ffprobe (cache alongside the existing index); fall back to folder names.
-2. **Card view.** Per-track phone icon = on the card; click to add/remove. Show free space,
+2. **Card view.** ✅ done (old `/sync` checkbox picker retired). Per-track phone icon = on the card; click to add/remove. Show free space,
    what changed since last sync, remove-from-card. Keeps the existing convert/copy engine.
-3. **Hearts + playlists.** Heart column → Favorites; named playlists; export `.m3u` to the card.
+3. **Hearts + playlists.** ✅ built; phone-side relative-path check still open (see above). Heart column → Favorites; named playlists; export `.m3u` to the card.
 4. **Cleanup.** Flag missing tags/art, merge FLAC+ALAC duplicates, odd folder names (`_NSync`).
 5. **Later:** more themes, pictures tab, audiobooks.
 
 ## Current state
-- `phonesync.py` + `picker.html`: tree picker, parallel Opus convert, dedupe of same-track
-  FLAC/ALAC, cover copy, progress. Tested end to end. First full-library run in progress.
+Milestones 1-3 are built and committed. Run `python3 phone-sync/phonesync.py` -> http://127.0.0.1:8765.
+- `phonesync.py`: server, ffprobe index (tags cached in `~/.cache/phone-sync/index.json`), convert/copy
+  engine, card scan, want/apply/remove API. `library.py`: library grouping, album art (folder image, else
+  embedded art extracted + cached), mpv over IPC. `playlists.py`: masters, Favorites, phone copy.
+  `library.html`: the page. `themes/default/`: swappable background.
+- Card view: phone icon per artist/album/song; card bar shows free space and pending add/remove.
+  `selection.json` (tracked) is the wanted set; "on card" is read from the card itself.
+- Playlists: masters in `<music>/_playlists`; deleting moves to `_playlists/_deleted/`. Phone copy at
+  `<card>/Playlists/<Name>.m3u`; state none / current / out of date / tracks missing.
+- Not done / known gaps: Selawik font not bundled (drop `Selawik*.ttf` into `phone-sync/fonts/`);
+  ~91 albums have no art anywhere; playlists can't be renamed or reordered; phone player not yet
+  confirmed to resolve `Playlists/` relative paths; audio output and media keys untested.
