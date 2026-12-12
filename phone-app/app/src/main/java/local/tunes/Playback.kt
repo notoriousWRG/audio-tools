@@ -7,6 +7,8 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
+import android.os.Bundle
+import androidx.media3.session.SessionCommand
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
@@ -76,6 +78,7 @@ object Playback {
         if (tracks.isEmpty()) return
         ctl.shuffleModeEnabled = shuffled
         ctl.setMediaItems(tracks.map(::mediaItem), start.coerceIn(0, tracks.size - 1), 0L)
+        if (shuffled) shuffleFromCurrent()
         ctl.prepare()
         ctl.play()
     }
@@ -96,7 +99,16 @@ object Playback {
         c?.seekToDefaultPosition(i)
         c?.play()
     }
-    fun toggleShuffle() { c?.let { it.shuffleModeEnabled = !it.shuffleModeEnabled } }
+    fun toggleShuffle() {
+        c?.let {
+            it.shuffleModeEnabled = !it.shuffleModeEnabled
+            if (it.shuffleModeEnabled) shuffleFromCurrent()
+        }
+    }
+
+    private fun shuffleFromCurrent() {
+        c?.sendCustomCommand(SessionCommand(PlaybackService.SHUFFLE_FROM_CURRENT, Bundle.EMPTY), Bundle.EMPTY)
+    }
     fun cycleRepeat() {
         c?.let {
             it.repeatMode = when (it.repeatMode) {

@@ -4,7 +4,13 @@ import android.content.Intent
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.exoplayer.ExoPlayer
+import android.os.Bundle
+import androidx.media3.exoplayer.source.ShuffleOrder.DefaultShuffleOrder
 import androidx.media3.session.MediaSession
+import androidx.media3.session.SessionCommand
+import androidx.media3.session.SessionResult
+import com.google.common.util.concurrent.Futures
+import com.google.common.util.concurrent.ListenableFuture
 import androidx.media3.session.MediaSessionService
 
 /** Owns the ExoPlayer so music keeps playing with the screen off / app closed. */
@@ -26,7 +32,29 @@ class PlaybackService : MediaSessionService() {
             .setWakeMode(C.WAKE_MODE_LOCAL)
             .build()
         store = PlaybackStore(this, player).also { it.restore(); it.start() }
-        session = MediaSession.Builder(this, player).build()
+        session = MediaSession.Builder(this, player).setCallback(object : MediaSession.Callback {
+            override fun onConnect(s: MediaSession, c: MediaSession.ControllerInfo): MediaSession.ConnectionResult {
+                val cmds = MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS.buildUpon()
+                    .add(SessionCommand(SHUFFLE_FROM_CURRENT, Bundle.EMPTY)).build()
+                return MediaSession.ConnectionResult.accept(cmds, MediaSession.ConnectionResult.DEFAULT_PLAYER_COMMANDS)
+            }
+
+            override fun onCustomCommand(
+                s: MediaSession, c: MediaSession.ControllerInfo, cmd: SessionCommand, args: Bundle,
+            ): ListenableFuture<SessionResult> {
+                if (cmd.customAction == SHUFFLE_FROM_CURRENT) shuffleFromCurrent(player)
+                return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+            }
+        }).build()
+    }
+
+    /** New random play order with the current song first, so every other song still comes up after it. */
+    private fun shuffleFromCurrent(p: ExoPlayer) {
+        val n = p.mediaItemCount
+        if (n == 0) return
+        val cur = p.currentMediaItemIndex
+        val order = (listOf(cur) + (0 until n).filter { it != cur }.shuffled()).toIntArray()
+        p.setShuffleOrder(DefaultShuffleOrder(order, System.nanoTime()))
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = session
@@ -45,4 +73,6 @@ class PlaybackService : MediaSessionService() {
         session = null
         super.onDestroy()
     }
+
+    companion object { const val SHUFFLE_FROM_CURRENT = "local.tunes.SHUFFLE_FROM_CURRENT" }
 }
