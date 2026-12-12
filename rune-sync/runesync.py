@@ -519,6 +519,22 @@ def hearts_plan():
             "unmatched": sum(1 for c in result - pc if c not in by_cp)}
 
 
+def art_pending():
+    """album_art rules whose album is on the card but has no cover there yet."""
+    cf = card_files()
+    try:
+        seen = json.loads(COVERCACHE.read_text()) if is_mtp() and COVERCACHE.exists() else {}
+    except Exception:
+        seen = {}
+    n = 0
+    for folder, img in cleanup._art.items():
+        if not any(k.startswith(folder + "/") for k in cf):
+            continue
+        has = bool(seen.get(folder)) if is_mtp() else (Path(cfg["dest"]) / folder / ("cover" + img.suffix.lower())).exists()
+        n += 0 if has else 1
+    return n
+
+
 def hearts_pending():
     try:
         h = hearts_plan() if Path(cfg["dest"]).is_dir() else None
@@ -612,6 +628,7 @@ def card_state():
     rm = {r: cf[card_path(r)] for r in index if card_path(r) in cf and card_path(r) not in want_paths}
     return {"mounted": dest_ok, "free": free_space(), "dest": cfg["dest"], "want": sorted(want), "on": on,
             "hearts": hearts_pending() if dest_ok else 0,
+            "art": art_pending() if dest_ok else 0,
             "addBytes": sum(add.values()), "rmBytes": sum({card_path(r): v for r, v in rm.items()}.values()),
             "add": len(add), "rm": len({card_path(r) for r in rm})}
 

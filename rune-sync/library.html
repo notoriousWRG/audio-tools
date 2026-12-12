@@ -376,7 +376,8 @@ function renderCard() {
     (card.rm ? `<span class="loss">−${card.rm} songs · ${gb(rm)}</span>` : '') +
     (card.rm ? `<label><input type="checkbox" id="crm"> also remove</label>` : '') +
     (card.hearts ? `<span class="gain">♥ ${card.hearts} hearts to sync</span>` : '') +
-    `<button id="capply" ${(card.add || card.rm || card.hearts) && !cardBusy ? '' : 'disabled'}>${card.add || card.rm || card.hearts ? 'sync' : 'in sync'}</button>`;
+    (card.art ? `<span class="gain">${card.art} cover${card.art > 1 ? 's' : ''} to add</span>` : '') +
+    `<button id="capply" ${(card.add || card.rm || card.hearts || card.art) && !cardBusy ? '' : 'disabled'}>${card.add || card.rm || card.hearts || card.art ? 'sync' : 'in sync'}</button>`;
   if (card.free != null && add - rm > card.free) { el.querySelector('.gain').textContent += ' — too big'; el.querySelector('button').disabled = true; }
   const b = $('capply'); if (b) b.onclick = applyCard;
 }
