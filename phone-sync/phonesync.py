@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""phone-sync: pick artists/albums/songs in a browser, convert to Opus, copy to the phone's SD card.
+"""phone-sync: browse, play and pick songs for the phone in a browser, convert to Opus, copy to the phone's SD card.
 
 Stdlib only. Needs ffmpeg + ffprobe.
 
-    python3 phone-sync/phonesync.py            # opens picker on http://127.0.0.1:8765
+    python3 phone-sync/phonesync.py            # opens the music page on http://127.0.0.1:8765
     python3 phone-sync/phonesync.py --src DIR --dest DIR --bitrate 128
 
 Selection is saved to selection.json next to this script, so re-runs remember it.
@@ -28,9 +28,8 @@ SEL = HERE / "selection.json"
 
 cfg = {}          # src, dest, bitrate
 index = {}        # rel path -> {size, dur, codec, br}
-tree = {}
 player = None
-job = {"state": "idle", "done": 0, "total": 0, "current": "", "errors": [], "copied": 0, "encoded": 0, "skipped": 0}
+job = {"state": "idle", "done": 0, "total": 0, "current": "", "errors": [], "copied": 0, "encoded": 0, "skipped": 0, "removed": 0}
 lock = threading.Lock()
 
 
@@ -110,35 +109,6 @@ def build_index():
     index.update(res)
 
 
-def build_tree():
-    root = {"n": "", "p": "", "c": {}}
-    for rel, info in index.items():
-        parts = rel.split("/")
-        node = root
-        for i, part in enumerate(parts):
-            path = "/".join(parts[: i + 1])
-            node = node["c"].setdefault(part, {"n": part, "p": path, "c": {}})
-        node["s"] = est_size(info)
-        node["leaf"] = True
-
-    def fin(node):
-        if node.get("leaf"):
-            node["c"] = []
-            return node["s"], 1
-        s = n = 0
-        kids = sorted(node["c"].values(), key=lambda k: (k.get("leaf", False), k["n"].lower()))
-        for k in kids:
-            ks, kn = fin(k)
-            s += ks; n += kn
-        node["c"] = kids
-        node["s"], node["k"] = s, n
-        return s, n
-
-    fin(root)
-    tree.clear()
-    tree.update(root)
-
-
 # ---------- selection ----------
 def load_sel():
     try:
@@ -210,9 +180,12 @@ def copy_covers(rels):
             pass
 
 
-def run_job(files):
+def run_job(files, removes=()):
     with lock:
-        job.update(state="running", done=0, total=len(files), current="", errors=[], copied=0, encoded=0, skipped=0)
+        job.update(state="running", done=0, total=len(files), current="", errors=[], copied=0, encoded=0,
+                   skipped=0, removed=0)
+    if removes:
+        remove_from_card(removes)
 
     def work(rel):
         try:
@@ -229,11 +202,135 @@ def run_job(files):
     with ThreadPoolExecutor(max(2, (os.cpu_count() or 4) - 1)) as ex:
         list(ex.map(work, files))
     copy_covers(files)
+    card_cache["t"] = 0
     with lock:
         job["current"] = "syncing to card..."
     subprocess.run(["sync"])
     with lock:
         job.update(state="done", current="")
+
+
+# ---------- card state (desired selection vs what is actually on the card) ----------
+card_cache = {"t": 0.0, "files": {}}
+
+
+def card_path(rel):
+    """Relative path a source track occupies on the card."""
+    return rel if should_copy(index[rel]) else str(Path(rel).with_suffix(".opus"))
+
+
+def card_files():
+    """{relpath: size} for audio files on the card; cached a few seconds."""
+    if time.time() - card_cache["t"] < 3:
+        return card_cache["files"]
+    out = {}
+    dest = Path(cfg["dest"])
+    for dp, dn, fn in os.walk(dest):
+        dn[:] = [d for d in dn if not d.startswith((".", "$"))]
+        for f in fn:
+            if Path(f).suffix.lower() in AUDIO and not f.startswith("."):
+                p = Path(dp) / f
+                try:
+                    out[str(p.relative_to(dest))] = p.stat().st_size
+                except OSError:
+                    pass
+    card_cache.update(t=time.time(), files=out)
+    return out
+
+
+def want_set():
+    """Every track the saved selection covers (no FLAC/ALAC dedupe here)."""
+    sel = {s.rstrip("/") for s in load_sel()}
+    out = set()
+    for rel in index:
+        r = rel
+        while True:
+            if r in sel:
+                out.add(rel)
+                break
+            if "/" not in r:
+                break
+            r = r.rsplit("/", 1)[0]
+    return out
+
+
+def set_want(rels, on):
+    w = want_set()
+    (w.update if on else w.difference_update)(r for r in rels if r in index)
+    SEL.write_text(json.dumps(compact(w), indent=1))
+
+
+def compact(want):
+    """Collapse fully-wanted folders to one entry so selection.json stays short and readable."""
+    tot, got = {}, {}
+    for rel in index:
+        d = rel
+        while "/" in d:
+            d = d.rsplit("/", 1)[0]
+            tot[d] = tot.get(d, 0) + 1
+            if rel in want:
+                got[d] = got.get(d, 0) + 1
+    out = []
+    for rel in sorted(index):
+        if rel not in want:
+            continue
+        top = None                      # highest fully-wanted ancestor
+        d = rel
+        while "/" in d:
+            d = d.rsplit("/", 1)[0]
+            if got.get(d) == tot[d]:
+                top = d
+        out.append(top or rel)
+    return sorted(set(out))
+
+
+def card_state():
+    dest_ok = Path(cfg["dest"]).is_dir()
+    cf = card_files() if dest_ok else {}
+    want = want_set()
+    want_paths = {card_path(r) for r in want}
+    on = [r for r in index if card_path(r) in cf]
+    add = {r: est_size(index[r]) for r in want if card_path(r) not in cf}
+    # card copies of tracks that are no longer wanted (a FLAC/ALAC pair shares one card file)
+    rm = {r: cf[card_path(r)] for r in index if card_path(r) in cf and card_path(r) not in want_paths}
+    return {"mounted": dest_ok, "free": free_space(), "dest": cfg["dest"], "want": sorted(want), "on": on,
+            "addBytes": sum(add.values()), "rmBytes": sum({card_path(r): v for r, v in rm.items()}.values()),
+            "add": len(add), "rm": len({card_path(r) for r in rm})}
+
+
+def remove_from_card(rels):
+    """Delete card copies only (never the source). Cleans up folders left with no audio."""
+    dest = Path(cfg["dest"]).resolve()
+    want_paths = {card_path(r) for r in want_set()}
+    dirs = set()
+    for rel in rels:
+        cp = card_path(rel)
+        if cp in want_paths:
+            continue
+        f = (dest / cp).resolve()
+        if dest not in f.parents or not f.is_file():
+            continue
+        try:
+            f.unlink()
+            dirs.add(f.parent)
+            with lock:
+                job["removed"] += 1
+        except OSError as e:
+            with lock:
+                job["errors"].append(f"{cp}: {e}")
+    for d in dirs:
+        try:
+            left = [x for x in d.iterdir() if x.suffix.lower() in AUDIO]
+            if not left:
+                for x in d.iterdir():
+                    if x.is_file() and x.suffix.lower() in IMG:
+                        x.unlink()
+                d.rmdir()
+                if not any(d.parent.iterdir()) and d.parent != dest:
+                    d.parent.rmdir()
+        except OSError:
+            pass
+    card_cache["t"] = 0
 
 
 # ---------- web ----------
@@ -261,8 +358,6 @@ class H(BaseHTTPRequestHandler):
         q = {k: v[0] for k, v in parse_qs(u.query).items()}
         if u.path == "/":
             self.send((HERE / "library.html").read_bytes(), "text/html; charset=utf-8")
-        elif u.path == "/sync":
-            self.send((HERE / "picker.html").read_bytes(), "text/html; charset=utf-8")
         elif u.path == "/api/library":
             self.send(json.dumps(library.library(index)))
         elif u.path == "/art":
@@ -271,6 +366,8 @@ class H(BaseHTTPRequestHandler):
                 return self.send("no art", "text/plain", 404)
             ct = {".png": "image/png", ".webp": "image/webp"}.get(f.suffix.lower(), "image/jpeg")
             self.send(f.read_bytes(), ct)
+        elif u.path == "/api/card":
+            self.send(json.dumps(card_state()))
         elif u.path == "/api/player":
             try:
                 self.send(json.dumps(player.status()))
@@ -301,9 +398,6 @@ class H(BaseHTTPRequestHandler):
                 w = 300 if "light" in f.name.lower() else 700 if "bold" in f.name.lower() else 400
                 css += f"@font-face{{font-family:Selawik;font-weight:{w};src:url(/fonts/{f.name})}}\n"
             self.send(css, "text/css")
-        elif self.path == "/api/tree":
-            self.send(json.dumps({"tree": tree, "sel": load_sel(), "free": free_space(),
-                                  "dest": cfg["dest"], "bitrate": cfg["bitrate"]}))
         elif self.path == "/api/progress":
             with lock:
                 self.send(json.dumps(job))
@@ -327,20 +421,20 @@ class H(BaseHTTPRequestHandler):
                 return self.send(json.dumps({"error": str(e)}), code=400)
             except Exception as e:
                 return self.send(json.dumps({"error": str(e)}), code=500)
-        if self.path == "/api/selection":
-            SEL.write_text(json.dumps(data.get("sel", []), indent=1))
-            self.send("{}")
-        elif self.path == "/api/start":
+        if self.path == "/api/card/want":
+            set_want(data.get("files", []), bool(data.get("on")))
+            return self.send("{}")
+        if self.path == "/api/card/apply":
             if job["state"] == "running":
                 return self.send(json.dumps({"error": "already running"}), code=409)
             if not Path(cfg["dest"]).is_dir():
                 return self.send(json.dumps({"error": f"{cfg['dest']} is not mounted"}), code=400)
-            files = selected_files(data.get("sel", []))
-            SEL.write_text(json.dumps(data.get("sel", []), indent=1))
-            threading.Thread(target=run_job, args=(files,), daemon=True).start()
-            self.send(json.dumps({"total": len(files)}))
-        else:
-            self.send("not found", "text/plain", 404)
+            st = card_state()
+            files = selected_files(st["want"])
+            rm = [r for r in index if card_path(r) in card_files()] if data.get("remove") else []
+            threading.Thread(target=run_job, args=(files, rm), daemon=True).start()
+            return self.send(json.dumps({"total": len(files)}))
+        self.send("not found", "text/plain", 404)
 
 
 def main():
@@ -358,8 +452,7 @@ def main():
     if not Path(a.src).is_dir():
         sys.exit(f"source not found: {a.src} (is Green Media mounted?)")
     build_index()
-    build_tree()
-    print(f"{len(index)} tracks, ~{tree['s']/1e9:.1f} GB at {a.bitrate} kbps Opus")
+    print(f"{len(index)} tracks")
     if a.run_saved:
         files = selected_files(load_sel())
         print(f"converting {len(files)} tracks -> {a.dest}")
@@ -368,7 +461,7 @@ def main():
         return
     srv = ThreadingHTTPServer(("127.0.0.1", a.port), H)
     url = f"http://127.0.0.1:{a.port}"
-    print(f"music: {url}   card sync: {url}/sync  (Ctrl-C to quit)")
+    print(f"music: {url}  (Ctrl-C to quit)")
     if not a.no_browser:
         webbrowser.open(url)
     try:

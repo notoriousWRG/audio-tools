@@ -13,7 +13,7 @@
   header h1 { font-weight: 300; font-size: 34px; margin: 0; letter-spacing: -.5px; }
   header a { color: var(--muted); text-decoration: none; font-size: 20px; }
   header a:hover { color: var(--fg); }
-  header input { margin-left: auto; background: #0008; border: 1px solid #fff3; color: var(--fg); padding: 6px 10px;
+  header input#q { margin-left: auto; background: #0008; border: 1px solid #fff3; color: var(--fg); padding: 6px 10px;
                  font: inherit; width: 220px; border-radius: 0; }
   main { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1.2fr 2fr; gap: 18px; padding: 8px 28px 0; }
   .col { display: flex; flex-direction: column; min-height: 0; background: var(--panel); }
@@ -53,12 +53,29 @@
   #queue.show { display: flex; }
   #queue h2 { display: flex; justify-content: space-between; align-items: center; }
   #queue h2 button { background: none; border: 0; color: var(--muted); font: inherit; font-size: 14px; cursor: pointer; }
+  .ph { border: 0; background: none; padding: 0 2px; width: 22px; height: 24px; cursor: pointer; color: #fff4; flex: none; }
+  .ph svg { width: 14px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; }
+  .it:hover .ph { color: #fff9; }
+  .ph.on { color: var(--accent2); } .ph.on svg { fill: currentColor; }
+  .ph.add { color: #7dd87d; } .ph.part { color: var(--accent2); } .ph.rm { color: #f55; }
+  .it.sel .ph.on, .it.sel .ph.add, .it.sel .ph.part, .it.sel .ph.rm { color: #fff; }
+  .ph.rm svg { stroke-dasharray: 3 2; }
+  #card { margin-left: 28px; display: none; align-items: center; gap: 14px; color: var(--muted); font-size: 15px; }
+  #card.show { display: flex; }
+  #card b { color: var(--fg); font-weight: 400; } .gain { color: #7dd87d; } .loss { color: #f55; }
+  #card button { background: linear-gradient(90deg, var(--accent), var(--accent2)); border: 0; color: #fff; padding: 5px 14px; font: inherit; cursor: pointer; }
+  #card button:disabled { background: #fff2; color: var(--muted); cursor: default; }
+  #card label { cursor: pointer; }
+  #cprog { padding: 0 28px; color: var(--accent2); font-size: 14px; min-height: 0; }
+  #cprog:empty { display: none; } #cprog .err { color: #f55; }
   .empty { padding: 14px; color: var(--muted); }
 </style></head><body>
 <header>
-  <h1>music</h1><a href="/sync">phone sync</a>
+  <h1>music</h1>
+  <div id="card"></div>
   <input id="q" type="search" placeholder="search">
 </header>
+<div id="cprog"></div>
 <main>
   <section class="col"><h2>artists</h2><div class="list" id="artists"></div></section>
   <section class="col"><h2>albums</h2><div class="list" id="albums"></div></section>
@@ -115,12 +132,68 @@ const albumsOf = a => a ? [...artists.get(a).values()].sort((x, y) => (x.y || 99
 const artistTracks = a => albumsOf(a).flatMap(al => al.tr);
 const allTracks = () => [...artists.keys()].sort((x, y) => ci(strip(x), strip(y))).flatMap(artistTracks);
 
-function row(cls, html, onclick, ondbl, onadd) {
+function row(cls, html, onclick, ondbl, onadd, tl) {
   const d = document.createElement('div'); d.className = 'it ' + cls; d.innerHTML = html;
   d.onclick = onclick; d.ondblclick = ondbl;
   if (onadd) { const b = document.createElement('button'); b.className = 'add'; b.textContent = '+'; b.title = 'add to queue';
     b.onclick = e => { e.stopPropagation(); onadd(); }; b.ondblclick = e => e.stopPropagation(); d.append(b); }
+  if (tl) { const b = document.createElement('button'), v = cstate(tl);
+    b.className = 'ph ' + v; b.dataset.tl = ''; b.title = {on:'on phone — click to remove', add:'will be copied on sync', part:'some on phone — click to add the rest', rm:'will be removed on sync — click to keep', '':'add to phone'}[v];
+    b.innerHTML = PHONE; b.onclick = e => { e.stopPropagation(); wantToggle(tl); }; b.ondblclick = e => e.stopPropagation();
+    d.insertBefore(b, d.querySelector('.add')); }
   return d;
+}
+const PHONE = '<svg viewBox="0 0 14 20"><rect x="1.5" y="1" width="11" height="18" rx="2"/><line x1="5" y1="16" x2="9" y2="16"/></svg>';
+let card = {mounted: false, on: new Set(), want: new Set()}, cardBusy = false;
+function cstate(list) {
+  let w = 0, any = false;
+  for (const t of list) { if (card.want.has(t.id)) w++; if (card.on.has(t.id)) any = true; }
+  if (!w) return any ? 'rm' : '';
+  if (w < list.length) return 'part';
+  return list.every(t => card.on.has(t.id)) ? 'on' : 'add';
+}
+function wantToggle(list) {
+  const on = !list.every(t => card.want.has(t.id));
+  list.forEach(t => on ? card.want.add(t.id) : card.want.delete(t.id));
+  post('/api/card/want', {files: list.map(t => t.id), on}).then(loadCard);
+  draw(); renderCard();
+}
+const gb = b => b >= 1e9 ? (b/1e9).toFixed(1) + ' GB' : (b/1e6).toFixed(0) + ' MB';
+async function loadCard() {
+  try {
+    const c = await (await fetch('/api/card')).json();
+    card = {...c, on: new Set(c.on), want: new Set(c.want)};
+  } catch (e) { return; }
+  renderCard(); if (!cardBusy) { const y = ['artists','albums','songs'].map(i => $(i).scrollTop); draw(); ['artists','albums','songs'].forEach((i, k) => $(i).scrollTop = y[k]); }
+}
+function renderCard() {
+  const el = $('card'); el.classList.add('show');
+  if (!card.mounted) { el.innerHTML = `phone card not found (${esc(card.dest || '')})`; return; }
+  const add = card.addBytes || 0, rm = card.rmBytes || 0;
+  el.innerHTML = `<span>card: <b>${gb(card.free)}</b> free</span>` +
+    (card.add ? `<span class="gain">+${card.add} songs · ${gb(add)}</span>` : '') +
+    (card.rm ? `<span class="loss">−${card.rm} songs · ${gb(rm)}</span>` : '') +
+    (card.rm ? `<label><input type="checkbox" id="crm"> also remove</label>` : '') +
+    `<button id="capply" ${(card.add || card.rm) && !cardBusy ? '' : 'disabled'}>${card.add || card.rm ? 'sync' : 'in sync'}</button>`;
+  if (add - rm > card.free) { el.querySelector('.gain').textContent += ' — too big'; el.querySelector('button').disabled = true; }
+  const b = $('capply'); if (b) b.onclick = applyCard;
+}
+async function applyCard() {
+  const rmOn = $('crm') && $('crm').checked;
+  if (rmOn && !confirm(`Delete ${card.rm} songs from the phone card? Your library is not touched.`)) return;
+  cardBusy = true; renderCard();
+  const r = await fetch('/api/card/apply', {method:'POST', body: JSON.stringify({remove: !!rmOn})});
+  if (!r.ok) { alert((await r.json()).error); cardBusy = false; renderCard(); return; }
+  cprog();
+}
+async function cprog() {
+  const j = await (await fetch('/api/progress')).json(), p = $('cprog');
+  p.innerHTML = `${j.state === 'done' ? '✓ ' : ''}${j.state}: ${j.done}/${j.total} — ${j.encoded} converted, ${j.copied} copied, ${j.skipped} already there` +
+    (j.removed ? `, ${j.removed} removed` : '') + (j.current ? ' · <span></span>' : '') +
+    (j.errors.length ? `<div class="err">${j.errors.length} errors: ${esc(j.errors.slice(0, 3).join(' | '))}</div>` : '');
+  if (j.current) p.querySelector('span').textContent = j.current;
+  if (j.state === 'running') return setTimeout(cprog, 800);
+  cardBusy = false; loadCard();
 }
 const playList = (list, i) => post('/api/player/play', {files: list.map(t => t.id), start: i || 0}).then(poll);
 const addList = list => post('/api/player/enqueue', {files: list.map(t => t.id)}).then(poll);
@@ -129,20 +202,20 @@ function draw() {
   const names = [...artists.keys()].sort((x, y) => ci(strip(x), strip(y)));
   if (!artists.has(selArtist)) { selArtist = null; selAlbum = null; }
   const ar = $('artists'); ar.textContent = '';
-  ar.append(row(selArtist === null ? 'sel' : '', `<span class="t">all artists</span>`, () => { selArtist = null; selAlbum = null; draw(); }, () => playList(allTracks())));
+  ar.append(row(selArtist === null ? 'sel' : '', `<span class="t">all artists</span>`, () => { selArtist = null; selAlbum = null; draw(); }, () => playList(allTracks()), null, allTracks()));
   for (const n of names)
-    ar.append(row(n === selArtist ? 'sel' : '', `<span class="t">${esc(n)}</span>`, () => { selArtist = n; selAlbum = null; draw(); }, () => playList(artistTracks(n)), () => addList(artistTracks(n))));
+    ar.append(row(n === selArtist ? 'sel' : '', `<span class="t">${esc(n)}</span>`, () => { selArtist = n; selAlbum = null; draw(); }, () => playList(artistTracks(n)), () => addList(artistTracks(n)), artistTracks(n)));
   drawAlbums(); drawSongs(); mark();
 }
 function drawAlbums() {
   const el = $('albums'); el.textContent = '';
   const list = selArtist ? albumsOf(selArtist) : [];
   if (!selArtist) { el.innerHTML = '<div class="empty">pick an artist</div>'; return; }
-  el.append(row(selAlbum === null ? 'sel' : '', `<span class="t">all albums</span>`, () => { selAlbum = null; drawAlbums(); drawSongs(); mark(); }, () => playList(artistTracks(selArtist))));
+  el.append(row(selAlbum === null ? 'sel' : '', `<span class="t">all albums</span>`, () => { selAlbum = null; drawAlbums(); drawSongs(); mark(); }, () => playList(artistTracks(selArtist)), null, artistTracks(selArtist)));
   for (const al of list) {
     const d = row(al === selAlbum ? 'sel' : '',
       `<div class="art" style="background-image:url('/art?dir=${encodeURIComponent(al.dir)}')"></div><span class="t">${esc(al.name)}<br><small>${al.y || ''} · ${al.tr.length} songs</small></span>`,
-      () => { selAlbum = al; drawAlbums(); drawSongs(); mark(); }, () => playList(al.tr), () => addList(al.tr));
+      () => { selAlbum = al; drawAlbums(); drawSongs(); mark(); }, () => playList(al.tr), () => addList(al.tr), al.tr);
     el.append(d);
   }
 }
@@ -153,7 +226,7 @@ function drawSongs() {
   list.forEach((t, i) => {
     const d = row('s', `<span class="num">${selAlbum && t.n ? t.n : ''}</span><span class="t">${esc(t.title)}${!selAlbum ? ` <small>${esc(t.album)}</small>` : ''}</span><small>${mmss(t.t)}</small>`,
       () => { el.querySelectorAll('.it.sel').forEach(x => x.classList.remove('sel')); d.classList.add('sel'); },
-      () => playList(list, i), () => addList([t]));
+      () => playList(list, i), () => addList([t]), [t]);
     d.dataset.id = t.id; el.append(d);
   });
 }
@@ -210,6 +283,7 @@ document.addEventListener('keydown', e => {
 (async () => {
   tracks = await (await fetch('/api/library')).json();
   tracks.forEach(t => byId[t.id] = t);
-  group(); draw(); poll();
+  await loadCard(); group(); draw(); poll();
+  fetch('/api/progress').then(r => r.json()).then(j => { if (j.state === 'running') { cardBusy = true; cprog(); } });
 })();
 </script></body></html>
