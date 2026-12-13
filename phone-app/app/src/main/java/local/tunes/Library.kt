@@ -37,7 +37,20 @@ fun artistKey(name: String): String {
 /** Sort order for names: ignores leading punctuation and "The ". */
 fun sortKey(name: String): String = name.lowercase().dropWhile { !it.isLetterOrDigit() }.removePrefix("the ")
 
-class Lib(val fs: Fs, val artists: List<Artist>, val generated: Long = 0) {
+/** What rune-sync wrote about its own library.json: format [version] (0 = before versions existed),
+ *  the number of tracks it listed ([count], -1 if not recorded) and its [features]. */
+class LibMeta(val version: Int, val count: Int, val features: Set<String>)
+
+/** How the card compares with its library.json (see [Library.health]). */
+sealed interface LibHealth {
+    object Fresh : LibHealth
+    /** The card holds [onCard] music files but library.json lists [listed]: it was edited without a sync. */
+    class Stale(val onCard: Int, val listed: Int) : LibHealth
+    /** library.json was written by a rune-sync older than this app expects. */
+    object OldFormat : LibHealth
+}
+
+class Lib(val fs: Fs, val artists: List<Artist>, val generated: Long = 0, val meta: LibMeta? = null) {
     val albums = artists.flatMap { it.albums }
         .sortedWith(compareBy({ sortKey(it.artist) }, { it.name.lowercase() }))
     val tracks = albums.flatMap { it.tracks }.sortedBy { it.title.lowercase().dropWhile { c -> !c.isLetterOrDigit() } }
@@ -208,11 +221,14 @@ object Library {
     private fun join(a: String, b: String) = if (a.isEmpty()) b else "$a/$b"
 
     private var generatedAt = 0L
+    private var metaRead: LibMeta? = null
+    const val CURRENT_FORMAT = 2        // rune-sync's LIBRARY_VERSION: 2 added count + features (incl. genres)
 
     fun load(fs: Fs): Lib {
         generatedAt = 0L
+        metaRead = null
         val a = fromJson(fs)
-        return if (a != null) Lib(fs, a, generatedAt) else Lib(fs, scan(fs))
+        return if (a != null) Lib(fs, a, generatedAt, metaRead) else Lib(fs, scan(fs))
     }
 
     private val DISC_DIR = Regex("""(?i)^(?:disc|disk|cd)\s*0*(\d+)\b.*""")
@@ -226,6 +242,10 @@ object Library {
         val text = fs.read("library.json") ?: return null
         val j = JSONObject(text)
         generatedAt = j.optLong("generated", 0L)
+        metaRead = LibMeta(
+            j.optInt("version", 0), j.optInt("count", -1),
+            j.optJSONArray("features")?.let { f -> (0 until f.length()).mapTo(HashSet()) { f.optString(it) } } ?: emptySet(),
+        )
         val coverNames = j.getJSONObject("covers")
         val arr = j.getJSONArray("tracks")
 
@@ -344,6 +364,29 @@ object Library {
         }
         artists.sortBy { sortKey(it.name) }
         return artists
+    }
+
+    /** Music files under the root, by listing folders only (no file is opened): ~one list call per album. */
+    fun countAudio(fs: Fs): Int {
+        fun walk(dir: String, depth: Int): Int {
+            var n = 0
+            for (e in fs.list(dir)) {
+                if (e.isDir) {
+                    if (depth == 0 && (e.name.lowercase() in SKIP_DIRS || e.name.startsWith("."))) continue
+                    if (depth < 4) n += walk(join(dir, e.name), depth + 1)
+                } else if (e.ext in AUDIO) n++
+            }
+            return n
+        }
+        return walk("", 0)
+    }
+
+    /** Null when the library came from a folder scan (nothing to be stale). Cheap enough to run after every load. */
+    fun health(lib: Lib): LibHealth? {
+        val m = lib.meta ?: return null
+        if (m.version < CURRENT_FORMAT) return LibHealth.OldFormat
+        val onCard = countAudio(lib.fs)
+        return if (onCard != lib.tracks.size) LibHealth.Stale(onCard, lib.tracks.size) else LibHealth.Fresh
     }
 
     // ---------- playlists + hearts (Playlists/*.m3u) ----------
