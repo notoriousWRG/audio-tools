@@ -16,7 +16,18 @@ the UI is text-first with big touch rows and no app bar.
   shuffle, repeat off/all/one, heart, queue).
 - **Playlists**: every `Playlists/*.m3u` on the card (what rune-sync "Add to device" writes); entries not
   found on the card are counted, not hidden.
-- **Hearts**: long-press any song, or the heart on now playing. Stored on the phone and mirrored to
+- **Long-press menu**: long-press a song for heart / play next / add to queue; long-press an album,
+  artist, genre or playlist row for play next / add to queue (all its songs, in order). "Play next" goes
+  right after the current song and after earlier "play next" songs; with shuffle on it is the next song in
+  the real shuffle order (the service slots the songs into ExoPlayer's shuffle order itself).
+- **Editable queue** (now playing > queue): long-press a row for up / down / remove; tap still jumps to
+  it. Up/down buttons rather than drag-to-reorder: on a 3" screen a drag has to auto-scroll through a long
+  queue and fights the list's own scrolling, while a tap per step is precise. Edits are persisted like
+  the rest of the queue (kill/restore keeps them). Not done: save queue as playlist.
+- **Now playing gestures**: swipe the art/title left = next song, right = previous song (slides out and
+  back in), down = leave now playing. Only the art block listens, so the seek bar and the pivot's
+  sideways swipe are unaffected.
+- **Hearts**: long-press a song (menu), or the heart on now playing. Stored on the phone and mirrored to
   `Playlists/Phone Hearts.m3u` on the card (the desktop never writes that name, so it can't clobber it).
   First launch on a new phone imports that file.
 

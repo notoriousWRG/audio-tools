@@ -94,6 +94,10 @@ object Playback {
 
     fun next() { c?.seekToNext() }
     fun prev() { c?.seekToPrevious() }
+    /** Swipe: really the previous song, not "restart this one". */
+    fun prevTrack() { c?.seekToPreviousMediaItem() }
+    fun canNext() = c?.hasNextMediaItem() == true
+    fun canPrev() = c?.hasPreviousMediaItem() == true
     fun seekTo(ms: Long) { c?.seekTo(ms) }
     fun jumpTo(i: Int) {
         c?.seekToDefaultPosition(i)

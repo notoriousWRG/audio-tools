@@ -462,16 +462,52 @@ fun NowPlaying(app: AppState) {
         val art = (maxHeight - 250.dp).coerceIn(70.dp, maxWidth - 24.dp)
         Column(Modifier.fillMaxSize().padding(horizontal = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Spacer(Modifier.height(6.dp))
-            CoverArt(md.artworkUri, Modifier.size(art), 500)
-            Spacer(Modifier.height(6.dp))
-            BasicText(
-                md.title?.toString() ?: "", Modifier.fillMaxWidth(),
-                style = TextStyle(Color.White, 18.sp), maxLines = 2, overflow = TextOverflow.Ellipsis,
-            )
-            BasicText(
-                listOfNotNull(md.artist, md.albumTitle).joinToString(" · "), Modifier.fillMaxWidth(),
-                style = TextStyle(Dim, 13.sp), maxLines = 1, overflow = TextOverflow.Ellipsis,
-            )
+            // art + title slide away with the finger: left = next song, right = previous, down = leave now playing
+            val slide = remember { Animatable(0f) }
+            val scope = rememberCoroutineScope()
+            Column(
+                Modifier.fillMaxWidth()
+                    .pointerInput(Unit) {
+                        var dx = 0f
+                        var dy = 0f
+                        detectDragGestures(
+                            onDragStart = { dx = 0f; dy = 0f; scope.launch { slide.stop() } },
+                            onDragCancel = { scope.launch { slide.animateTo(0f) } },
+                            onDragEnd = {
+                                val w = size.width.toFloat()
+                                val dir = if (dx < 0) 1 else -1                       // 1 = next
+                                val can = if (dir == 1) Playback.canNext() else Playback.canPrev()
+                                when {
+                                    abs(dy) > abs(dx) && dy > 70.dp.toPx() -> app.showNow = false
+                                    abs(dx) > abs(dy) && abs(dx) > 56.dp.toPx() && can -> scope.launch {
+                                        slide.animateTo(-dir * w, tween(120))
+                                        if (dir == 1) Playback.next() else Playback.prevTrack()
+                                        slide.snapTo(dir * w)
+                                        slide.animateTo(0f, tween(180))
+                                    }
+                                    else -> scope.launch { slide.animateTo(0f, tween(150)) }
+                                }
+                            },
+                        ) { change, d ->
+                            change.consume()
+                            dx += d.x; dy += d.y
+                            if (abs(dx) > abs(dy)) scope.launch { slide.snapTo(dx / 2) }   // resists a little, so a swipe feels deliberate
+                        }
+                    }
+                    .graphicsLayer { translationX = slide.value; alpha = 1f - 0.5f * abs(slide.value) / size.width.coerceAtLeast(1f) },
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                CoverArt(md.artworkUri, Modifier.size(art), 500)
+                Spacer(Modifier.height(6.dp))
+                BasicText(
+                    md.title?.toString() ?: "", Modifier.fillMaxWidth(),
+                    style = TextStyle(Color.White, 18.sp), maxLines = 2, overflow = TextOverflow.Ellipsis,
+                )
+                BasicText(
+                    listOfNotNull(md.artist, md.albumTitle).joinToString(" · "), Modifier.fillMaxWidth(),
+                    style = TextStyle(Dim, 13.sp), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+            }
             SeekBar(pos, dur) { Playback.seekTo(it); pos = it }
             Row(Modifier.fillMaxWidth()) {
                 BasicText(fmtTime(pos), style = TextStyle(Dim, 11.sp))
