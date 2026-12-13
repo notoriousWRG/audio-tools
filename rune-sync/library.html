@@ -118,11 +118,47 @@
   #menu div { padding: 6px 14px; cursor: pointer; } #menu div:hover { background: linear-gradient(90deg, var(--accent), var(--accent2)); }
   #menu .sep { color: var(--muted); font-size: 12px; cursor: default; padding-top: 8px; } #menu .sep:hover { background: none; }
   .empty { padding: 14px; color: var(--muted); }
+  /* genre dropdown (#79): same dark/rounded look as the header controls, own popup so the option list is themed too */
+  #gdd { position: relative; }
+  #gbtn { background: #0008; border: 1px solid #fff3; color: var(--fg); padding: 6px 30px 6px 12px; font: inherit; border-radius: 8px; cursor: pointer; min-width: 150px; text-align: left; position: relative; white-space: nowrap; }
+  #gbtn::after { content: ""; position: absolute; right: 11px; top: 50%; width: 7px; height: 7px; margin-top: -6px; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform .15s; }
+  #gbtn:hover, #gdd.open #gbtn { border-color: var(--accent2); } #gbtn:hover::after, #gdd.open #gbtn::after { border-color: var(--accent2); }
+  #gdd.open #gbtn::after { transform: rotate(-135deg); margin-top: -2px; }
+  #gbtn:focus-visible { outline: 2px solid var(--accent2); outline-offset: 1px; }
+  #glist { display: none; position: absolute; right: 0; top: calc(100% + 4px); z-index: 15; min-width: 100%; max-height: 62vh; overflow-y: auto; background: #0b0f1af2; border: 1px solid #fff3; border-radius: 8px; padding: 4px 0; box-shadow: 0 8px 28px #000a; }
+  #gdd.open #glist { display: block; }
+  #glist div { padding: 6px 14px; cursor: pointer; white-space: nowrap; display: flex; gap: 18px; justify-content: space-between; }
+  #glist div small { color: var(--muted); } #glist div.cur { color: var(--accent2); }
+  #glist div.hi { background: linear-gradient(90deg, var(--accent), var(--accent2)); color: #fff; } #glist div.hi small { color: #fffc; }
+  #glist div.sep { border-top: 1px solid #fff2; margin-top: 4px; padding-top: 8px; color: var(--muted); }
+  #glist div.sep.hi { color: #fff; }
+  /* genre editor (#81) */
+  #ge { position: fixed; inset: 0; background: #000b; z-index: 20; display: none; align-items: center; justify-content: center; } #ge.show { display: flex; }
+  #gebox { width: min(760px, 94vw); max-height: 86vh; display: flex; flex-direction: column; background: #101014; border: 1px solid #fff3; border-radius: 8px; }
+  #gebox h2 { margin: 0; padding: 14px 18px 2px; font-weight: 400; font-size: 24px; font-family: Uncial, Selawik, "Segoe UI", system-ui, sans-serif; }
+  #gebox .sub { padding: 0 18px 8px; color: var(--muted); font-size: 14px; }
+  #gebody { overflow-y: auto; flex: 1; padding: 0 18px 8px; font-size: 14px; }
+  #gebody .tg { padding: 8px 0; border-bottom: 1px solid #fff1; } #gebody .tg small { color: var(--muted); }
+  #gebody .tg .lbl { display: flex; gap: 10px; align-items: baseline; } #gebody .tg .lbl b { flex: 1; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .chip { cursor: pointer; padding: 2px 11px; border: 1px solid #fff3; border-radius: 99px; color: var(--muted); user-select: none; }
+  .chip input { position: absolute; opacity: 0; pointer-events: none; }
+  .chip:hover { border-color: var(--accent2); color: var(--fg); }
+  .chip.on { border-color: transparent; background: linear-gradient(90deg, var(--accent), var(--accent2)); color: #fff; }
+  .chip.dim.on { background: #fff2; color: var(--fg); border-color: #fff3; }
+  .chip:focus-within { outline: 2px solid var(--accent2); outline-offset: 1px; }
+  #gebody button, #gefoot button { background: none; border: 1px solid #fff3; color: var(--muted); padding: 3px 12px; font: inherit; cursor: pointer; border-radius: 6px; }
+  #gebody button:hover, #gefoot button:hover { color: var(--fg); border-color: var(--accent2); }
+  #gefoot { display: flex; align-items: center; gap: 10px; padding: 8px 18px 14px; } #gefoot .st { flex: 1; color: var(--muted); font-size: 13px; }
+  #gefoot button.go { background: linear-gradient(90deg, var(--accent), var(--accent2)); border: 0; color: #fff; }
+  #gefoot button:disabled { opacity: .4; cursor: default; }
+  #gebody input[type=text] { background: #000a; border: 1px solid #fff3; color: var(--fg); padding: 4px 8px; font: inherit; border-radius: 6px; width: 160px; }
+  #gebody .pv { padding: 8px 0; } #gebody .pv div { font-size: 13px; color: var(--muted); } #gebody .pv code { color: var(--fg); }
 </style></head><body>
 <header>
   <h1>rune</h1><span class="tabs"><a id="tabc" class="on">collection</a><a id="tabp">playlists</a></span><a id="rescan" title="rescan the library for new files">↻ rescan</a><a id="chkbtn" title="tracks missing tags or covers (read-only)">missing tags</a>
   <div id="card"></div>
-  <select id="gsel" title="show only one genre"><option value="">all genres</option></select>
+  <div id="gdd"><button id="gbtn" aria-haspopup="listbox" aria-expanded="false" title="show only one genre">all genres</button><div id="glist" role="listbox" tabindex="-1"></div></div>
   <input id="q" type="search" placeholder="search">
 </header>
 <div id="cprog"></div>
@@ -132,6 +168,7 @@
   <section class="col"><h2>songs</h2><div id="selbar"></div><div class="list" id="songs"></div></section>
 </main>
 <div id="menu"></div>
+<div id="ge"><div id="gebox" role="dialog" aria-label="edit genres"><h2 id="getitle">genres</h2><div class="sub" id="gesub"></div><div id="gebody"></div><div id="gefoot"><span class="st" id="gest"></span><button id="gevoc">vocabulary…</button><button id="gepv">preview tag changes</button><button id="gesave" class="go">save</button><button id="geclose">close</button></div></div></div>
 <div id="ck"><div id="ckbox"><h2>missing tags</h2><div class="sub" id="cksub"></div><div id="cktabs"></div><div id="ckres"></div><button id="ckclose">close</button></div></div>
 <div id="mm"><div id="mmbox"><h2>match to a file in your library</h2><div class="sub" id="mmsub"></div><input id="mmq" type="search" placeholder="search your library"><div id="mmres"></div><button id="mmclose">cancel</button></div></div>
 <div id="queue"><h2>queue <button id="qclear">clear</button></h2><div class="list" id="qlist"></div></div>
@@ -262,15 +299,145 @@ function drawCheck() {
   if (ckField === 'genre' && d.artists_no_genre.length) rows.unshift(`<div class="d"><b>artists with no genre at all (${d.artists_no_genre.length})</b><br><small>${d.artists_no_genre.slice(0, 60).map(a => esc(a.artist)).join(' · ')}</small></div>`);
   el.innerHTML = rows.join('') || '<div class="empty">nothing missing</div>';
 }
+// genre filter: custom dropdown (#79); keyboard: arrows/Home/End move, Enter or Space picks, Esc closes
+let gopts = [], ghi = 0;
 function fillGenres() {
   const n = new Map(); let none = 0;
   for (const t of tracks) { if (!(t.genres || []).length) none++; for (const g of t.genres || []) n.set(g, (n.get(g) || 0) + 1); }
-  const sel = $('gsel'); sel.textContent = '';
-  const add = (v, txt) => { const o = document.createElement('option'); o.value = v; o.textContent = txt; sel.append(o); };
-  add('', 'all genres'); [...n].sort((a, b) => b[1] - a[1]).forEach(([g, c]) => add(g, `${g} (${c})`)); if (none) add('\0', `no genre (${none})`);
-  sel.value = n.has(gfilter) || gfilter === '\0' ? gfilter : (gfilter = '');
+  gopts = [{v: '', t: 'all genres'}, ...[...n].sort((a, b) => b[1] - a[1]).map(([g, c]) => ({v: g, t: g, c}))];
+  if (none) gopts.push({v: '\0', t: 'no genre', c: none});
+  if (!gopts.some(o => o.v === gfilter)) gfilter = '';
+  gopts.push({v: '\1', t: '✎ edit genres…', sep: true});
+  drawGenreList();
 }
-$('gsel').onchange = e => { gfilter = e.target.value; selArtist = null; selAlbum = null; group(); draw(); };
+function drawGenreList() {
+  const l = $('glist'); l.textContent = '';
+  gopts.forEach((o, i) => { const d = document.createElement('div'); d.setAttribute('role', 'option'); d.id = 'go' + i;
+    d.className = (o.sep ? 'sep ' : '') + (o.v === gfilter && !o.sep ? 'cur ' : '') + (i === ghi ? 'hi' : '');
+    d.innerHTML = `<span>${esc(o.t)}</span>${o.c != null ? `<small>${o.c}</small>` : ''}`; d.setAttribute('aria-selected', o.v === gfilter);
+    d.onmousemove = () => { if (ghi !== i) { ghi = i; drawGenreList(); } }; d.onclick = e => { e.stopPropagation(); pickGenre(i); }; l.append(d); });
+  const cur = gopts.find(o => o.v === gfilter) || gopts[0];
+  $('gbtn').textContent = cur.t + (cur.c != null ? ` (${cur.c})` : '');
+  $('gbtn').setAttribute('aria-activedescendant', 'go' + ghi);
+}
+function gopen(on) {
+  $('gdd').classList.toggle('open', on); $('gbtn').setAttribute('aria-expanded', on);
+  if (on) { ghi = Math.max(0, gopts.findIndex(o => o.v === gfilter)); drawGenreList(); $('go' + ghi).scrollIntoView({block: 'nearest'}); }
+}
+function pickGenre(i) {
+  gopen(false); const o = gopts[i];
+  if (o.v === '\1') return openGenreEditor({mode: 'vocab'});
+  gfilter = o.v; drawGenreList(); selArtist = null; selAlbum = null; group(); draw();
+}
+$('gbtn').onclick = e => { e.stopPropagation(); gopen(!$('gdd').classList.contains('open')); };
+$('gbtn').onkeydown = e => {
+  const open = $('gdd').classList.contains('open');
+  const mv = d => { ghi = Math.min(gopts.length - 1, Math.max(0, d)); drawGenreList(); $('go' + ghi).scrollIntoView({block: 'nearest'}); };
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); open ? mv(ghi + (e.key === 'ArrowDown' ? 1 : -1)) : gopen(true); }
+  else if (open && e.key === 'Home') { e.preventDefault(); mv(0); } else if (open && e.key === 'End') { e.preventDefault(); mv(gopts.length - 1); }
+  else if (open && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pickGenre(ghi); }
+  else if (open && e.key === 'Escape') { e.preventDefault(); gopen(false); }
+  else if (open && e.key === 'Tab') gopen(false);
+};
+document.addEventListener('click', () => gopen(false));
+
+// ---- genre editor (#81): chips from the vocabulary per artist / album / track override; resolution track > album > artist > file tags
+let ge = null;
+const reloadLib = async () => { tracks = await (await fetch('/api/library')).json(); byId = {}; tracks.forEach(addById); fillGenres(); group(); draw(); };
+const gjoin = a => JSON.stringify(a || []);
+async function openGenreEditor(o) {
+  ge = {...o, touched: {artists: [], albums: [], tracks: []}, targets: [], msg: ''};
+  $('ge').classList.add('show'); $('gest').textContent = 'loading…'; await loadGe(); 
+}
+async function loadGe() {
+  const o = ge, st = await (await fetch('/api/genres?artist=' + encodeURIComponent(o.artist || ''))).json();
+  ge.state = st; ge.targets = [];
+  const union = ts => [...new Set(ts.flatMap(t => t.genres || []))];
+  if (o.mode === 'artist') {
+    const mine = tracks.filter(t => t.artist === o.artist), dirs = new Map();
+    for (const t of mine) (dirs.get(t.dir) || dirs.set(t.dir, []).get(t.dir)).push(t);
+    ge.targets.push({level: 'artists', keys: [o.artist], label: o.artist, sub: `${mine.length} tracks`, orig: st.artist, cur: st.artist, eff: union(mine)});
+    for (const [dir, ts] of dirs) ge.targets.push({level: 'albums', keys: [dir], label: ts[0].album, sub: `album override · ${ts.length} tracks`, orig: st.albums[dir] || null, cur: st.albums[dir] || null, eff: union(ts)});
+    for (const t of mine) if (st.tracks[t.id]) ge.targets.push({level: 'tracks', keys: [t.id], label: t.title, sub: 'track override', orig: st.tracks[t.id], cur: st.tracks[t.id], eff: t.genres || []});
+    $('getitle').textContent = o.artist; $('gesub').textContent = 'Pick the genres for this artist (several allowed). Grey chips come from the file tags until you pick; an album or track below can override the artist.';
+  } else if (o.mode === 'tracks') {
+    const pins = o.tracks.map(t => st.tracks[t.id] ? gjoin(st.tracks[t.id]) : null), same = pins.every(p => p === pins[0]);
+    const p = same && pins[0] ? st.tracks[o.tracks[0].id] : null;
+    ge.targets.push({level: 'tracks', keys: o.tracks.map(t => t.id), label: o.tracks.length === 1 ? o.tracks[0].title : `${o.tracks.length} songs`, sub: 'track override (wins over album and artist)', orig: same ? p : 'mixed', cur: p, eff: union(o.tracks)});
+    $('getitle').textContent = 'song genres'; $('gesub').textContent = 'Overrides for just these songs.';
+  } else {
+    $('getitle').textContent = 'genres'; $('gesub').textContent = 'The vocabulary the phone shows, and what has no genre yet.';
+  }
+  drawGe();
+}
+function chip(g, on, dim) {
+  const l = document.createElement('label'); l.className = 'chip' + (on ? ' on' : '') + (dim ? ' dim' : '');
+  l.innerHTML = `<input type="checkbox"${on ? ' checked' : ''}>${esc(g)}`; return l;
+}
+function drawGe() {
+  const body = $('gebody'); body.textContent = ''; const vocab = ge.state.vocabulary;
+  $('gevoc').style.display = ge.mode === 'vocab' ? 'none' : ''; $('gepv').style.display = ge.mode === 'vocab' ? 'none' : ''; $('gesave').style.display = ge.mode === 'vocab' ? 'none' : '';
+  ge.targets.forEach(tg => {
+    const d = document.createElement('div'); d.className = 'tg'; const pinned = tg.cur && tg.cur.length;
+    d.innerHTML = `<div class="lbl"><b>${esc(tg.label)}</b><small>${esc(tg.sub)}${pinned ? '' : tg.level === 'artists' ? ' · from file tags' : ' · not overridden'}</small></div>`;
+    const cs = document.createElement('div'); cs.className = 'chips';
+    const shown = pinned ? tg.cur : tg.eff;
+    for (const g of vocab) { const c = chip(g, shown.includes(g), !pinned);
+      c.querySelector('input').onchange = e => { const s = new Set(pinned ? tg.cur : tg.eff); e.target.checked ? s.add(g) : s.delete(g); tg.cur = vocab.filter(v => s.has(v)); drawGe(); };
+      cs.append(c); }
+    d.append(cs);
+    if (pinned && tg.level !== 'artists' || (tg.level === 'artists' && pinned)) { const b = document.createElement('button'); b.textContent = tg.level === 'artists' ? 'unpin (use file tags)' : 'remove override'; b.style.marginTop = '6px'; b.onclick = () => { tg.cur = []; drawGe(); }; d.append(b); }
+    body.append(d);
+  });
+  if (ge.mode === 'vocab') drawVocab(body);
+  const nw = document.createElement('div'); nw.className = 'tg';
+  nw.innerHTML = `<small>new genre for the vocabulary</small> <input type="text" id="genew" placeholder="e.g. bluegrass" maxlength="40"> <button id="geadd">add</button>`;
+  body.append(nw);
+  $('geadd').onclick = async () => { const v = $('genew').value; if (!v.trim()) return; await geApi('/api/genres/vocab', {add: v}, `added ${v.trim().toLowerCase()}`); };
+  $('genew').onkeydown = e => { if (e.key === 'Enter') $('geadd').click(); };
+  const n = ge.targets.filter(geChanged).length; $('gesave').disabled = !n; $('gest').textContent = ge.msg || (n ? `${n} unsaved change${n > 1 ? 's' : ''}` : '');
+}
+function drawVocab(body) {
+  const u = ge.state.usage, v = document.createElement('div'); v.className = 'tg';
+  v.innerHTML = '<div class="lbl"><b>vocabulary</b><small>tracks per genre; rename merges into an existing one</small></div>';
+  const cs = document.createElement('div'); cs.className = 'chips';
+  for (const g of ge.state.vocabulary) { const l = document.createElement('span'); l.className = 'chip'; l.innerHTML = `${esc(g)} <small>${u.genres[g] || 0}</small> `;
+    const b = document.createElement('button'); b.textContent = 'rename'; b.style.cssText = 'padding:0 6px;margin-left:4px;font-size:12px';
+    b.onclick = async () => { const to = prompt(`Rename "${g}" to`, g); if (to && to !== g) await geApi('/api/genres/vocab', {rename: {from: g, to}}, `renamed ${g}`); };
+    l.append(b); cs.append(l); }
+  v.append(cs); body.append(v);
+  const nn = document.createElement('div'); nn.className = 'tg';
+  nn.innerHTML = `<div class="lbl"><b>no genre</b><small>${u.none} tracks · ${u.artists_none.length} artists (click one to set it)</small></div><div class="chips"></div>`;
+  const ch = nn.querySelector('.chips');
+  for (const a of u.artists_none.slice(0, 400)) { const l = document.createElement('a'); l.className = 'chip'; l.tabIndex = 0; l.textContent = `${a.artist} · ${a.tracks}`;
+    const go = () => openGenreEditor({mode: 'artist', artist: a.artist}); l.onclick = go; l.onkeydown = e => { if (e.key === 'Enter') go(); }; ch.append(l); }
+  body.append(nn);
+}
+const geChanged = tg => tg.cur !== undefined && gjoin(tg.cur) !== gjoin(tg.orig === 'mixed' ? ['\0'] : tg.orig);
+async function geApi(path, body, msg) {
+  const r = await fetch(path, {method: 'POST', body: JSON.stringify(body)}), j = await r.json();
+  if (!r.ok) { ge.msg = j.error || 'failed'; return drawGe(); }
+  ge.msg = msg; await reloadLib(); await loadGe();
+}
+$('gesave').onclick = async () => {
+  const body = {artists: {}, albums: {}, tracks: {}};
+  for (const tg of ge.targets.filter(geChanged)) for (const k of tg.keys) { body[tg.level][k] = tg.cur || []; ge.touched[tg.level].push(k); }
+  await geApi('/api/genres/accept', body, 'saved — the phone gets it on the next sync');
+};
+$('gepv').onclick = async () => {
+  const sc = {artists: [], albums: [], tracks: []};
+  for (const tg of ge.targets) sc[tg.level].push(...tg.keys);
+  const r = await (await fetch('/api/genres/preview', {method: 'POST', body: JSON.stringify(sc)})).json();
+  const d = document.createElement('div'); d.className = 'pv';
+  d.innerHTML = `<b>${r.n} files would get a different genre tag</b> <small>(preview only: nothing is written; save first, then use rune tags --from-json to apply)</small>` +
+    r.files.slice(0, 40).map(f => `<div><code>${esc(f.file)}</code>: ${esc(f.have.join(', ') || '—')} → ${esc(f.genre.join(', '))}</div>`).join('') + (r.n > 40 ? `<div>…and ${r.n - 40} more</div>` : '');
+  $('gebody').querySelectorAll('.pv').forEach(x => x.remove()); $('gebody').append(d); d.scrollIntoView({block: 'nearest'});
+};
+$('gevoc').onclick = () => openGenreEditor({mode: 'vocab'});
+const closeGe = () => { $('ge').classList.remove('show'); ge = null; };
+$('geclose').onclick = closeGe;
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && ge) closeGe(); });
+$('ge').onclick = e => { if (e.target === $('ge')) closeGe(); };
 $('chkbtn').onclick = async () => { $('ck').classList.add('show'); $('cksub').textContent = 'checking…'; ckData = await (await fetch('/api/check/metadata')).json(); drawCheck(); };
 $('ckclose').onclick = () => $('ck').classList.remove('show');
 $('tabc').onclick = () => setView('collection'); $('tabp').onclick = () => setView('playlists');
@@ -380,10 +547,11 @@ async function plDevice(l, k) {
 function addToPlaylist(name, list) {
   return post('/api/playlist/add', {name, files: list.map(t => t.id)}).then(loadPls).then(() => { if (list.length > 1 && list.every(t => msel.has(t.id))) clearSel(); });
 }
-function menu(e, list) {
+function menu(e, list, editable) {
   const m = $('menu'); m.textContent = '';
   const item = (label, fn, cls) => { const d = document.createElement('div'); d.textContent = label; if (cls) d.className = cls; if (fn) d.onclick = () => { m.style.display = 'none'; fn(); }; m.append(d); };
   item('play', () => playList(list)); item('add to queue', () => addList(list));
+  if (editable) item('edit genres…', () => openGenreEditor({mode: 'tracks', tracks: list}));
   item('add to playlist', null, 'sep');
   item('＋ new playlist…', async () => {
     const n = (prompt('Playlist name') || '').trim(); if (!n) return;
@@ -462,10 +630,13 @@ function drawColl() {
   if (!artists.has(selArtist)) { selArtist = null; selAlbum = null; }
   const ar = $('artists'); ar.textContent = '';
   ar.append(row(selArtist === null ? 'sel' : '', `<span class="t">all artists</span>`, () => { selArtist = null; selAlbum = null; draw(); }, () => playList(allTracks()), null, allTracks()));
-  for (const n of names)
-    ar.append(row(n === selArtist ? 'sel' : '', `<span class="t">${esc(n)}</span>`, () => { selArtist = n; selAlbum = null; draw(); }, () => playList(artistTracks(n)), () => addList(artistTracks(n)), artistTracks(n)));
+  for (const n of names) {
+    const d = row(n === selArtist ? 'sel' : '', `<span class="t">${esc(n)}</span>`, () => { selArtist = n; selAlbum = null; draw(); }, () => playList(artistTracks(n)), () => addList(artistTracks(n)), artistTracks(n));
+    d.insertBefore(genreBtn(() => openGenreEditor({mode: 'artist', artist: n})), d.querySelector('.ph')); ar.append(d);
+  }
   drawAlbums(); drawSongs(); mark();
 }
+const genreBtn = fn => { const b = document.createElement('button'); b.className = 'lnk'; b.textContent = 'genres'; b.title = 'edit genres'; b.onclick = e => { e.stopPropagation(); fn(); }; b.ondblclick = e => e.stopPropagation(); return b; };
 function drawAlbums() {
   const el = $('albums'); el.textContent = '';
   const list = selArtist ? albumsOf(selArtist) : [];
@@ -475,7 +646,7 @@ function drawAlbums() {
     const d = row(al === selAlbum ? 'sel' : '',
       `<div class="art" style="background-image:url('/art?dir=${encodeURIComponent(al.dir)}')"></div><span class="t">${esc(al.name)}<br><small>${al.y || ''} · ${al.tr.length} songs</small></span>`,
       () => { selAlbum = al; drawAlbums(); drawSongs(); mark(); }, () => playList(al.tr), () => addList(al.tr), al.tr);
-    el.append(d);
+    d.insertBefore(genreBtn(() => openGenreEditor({mode: 'artist', artist: selArtist})), d.querySelector('.ph')); el.append(d);
   }
 }
 // multi-select in the songs pane: click = one, ctrl/cmd-click = toggle, shift-click = range, ctrl+A = all
@@ -485,7 +656,8 @@ function paintSel() {
   document.querySelectorAll('#songs .it').forEach(d => d.classList.toggle('sel', msel.has(d.dataset.id)));
   const n = msel.size, bar = $('selbar'); bar.classList.toggle('show', n > 1);
   if (n > 1) {
-    bar.innerHTML = `<b>${n} selected</b><button id="selpl">add to playlist ▾</button><button class="plain" id="selclr">clear</button>`;
+    bar.innerHTML = `<b>${n} selected</b><button id="selpl">add to playlist ▾</button><button class="plain" id="selgen">genres</button><button class="plain" id="selclr">clear</button>`;
+    $('selgen').onclick = () => openGenreEditor({mode: 'tracks', tracks: selTracks()});
     $('selpl').onclick = e => { e.stopPropagation(); const r = e.currentTarget.getBoundingClientRect(); menu({clientX: r.left, clientY: r.bottom}, selTracks()); };
     $('selclr').onclick = clearSel;
   }
@@ -507,7 +679,7 @@ function drawSongs() {
     const d = row('s', `<span class="num">${selAlbum && t.n ? t.n : ''}</span><span class="t">${esc(t.title)}${!selAlbum ? ` <small>${esc(t.album)}</small>` : ''}</span><small>${mmss(t.t)}</small>`,
       e => pickSong(e, i),
       () => playList(list, i), () => addList([t]), [t]);
-    d.oncontextmenu = e => { e.preventDefault(); if (!msel.has(t.id)) { msel = new Set([t.id]); manchor = i; paintSel(); } menu(e, msel.size > 1 ? selTracks() : [t]); };
+    d.oncontextmenu = e => { e.preventDefault(); if (!msel.has(t.id)) { msel = new Set([t.id]); manchor = i; paintSel(); } menu(e, msel.size > 1 ? selTracks() : [t], true); };
     d.insertBefore(heartBtn(t), d.querySelector('.ph')); d.dataset.id = t.id; d.title = trackTip(t); el.append(d);
   });
   paintSel();
