@@ -31,6 +31,19 @@ the UI is text-first with big touch rows and no app bar.
   `Playlists/Phone Hearts.m3u` on the card (the desktop never writes that name, so it can't clobber it).
   First launch on a new phone imports that file.
 
+## Logo and icons
+The mark is the rune ᚱ (Raidho): a stem, a bowl that is also a play triangle, and a leg, drawn with
+straight mitred strokes (aurora gradient on midnight). Control icons share the style: 24-unit grid,
+straight strokes, chamfers instead of curves. **Everything is generated from `design/icons.py`** (one
+path string per icon); edit there and run `python3 phone-app/design/icons.py` to regenerate the SVGs
+(`design/svg/`), the Android vector drawables (`res/drawable/ic_*.xml`), the adaptive launcher icon
+(`mipmap/ic_launcher.xml`: background, gradient foreground, monochrome themed-icon layer), the
+notification small icon (`ic_notification`, set in `PlaybackService`) and the desktop favicon
+(`rune-sync/static/favicon.*`, served by `runesync.py`). Open `design/icons-preview.html` to review it all.
+Now playing uses icons for prev / play / pause / next (octagon ring on play), shuffle, repeat (off / all
+/ one has a "1"), heart (outline / filled pink) and queue; an active option is aurora-coloured with a
+small diamond under it. Queue edit rows are icon + word. Text stays for everything else (menus, tabs).
+
 ## Storage access (important)
 Android 11+ refuses to let an app pick the *root* of an SD card with the folder picker, and the card
 here has artists at its root. So the app uses **All files access**: first launch shows a screen that

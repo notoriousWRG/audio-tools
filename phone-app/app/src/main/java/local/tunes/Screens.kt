@@ -31,6 +31,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -440,15 +442,15 @@ fun NowPlaying(app: AppState) {
                     ) { Playback.jumpTo(e.index) }
                     if (sel == e.index) {
                         Row(Modifier.fillMaxWidth().background(Faint).padding(horizontal = 12.dp)) {
-                            if (k >= 2) QueueOp("↑ up") {
+                            if (k >= 2) QueueOp(R.drawable.ic_up, "up") {
                                 Playback.move(e.index, q[k - 1].index)
                                 if (!Playback.shuffle) sel = q[k - 1].index   // without shuffle the song takes the other's playlist slot
                             }
-                            if (k >= 1 && k < q.size - 1) QueueOp("↓ down") {
+                            if (k >= 1 && k < q.size - 1) QueueOp(R.drawable.ic_down, "down") {
                                 Playback.move(e.index, q[k + 1].index)
                                 if (!Playback.shuffle) sel = q[k + 1].index
                             }
-                            QueueOp("✕ remove", Heart) { sel = null; Playback.remove(e.index) }
+                            QueueOp(R.drawable.ic_close, "remove", Heart) { sel = null; Playback.remove(e.index) }
                         }
                     }
                 }
@@ -520,31 +522,30 @@ fun NowPlaying(app: AppState) {
                 IconBtn(Ic.Next, 52.dp) { Playback.next() }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Opt("shuffle", Playback.shuffle) { Playback.toggleShuffle() }
-                Opt(
-                    when (Playback.repeat) { Player.REPEAT_MODE_ONE -> "repeat 1"; else -> "repeat" },
+                OptIcon(R.drawable.ic_shuffle, if (Playback.shuffle) "Shuffle on" else "Shuffle off", Playback.shuffle) { Playback.toggleShuffle() }
+                OptIcon(
+                    if (Playback.repeat == Player.REPEAT_MODE_ONE) R.drawable.ic_repeat_one else R.drawable.ic_repeat,
+                    when (Playback.repeat) { Player.REPEAT_MODE_ONE -> "Repeat one"; Player.REPEAT_MODE_ALL -> "Repeat all"; else -> "Repeat off" },
                     Playback.repeat != Player.REPEAT_MODE_OFF,
                 ) { Playback.cycleRepeat() }
-                Opt(if (path in app.heartSet) "♥\uFE0E" else "♡\uFE0E", path in app.heartSet) { app.toggleHeart(path) }
-                Opt("queue", false) { showQueue = true }
+                val hearted = path in app.heartSet
+                OptIcon(
+                    if (hearted) R.drawable.ic_heart_filled else R.drawable.ic_heart, if (hearted) "Unheart" else "Heart", hearted,
+                    tint = if (hearted) Heart else Dim,
+                ) { app.toggleHeart(path) }
+                OptIcon(R.drawable.ic_queue, "Queue", false) { showQueue = true }
             }
         }
     }
 }
 
 @Composable
-private fun QueueOp(label: String, color: Color = Accent, onClick: () -> Unit) {
-    BasicText(
-        label, Modifier.clickable { onClick() }.heightIn(min = 44.dp).padding(end = 20.dp).wrapContentHeight(Alignment.CenterVertically),
-        style = TextStyle(color, 15.sp),
-    )
-}
-
-@Composable
-private fun Opt(label: String, on: Boolean, onClick: () -> Unit) {
-    BasicText(
-        label,
-        Modifier.clickable { onClick() }.heightIn(min = 44.dp).wrapContentHeight(Alignment.CenterVertically).padding(horizontal = 2.dp),
-        style = TextStyle(if (on) Accent else Dim, 13.sp),
-    )
+private fun QueueOp(icon: Int, label: String, color: Color = Accent, onClick: () -> Unit) {
+    Row(
+        Modifier.clickable { onClick() }.heightIn(min = 44.dp).padding(end = 16.dp).semantics { contentDescription = "Move $label".takeIf { label != "remove" } ?: "Remove from queue" },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RuneIcon(icon, color, 18.dp)
+        BasicText(label, Modifier.padding(start = 6.dp).wrapContentWidth(unbounded = true), style = TextStyle(color, 15.sp), maxLines = 1, softWrap = false)
+    }
 }
