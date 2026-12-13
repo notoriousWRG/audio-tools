@@ -153,3 +153,21 @@ per album folder, with counts.
 - `rune genres` survey of raw tags -> genres; `--genres-worklist [FILE]` artists still without an entry (+suggestions, editable JSON);
   `--genres-accept [FILE]` writes them (FILE = edited worklist, else all suggestions); `--genres-accept-sure` only the unambiguous ones;
   `--genres-tag-json FILE` -> changes for `rune tags --from-json FILE` (dry run unless `--apply`) to put resolved genres into the files.
+
+## Cleanup scans (#69, #70, #71) — read-only reports
+New modules, same style as `metacheck.py`; none edits, moves or hides a file (the user keeps the full album experience and uses
+playlists for unwanted tracks). Each takes the index plus `canon` (FLAC/ALAC twins count once). `scans.py` is the registry.
+- CLI: `bin/rune check duplicates|albums|albumartists [--json] [--all] [--tracks]`; `GET /api/check/<kind>`; header link
+  **duplicates & albums** on the desktop page (three tabs, counts).
+- **#69 `dupecheck.py`**: same normalised title (feat./edition/remaster tags stripped) + same primary artist + durations within
+  3 s. Groups list album, year, album size, format, folder; `*` = suggested canonical copy (original album over compilation/Various
+  Artists/single, fuller album, lossless, earlier year). No audio fingerprinting (no tool installed; none added).
+- **#70 `albumcheck.py`**: *editions* (one album tagged `X` / `X (Deluxe)` / `X [Explicit]` / case variants; `(Disc 1)` / `(2)`
+  alone is multi-disc, not an edition), *split* (same album+artist in several folders; `Disc N`/`CD N`/`Vinyl N` sub-folders
+  count as their parent), *mixed* (a folder whose tracks belong to several albums, with a target `Artist/Album` per group and
+  other folders where the album already lives, e.g. `Colter Wall/Refugia Blues/`).
+- **#71 `albumartists.py`**: albums (folder + album tag) whose tracks lack or disagree on album artist while track artists differ;
+  suggests the main artist (feature credits) or `Various Artists` (also for `Various`/`VA` spellings). Each entry carries the
+  `bin/rune tags <files> --albumartist X` dry-run command that would fix it.
+- Fix route for all three: `rune tags` (dry run, journalled) for tag changes, `cleanup.json` rules for display-only merges.
+  Shared helpers (normalisers, disc handling) live in `scanutil.py`. Tests: `tests/test_cleanscans.py`.

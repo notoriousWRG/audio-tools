@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "rune-sync"))
-import albumcheck, dupecheck, library, scans, scanutil as su  # noqa: E402
+import albumartists, albumcheck, dupecheck, library, scans, scanutil as su  # noqa: E402
 
 
 def t(rel, title, artist, album, aa=None, track=1, year=2000, dur=200.0, codec="mp3", br=320000):
@@ -53,9 +53,31 @@ def test_edition_split_and_mixed_folder():
     assert "Col/Refugia" in albumcheck.format_text(rep)
 
 
+def test_album_artists():
+    comp = [t(f"V/Comp/0{i}.mp3", f"s{i}", f"Artist{i}", "Comp", aa="", track=i) for i in range(1, 6)]
+    feat = [t("M/Alb/01.mp3", "a", "Main", "Alb", aa=""), t("M/Alb/02.mp3", "b", "Main feat. Guest", "Alb", aa=""),
+            t("M/Alb/03.mp3", "c", "Main", "Alb", aa="")]
+    va = [t("W/Va/01.mp3", "a", "P", "Va", aa="Various"), t("W/Va/02.mp3", "b", "Q", "Va", aa="Various")]
+    ok = [t("O/Ok/01.mp3", "a", "O", "Ok"), t("O/Ok/02.mp3", "b", "O", "Ok")]
+    rep = albumartists.report(idx(*comp, *feat, *va, *ok))
+    by = {a["album"]: a for a in rep["albums"]}
+    assert set(by) == {"Comp", "Alb", "Va"}
+    assert by["Comp"]["suggested"] == "Various Artists" and by["Va"]["suggested"] == "Various Artists"
+    assert by["Alb"]["suggested"] == "Main" and by["Alb"]["kind"] == "features"
+    assert by["Alb"]["fix"].startswith("bin/rune tags") and "--albumartist" in by["Alb"]["fix"]
+
+
+def test_cli_json_and_no_mutation():
+    index = idx(t("A/X/01.mp3", "s", "A", "X"))
+    before = json.dumps(index, sort_keys=True)
+    for k in scans.KINDS:
+        assert json.loads(scans.cli(k, index, {}, as_json=True))["total"] == 1
+        scans.cli(k, index, {})
+    assert json.dumps(index, sort_keys=True) == before
+
+
 def test_multidisc_tags_are_not_editions():
     rows = [t("D/Rec/01.mp3", "a", "D", "Rec (1)"), t("D/Rec/02.mp3", "b", "D", "Rec (2)"),
             t("W/B/01.mp3", "a", "W", "Blue (Disc 1)"), t("W/B/02.mp3", "b", "W", "Blue (Disc 2)")]
     rep = albumcheck.report(idx(*rows))
     assert rep["editions"] == [] and rep["mixed"] == []
-
