@@ -15,7 +15,7 @@ from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-import cleanup, genres, library, metacheck, playlists, plays, spotify
+import cleanup, genres, library, metacheck, playlists, plays, scans, spotify
 
 HERE = Path(__file__).resolve().parent
 DEFAULT_SRC = "/media/wr/Green Media/server/data/media/music"
@@ -748,6 +748,8 @@ class H(BaseHTTPRequestHandler):
                                   "genre_vocabulary": genres.vocabulary(), "genre_worklist": genres.worklist(index, canon)}))
         elif u.path == "/api/genres":                      # editor state: vocabulary, usage, stored album/track overrides, this artist's pin
             self.send(json.dumps({"vocabulary": genres.vocabulary(), "usage": genres.usage(index, canon), **genres.pinned(q.get("artist"))}))
+        elif u.path.startswith("/api/check/") and u.path[11:] in scans.KINDS:
+            self.send(json.dumps(scans.report(u.path[11:], index, canon)))
         elif u.path == "/art":
             f = library.find_art(cfg["src"], q.get("dir", ""))
             if not f:
@@ -923,6 +925,7 @@ def main():
     ap.add_argument("--tracks", action="store_true", help="with --check-metadata: list every track, not just folders")
     ap.add_argument("--all", action="store_true", help="with --check-metadata: do not cut the folder lists short")
     ap.add_argument("--json", action="store_true", help="with --check-metadata: machine-readable output")
+    ap.add_argument("--check", choices=sorted(scans.KINDS), help="read-only cleanup report (duplicates #69, albums #70, albumartists #71; takes --json --all --tracks), then exit")
     ap.add_argument("--artists-no-genre", action="store_true", help="with --check-metadata: artists with no genre on any track")
     ap.add_argument("--genres", action="store_true", help="genre normaliser (#77): survey of the tags and what they map to, then exit")
     ap.add_argument("--genres-worklist", nargs="?", const="", metavar="FILE", help="with --genres: artists without a genre entry + suggestions (to FILE as editable JSON)")
@@ -945,6 +948,9 @@ def main():
     print(f"{len(index)} tracks", file=sys.stderr)
     if a.genres:
         return genres.cli(index, canon, a)
+    if a.check:
+        print(scans.cli(a.check, index, canon, a.json, a.all, a.tracks))
+        return
     if a.check_metadata:
         if a.artists_no_genre:
             res = metacheck.artists_without_genre(index, canon)
