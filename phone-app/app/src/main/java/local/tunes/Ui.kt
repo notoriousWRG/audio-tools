@@ -117,10 +117,14 @@ fun Message(title: String, body: String, onClick: (() -> Unit)? = null) {
 }
 
 @Composable
-fun PlainRow(text: String, sub: String? = null, trailing: String? = null, color: Color = Color.White, onClick: (() -> Unit)? = null) {
+@OptIn(ExperimentalFoundationApi::class)
+fun PlainRow(
+    text: String, sub: String? = null, trailing: String? = null, color: Color = Color.White,
+    onLong: (() -> Unit)? = null, onClick: (() -> Unit)? = null,
+) {
     Row(
         Modifier.fillMaxWidth().heightIn(min = 48.dp)
-            .then(if (onClick != null) Modifier.clickable { onClick() } else Modifier)
+            .then(if (onClick != null) Modifier.combinedClickable(onClick = onClick, onLongClick = onLong) else Modifier)
             .padding(horizontal = 12.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

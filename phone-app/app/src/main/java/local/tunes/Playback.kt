@@ -110,6 +110,26 @@ object Playback {
         val args = Bundle().apply { putBoolean(PlaybackService.ARM, arm) }
         c?.sendCustomCommand(SessionCommand(PlaybackService.SHUFFLE_FROM_CURRENT, Bundle.EMPTY), args)
     }
+
+    /** Queue [tracks] right after the current song ([next]) or at the end. Nothing queued yet: just start them. */
+    fun enqueue(tracks: List<Track>, next: Boolean) {
+        val ctl = c ?: return
+        if (tracks.isEmpty()) return
+        if (ctl.mediaItemCount == 0) { play(tracks, 0); return }
+        val arr = org.json.JSONArray()
+        for (t in tracks) arr.put(PlaybackStore.itemTo(mediaItem(t)))
+        val args = Bundle().apply { putString(PlaybackService.ITEMS, arr.toString()); putBoolean(PlaybackService.NEXT, next) }
+        ctl.sendCustomCommand(SessionCommand(PlaybackService.ADD_ITEMS, Bundle.EMPTY), args)
+    }
+
+    fun remove(windowIndex: Int) { c?.removeMediaItem(windowIndex) }
+
+    /** Move the song at [from] to the play-order slot now held by [to] (both window indexes). */
+    fun move(from: Int, to: Int) {
+        val args = Bundle().apply { putInt(PlaybackService.FROM, from); putInt(PlaybackService.TO, to) }
+        c?.sendCustomCommand(SessionCommand(PlaybackService.MOVE_ITEM, Bundle.EMPTY), args)
+    }
+
     fun cycleRepeat() {
         c?.let {
             it.repeatMode = when (it.repeatMode) {

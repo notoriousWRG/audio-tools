@@ -24,6 +24,9 @@ sealed interface Detail {
     data class OfList(val title: String, val sub: String, val tracks: List<Track>) : Detail
 }
 
+/** What the long-press menu acts on: [tracks] to queue, and [heart] (a song's path) when it is a single song. */
+class RowMenu(val title: String, val tracks: List<Track>, val heart: String? = null)
+
 class AppState(private val activity: ComponentActivity) {
     private val prefs = activity.getSharedPreferences("tunes", Context.MODE_PRIVATE)
     private val io = Executors.newSingleThreadExecutor()
@@ -44,6 +47,10 @@ class AppState(private val activity: ComponentActivity) {
 
     val detail = mutableStateListOf<Detail>()
     var showNow by mutableStateOf(false)
+    var menu by mutableStateOf<RowMenu?>(null)
+
+    fun songMenu(t: Track) { menu = RowMenu(t.title, listOf(t), t.path) }
+    fun groupMenu(title: String, tracks: List<Track>) { menu = RowMenu(title, tracks) }
 
     fun hasAllFiles() = Build.VERSION.SDK_INT < 30 || Environment.isExternalStorageManager()
 

@@ -7,6 +7,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.Timeline
 import androidx.media3.exoplayer.ExoPlayer
 import android.os.Bundle
+import org.json.JSONArray
 import androidx.media3.exoplayer.source.ShuffleOrder.DefaultShuffleOrder
 import androidx.media3.session.MediaSession
 import androidx.media3.session.SessionCommand
@@ -48,13 +49,19 @@ class PlaybackService : MediaSessionService() {
         session = MediaSession.Builder(this, player).setCallback(object : MediaSession.Callback {
             override fun onConnect(s: MediaSession, c: MediaSession.ControllerInfo): MediaSession.ConnectionResult {
                 val cmds = MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS.buildUpon()
-                    .add(SessionCommand(SHUFFLE_FROM_CURRENT, Bundle.EMPTY)).build()
+                    .add(SessionCommand(SHUFFLE_FROM_CURRENT, Bundle.EMPTY))
+                    .add(SessionCommand(ADD_ITEMS, Bundle.EMPTY))
+                    .add(SessionCommand(MOVE_ITEM, Bundle.EMPTY)).build()
                 return MediaSession.ConnectionResult.accept(cmds, MediaSession.ConnectionResult.DEFAULT_PLAYER_COMMANDS)
             }
 
             override fun onCustomCommand(
                 s: MediaSession, c: MediaSession.ControllerInfo, cmd: SessionCommand, args: Bundle,
             ): ListenableFuture<SessionResult> {
+                when (cmd.customAction) {
+                    ADD_ITEMS -> addItems(player, args)
+                    MOVE_ITEM -> moveItem(player, args.getInt(FROM), args.getInt(TO))
+                }
                 if (cmd.customAction == SHUFFLE_FROM_CURRENT) {
                     // "arm": a queue replacement is about to arrive, so reshuffle once it has landed (setMediaItems is
                     // applied asynchronously and this command can run before it). Otherwise reshuffle right now.
@@ -72,6 +79,73 @@ class PlaybackService : MediaSessionService() {
         val cur = p.currentMediaItemIndex
         val order = (listOf(cur) + (0 until n).filter { it != cur }.shuffled()).toIntArray()
         p.setShuffleOrder(DefaultShuffleOrder(order, System.nanoTime()))
+    }
+
+    /** The play order as window indexes (the shuffle order, whether or not shuffle is on right now). */
+    private fun playOrder(p: ExoPlayer, shuffled: Boolean): MutableList<Int> {
+        val tl = p.currentTimeline
+        val out = ArrayList<Int>(tl.windowCount)
+        var i = tl.getFirstWindowIndex(shuffled)
+        while (i != C.INDEX_UNSET && out.size < tl.windowCount) {
+            out += i
+            i = tl.getNextWindowIndex(i, Player.REPEAT_MODE_OFF, shuffled)
+        }
+        return out
+    }
+
+    /**
+     * Add songs "next" (right after the current one, behind earlier "play next" songs) or at the end, in the actual
+     * play order. With shuffle on the new items are appended to the playlist and slotted into the shuffle order by hand,
+     * because ExoPlayer would otherwise scatter them at random positions.
+     */
+    private fun addItems(p: ExoPlayer, args: Bundle) {
+        val arr = JSONArray(args.getString(ITEMS) ?: return)
+        val next = args.getBoolean(NEXT)
+        val items = List(arr.length()) { i ->
+            PlaybackStore.itemFrom(arr.getJSONObject(i)).let { m ->
+                if (!next) m else m.buildUpon().setMediaMetadata(
+                    m.mediaMetadata.buildUpon().setExtras(Bundle().apply { putBoolean(PLAY_NEXT, true) }).build()
+                ).build()
+            }
+        }
+        if (items.isEmpty()) return
+        val n = p.mediaItemCount
+        if (n == 0) { p.setMediaItems(items); p.prepare(); return }
+        val cur = p.currentMediaItemIndex
+        if (p.shuffleModeEnabled) {
+            val order = playOrder(p, true)
+            var at = order.size
+            if (next) {
+                at = order.indexOf(cur) + 1
+                while (at < order.size && p.getMediaItemAt(order[at]).mediaMetadata.extras?.getBoolean(PLAY_NEXT) == true) at++
+            }
+            p.addMediaItems(items)
+            order.addAll(at, items.indices.map { n + it })
+            p.setShuffleOrder(DefaultShuffleOrder(order.toIntArray(), System.nanoTime()))
+        } else {
+            var at = n
+            if (next) {
+                at = cur + 1
+                while (at < n && p.getMediaItemAt(at).mediaMetadata.extras?.getBoolean(PLAY_NEXT) == true) at++
+            }
+            p.addMediaItems(at, items)
+        }
+    }
+
+    /** Move the song at window index [from] to where the song at window index [to] sits in the play order. */
+    private fun moveItem(p: ExoPlayer, from: Int, to: Int) {
+        val n = p.mediaItemCount
+        if (from !in 0 until n || to !in 0 until n || from == to) return
+        if (p.shuffleModeEnabled) {
+            val order = playOrder(p, true)
+            val fp = order.indexOf(from)
+            val tp = order.indexOf(to)
+            order.removeAt(fp)
+            order.add(tp, from)
+            p.setShuffleOrder(DefaultShuffleOrder(order.toIntArray(), System.nanoTime()))
+        } else {
+            p.moveMediaItem(from, to)
+        }
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = session
@@ -92,6 +166,12 @@ class PlaybackService : MediaSessionService() {
         super.onDestroy()
     }
 
-    companion object { const val SHUFFLE_FROM_CURRENT = "local.tunes.SHUFFLE_FROM_CURRENT"
-        const val ARM = "arm" }
+    companion object {
+        const val SHUFFLE_FROM_CURRENT = "local.tunes.SHUFFLE_FROM_CURRENT"
+        const val ARM = "arm"
+        const val ADD_ITEMS = "local.tunes.ADD_ITEMS"      // args: ITEMS (json), NEXT
+        const val MOVE_ITEM = "local.tunes.MOVE_ITEM"      // args: FROM, TO (window indexes)
+        const val ITEMS = "items"; const val NEXT = "next"; const val FROM = "from"; const val TO = "to"
+        const val PLAY_NEXT = "playNext"
+    }
 }

@@ -90,7 +90,8 @@ class PlaybackStore(ctx: Context, private val player: ExoPlayer) {
         prefs.edit().putString("state", j.toString()).apply()
     }
 
-    private fun itemTo(m: MediaItem): JSONObject {
+    companion object {
+    fun itemTo(m: MediaItem): JSONObject {
         val md = m.mediaMetadata
         return JSONObject()
             .put("id", m.mediaId)
@@ -101,7 +102,7 @@ class PlaybackStore(ctx: Context, private val player: ExoPlayer) {
             .put("art", md.artworkUri?.toString() ?: "")
     }
 
-    private fun itemFrom(o: JSONObject): MediaItem {
+    fun itemFrom(o: JSONObject): MediaItem {
         val md = MediaMetadata.Builder()
             .setTitle(o.optString("title"))
             .setArtist(o.optString("artist"))
@@ -112,5 +113,6 @@ class PlaybackStore(ctx: Context, private val player: ExoPlayer) {
             .setUri(o.getString("uri"))
             .setMediaMetadata(md.build())
             .build()
+    }
     }
 }

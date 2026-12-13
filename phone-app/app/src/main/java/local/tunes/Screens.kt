@@ -1,8 +1,18 @@
+@file:OptIn(ExperimentalFoundationApi::class)
+
 package local.tunes
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import kotlin.math.abs
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -33,6 +43,7 @@ import kotlinx.coroutines.launch
 /** Everything under the (always-visible) mini player. Overlays sit on top of the pivot so it keeps its scroll state. */
 @Composable
 fun AppRoot(app: AppState, pickFolder: () -> Unit, openAllFiles: () -> Unit) {
+    Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize().background(Bg)) {
         Box(Modifier.weight(1f).fillMaxWidth()) {
             val lib = app.lib
@@ -49,6 +60,43 @@ fun AppRoot(app: AppState, pickFolder: () -> Unit, openAllFiles: () -> Unit) {
             }
         }
         if (!app.showNow) MiniPlayer(app)
+    }
+    app.menu?.let { RowMenuSheet(app, it) }
+    }
+}
+
+/** Long-press menu: heart (songs only), play next, add to queue. Tap outside or back closes it. */
+@Composable
+private fun RowMenuSheet(app: AppState, m: RowMenu) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    fun done(msg: String) {
+        app.menu = null
+        android.widget.Toast.makeText(ctx, msg, android.widget.Toast.LENGTH_SHORT).show()
+    }
+    BackHandler { app.menu = null }
+    Box(
+        Modifier.fillMaxSize().background(Color(0xB0000000))
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { app.menu = null },
+        contentAlignment = Alignment.BottomCenter,
+    ) {
+        Column(
+            Modifier.fillMaxWidth().background(Color(0xFF101A26))
+                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
+                .padding(top = 6.dp),
+        ) {
+            BasicText(
+                m.title, Modifier.padding(horizontal = 12.dp, vertical = 2.dp),
+                style = TextStyle(Dim, 13.sp), maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+            if (m.heart != null) {
+                val on = m.heart in app.heartSet
+                PlainRow(if (on) "♥\uFE0E unheart" else "♡\uFE0E heart", color = Heart) {
+                    app.toggleHeart(m.heart); app.menu = null
+                }
+            }
+            PlainRow("play next", color = Accent) { Playback.enqueue(m.tracks, next = true); done("playing next") }
+            PlainRow("add to queue", color = Accent) { Playback.enqueue(m.tracks, next = false); done("added to queue") }
+        }
     }
 }
 
@@ -138,7 +186,7 @@ private fun Pivot(app: AppState, lib: Lib) {
 private fun GenresPage(app: AppState, lib: Lib) {
     LazyColumn(Modifier.fillMaxSize()) {
         items(lib.genres, key = { it.name }) { g ->
-            PlainRow(g.name, trailing = g.artists.size.toString()) { app.detail += Detail.OfGenre(g) }
+            PlainRow(g.name, trailing = g.artists.size.toString(), onLong = { app.groupMenu(g.name, g.tracks) }) { app.detail += Detail.OfGenre(g) }
         }
     }
 }
@@ -153,7 +201,7 @@ private fun ArtistsPage(app: AppState, lib: Lib) {
     Box(Modifier.fillMaxSize()) {
         LazyColumn(Modifier.fillMaxSize(), state = state, contentPadding = PaddingValues(end = 22.dp)) {
             items(lib.artists, key = { it.name }) { a ->
-                PlainRow(a.name) { app.detail += Detail.OfArtist(a) }
+                PlainRow(a.name, onLong = { app.groupMenu(a.name, a.albums.flatMap { it.tracks }) }) { app.detail += Detail.OfArtist(a) }
             }
         }
         LetterStrip(starts.keys.toList(), Modifier.align(Alignment.CenterEnd)) { c ->
@@ -171,7 +219,7 @@ private fun AlbumsPage(app: AppState, lib: Lib) {
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         gridItems(lib.albums, key = { it.tracks.first().path }) { al ->
-            Column(Modifier.clickable { app.detail += Detail.OfAlbum(al) }) {
+            Column(Modifier.combinedClickable(onClick = { app.detail += Detail.OfAlbum(al) }, onLongClick = { app.groupMenu(al.name, al.tracks) })) {
                 CoverArt(al.cover, Modifier.fillMaxWidth().aspectRatio(1f), 240)
                 BasicText(al.name, Modifier.padding(top = 3.dp), style = TextStyle(Color.White, 13.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
                 BasicText(al.artist, style = TextStyle(Dim, 11.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -209,7 +257,7 @@ private fun SongsPage(app: AppState, lib: Lib) {
                 BasicText("nothing matches.", Modifier.padding(12.dp), style = TextStyle(Dim, 14.sp))
             }
             itemsIndexed(shown, key = { _, t -> t.path }) { i, t ->
-                TrackRow(t, true, t.path in app.heartSet, onClick = { Playback.play(shown, i) }, onLong = { app.toggleHeart(t.path) })
+                TrackRow(t, true, t.path in app.heartSet, onClick = { Playback.play(shown, i) }, onLong = { app.songMenu(t) })
             }
         }
         if (!searching) LetterStrip(starts.keys.toList(), Modifier.align(Alignment.CenterEnd)) { c ->
@@ -223,14 +271,14 @@ private fun PlaylistsPage(app: AppState) {
     LazyColumn(Modifier.fillMaxSize()) {
         item {
             val h = app.heartTracks()
-            PlainRow("♥\uFE0E hearts", trailing = h.size.toString(), color = Accent) {
+            PlainRow("♥\uFE0E hearts", trailing = h.size.toString(), color = Accent, onLong = { app.groupMenu("hearts", h) }) {
                 app.detail += Detail.OfList("hearts", songsLabel(h.size), h)
             }
         }
         items(app.playlists, key = { it.name }) { p ->
             PlainRow(
                 p.name, sub = if (p.missing > 0) "${p.missing} not found on card" else null,
-                trailing = p.tracks.size.toString(),
+                trailing = p.tracks.size.toString(), onLong = { app.groupMenu(p.name, p.tracks) },
             ) { app.detail += Detail.OfList(p.name, songsLabel(p.tracks.size), p.tracks) }
         }
         if (app.playlists.isEmpty()) item {
@@ -285,7 +333,8 @@ private fun DetailScreen(app: AppState, lib: Lib, d: Detail) {
             }
             items(d.artist.albums, key = { it.tracks.first().path }) { al ->
                 Row(
-                    Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable { app.detail += Detail.OfAlbum(al) }
+                    Modifier.fillMaxWidth().heightIn(min = 56.dp)
+                        .combinedClickable(onClick = { app.detail += Detail.OfAlbum(al) }, onLongClick = { app.groupMenu(al.name, al.tracks) })
                         .padding(horizontal = 12.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -303,7 +352,7 @@ private fun DetailScreen(app: AppState, lib: Lib, d: Detail) {
             item { ActionRow("play all" to { Playback.play(d.genre.tracks, 0) }, "shuffle" to { Playback.shuffleAll(d.genre.tracks) }) }
             items(d.genre.artists, key = { it.name }) { a ->
                 // the artist page from here only holds this genre's songs (an artist can be in several genres)
-                PlainRow(a.name) { app.detail += Detail.OfArtist(a.onlyIn(d.genre)) }
+                PlainRow(a.name, onLong = { app.groupMenu(a.name, a.onlyIn(d.genre).albums.flatMap { it.tracks }) }) { app.detail += Detail.OfArtist(a.onlyIn(d.genre)) }
             }
         }
 
@@ -328,7 +377,7 @@ private fun DetailScreen(app: AppState, lib: Lib, d: Detail) {
                     }
                     TrackRow(
                         t, false, t.path in app.heartSet, lead = if (t.number > 0) t.number.toString() else null,
-                        onClick = { Playback.play(al.tracks, i) }, onLong = { app.toggleHeart(t.path) },
+                        onClick = { Playback.play(al.tracks, i) }, onLong = { app.songMenu(t) },
                     )
                 }
             }
@@ -344,7 +393,7 @@ private fun DetailScreen(app: AppState, lib: Lib, d: Detail) {
                 }
             }
             itemsIndexed(d.tracks) { i, t ->
-                TrackRow(t, true, t.path in app.heartSet, onClick = { Playback.play(d.tracks, i) }, onLong = { app.toggleHeart(t.path) })
+                TrackRow(t, true, t.path in app.heartSet, onClick = { Playback.play(d.tracks, i) }, onLong = { app.songMenu(t) })
             }
         }
     }
@@ -377,15 +426,31 @@ fun NowPlaying(app: AppState) {
             Playback.queue().let { all -> all.drop(all.indexOfFirst { it.index == Playback.index }.coerceAtLeast(0)) }
         }
         val st = rememberLazyListState()
+        // long-press a row to edit it: move up / down in the play order, or remove (tap still jumps to it)
+        var sel by remember { mutableStateOf<Int?>(null) }
         Column(Modifier.fillMaxSize()) {
-            Heading("queue", songsLabel(q.size))
+            Heading("queue", if (q.size > 1) "${songsLabel(q.size)} · long-press to edit" else songsLabel(q.size))
             LazyColumn(Modifier.weight(1f), state = st) {
-                items(q) { e ->
+                itemsIndexed(q) { k, e ->
                     val m = e.item
                     PlainRow(
                         m.mediaMetadata.title?.toString() ?: "", sub = m.mediaMetadata.artist?.toString(),
                         color = if (e.index == Playback.index) Accent else Color.White,
+                        onLong = { sel = if (sel == e.index) null else e.index },
                     ) { Playback.jumpTo(e.index) }
+                    if (sel == e.index) {
+                        Row(Modifier.fillMaxWidth().background(Faint).padding(horizontal = 12.dp)) {
+                            if (k >= 2) QueueOp("↑ up") {
+                                Playback.move(e.index, q[k - 1].index)
+                                if (!Playback.shuffle) sel = q[k - 1].index   // without shuffle the song takes the other's playlist slot
+                            }
+                            if (k >= 1 && k < q.size - 1) QueueOp("↓ down") {
+                                Playback.move(e.index, q[k + 1].index)
+                                if (!Playback.shuffle) sel = q[k + 1].index
+                            }
+                            QueueOp("✕ remove", Heart) { sel = null; Playback.remove(e.index) }
+                        }
+                    }
                 }
             }
             ActionRow("back" to { showQueue = false })
@@ -429,6 +494,14 @@ fun NowPlaying(app: AppState) {
             }
         }
     }
+}
+
+@Composable
+private fun QueueOp(label: String, color: Color = Accent, onClick: () -> Unit) {
+    BasicText(
+        label, Modifier.clickable { onClick() }.heightIn(min = 44.dp).padding(end = 20.dp).wrapContentHeight(Alignment.CenterVertically),
+        style = TextStyle(color, 15.sp),
+    )
 }
 
 @Composable
