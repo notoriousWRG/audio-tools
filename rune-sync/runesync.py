@@ -746,6 +746,8 @@ class H(BaseHTTPRequestHandler):
             self.send(json.dumps({**metacheck.report(index, cfg["src"], canon),
                                   "artists_no_genre": metacheck.artists_without_genre(index, canon),
                                   "genre_vocabulary": genres.vocabulary(), "genre_worklist": genres.worklist(index, canon)}))
+        elif u.path == "/api/genres":                      # editor state: vocabulary, usage, stored album/track overrides, this artist's pin
+            self.send(json.dumps({"vocabulary": genres.vocabulary(), "usage": genres.usage(index, canon), **genres.pinned(q.get("artist"))}))
         elif u.path == "/art":
             f = library.find_art(cfg["src"], q.get("dir", ""))
             if not f:
@@ -806,12 +808,24 @@ class H(BaseHTTPRequestHandler):
     def do_POST(self):
         n = int(self.headers.get("Content-Length") or 0)
         data = json.loads(self.rfile.read(n) or b"{}")
-        if self.path == "/api/genres/accept":                 # {"artists": {"Name": ["folk", "country"]}}
+        if self.path.startswith("/api/genres/"):              # genre editor (#81); all of it writes only data/genres.json
             try:
-                n = genres.accept(data.get("artists") or {})
-                return self.send(json.dumps({"ok": True, "n": n}))
-            except ValueError as e:
+                act = self.path.rsplit("/", 1)[1]
+                if act == "accept":                           # {"artists": {"Name": [..]}, "albums": {"Artist/Album": [..]}, "tracks": {rel: [..]}}
+                    r = genres.set_entries(data.get("artists"), data.get("albums"), data.get("tracks"), index)
+                    return self.send(json.dumps({"ok": True, "n": r["artists"] + r["albums"] + r["tracks"], **r}))
+                if act == "vocab":                            # {"add": "name"} or {"rename": {"from": a, "to": b}}
+                    if "add" in data:
+                        g = genres.vocab_add(data["add"])
+                    else:
+                        g = genres.vocab_rename(data["rename"]["from"], data["rename"]["to"])
+                    return self.send(json.dumps({"ok": True, "genre": g, "vocabulary": genres.vocabulary()}))
+                if act == "preview":                          # {"artists": [..], "albums": [..], "tracks": [..]} -> read-only tag dry run
+                    ch = genres.preview(index, canon, data.get("artists") or [], set(data.get("albums") or []), set(data.get("tracks") or []))
+                    return self.send(json.dumps({"n": len(ch), "files": ch[:200]}))
+            except (ValueError, KeyError, TypeError) as e:
                 return self.send(json.dumps({"ok": False, "error": str(e)}), code=400)
+            return self.send(json.dumps({"error": "unknown"}), code=404)
         if self.path.startswith("/api/player/"):
             try:
                 act = self.path.rsplit("/", 1)[1]

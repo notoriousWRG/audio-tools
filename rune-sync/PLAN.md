@@ -131,6 +131,19 @@ Findings behind the design (checked against the real setup, 2026-12-12):
   is written first, but it is not a backup. Decision (user, 2026-12-12): no library snapshot or mandatory backup, since only tags are written and the audio is verified
   unchanged. `--backup-dir DIR` is optional: it copies each file about to change to `DIR/<batch>/<path>` first.
 
+## Genre editor on the page (#81) and themed genre filter (#79)
+- Header genre filter is a custom dropdown (dark popup, counts, keyboard: arrows/Home/End, Enter or Space picks, Esc closes);
+  its last entry **edit genres…** opens the vocabulary view (usage per genre, rename, add, artists with no genre -> click to edit).
+- Artist and album rows have a hover **genres** link; the songs menu / selection bar has **edit genres**. The editor shows vocabulary
+  chips (several allowed): grey = still from file tags / inherited, coloured = pinned. Artist pin, per-album and per-track overrides
+  (resolution track > album > artist > file tags); *unpin / remove override* clears one. **preview tag changes** is a read-only dry run
+  of what `rune tags --from-json` would write for the touched items (never applies).
+- Server: `GET /api/genres?artist=` (vocabulary, usage, stored albums/tracks, artist pin); `POST /api/genres/accept`
+  `{artists, albums, tracks}` (`[]` removes; vocabulary-only; album folders / track paths must exist); `POST /api/genres/vocab`
+  `{add}` or `{rename:{from,to}}` (rename rewrites map/artists/albums/tracks and merges onto an existing genre);
+  `POST /api/genres/preview`. All writes go to `data/genres.json` only, keeping key order and sorted entries so git diffs stay small.
+  After a save the page reloads `/api/library` (filter + counts refresh); the phone gets it via `library.json` on the next sync.
+
 ## Missing-metadata report (#65) — `metacheck.py`
 Read-only worklist of tracks whose *file tags* lack title, artist, album, album artist, track number, year, genre or cover
 (cover = no embedded picture, no folder `cover/folder/front/albumart/album` image, no `album_art` rule). Grouped per field, then
