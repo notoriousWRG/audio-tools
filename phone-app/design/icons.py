@@ -104,6 +104,14 @@ def logo_bare_svg():
     return svg(f'<defs>{GRAD}</defs>' + logo_strokes(), 96)
 
 
+FAV_VB = "11 9 76 76"   # square crop around the bare glyph so it fills the tab
+
+
+def favicon_svg(strokes=None, defs=True):
+    inner = (f"<defs>{GRAD}</defs>" if defs else "") + (strokes or logo_strokes())
+    return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{FAV_VB}">{inner}</svg>\n'
+
+
 def write(p, s):
     p = pathlib.Path(p)
     p.parent.mkdir(parents=True, exist_ok=True)
@@ -162,11 +170,11 @@ def main():
           '    <foreground android:drawable="@drawable/ic_launcher_foreground" />\n'
           '    <monochrome android:drawable="@drawable/ic_launcher_monochrome" />\n</adaptive-icon>\n')
     # favicon
-    write(STATIC / "favicon.svg", logo_svg())
+    write(STATIC / "favicon.svg", favicon_svg())   # bare glyph, transparent background
     conv = shutil.which("convert")
     if conv:
         flat = HERE / ".flat.svg"   # ImageMagick's renderer drops gradient strokes: raster fallbacks are flat teal
-        flat.write_text(svg(f'<path d="{TILE}" fill="{MIDNIGHT}" stroke="#1E3A4A" stroke-width="2"/>' + logo_strokes(f'stroke="{TEAL}"'), 96))
+        flat.write_text(favicon_svg(logo_strokes(f'stroke="{TEAL}"'), defs=False))
         for px in (16, 32, 48, 180):
             subprocess.run([conv, "-background", "none", "-density", str(px * 4), str(flat),
                             "-resize", f"{px}x{px}", str(HERE / f".fav{px}.png")], check=False)
@@ -213,7 +221,7 @@ Sizes are CSS px = dp at 1:1; the Jelly Star is about 2.6 device px per dp, so v
 <div class="sect"><span class="box"><img src="svg/rune_logo.svg" width="192"></span>
 <span class="box"><img src="svg/rune_logo.svg" width="96"></span><span class="box"><img src="svg/rune_logo.svg" width="48"></span>
 <span class="box"><img src="svg/rune_logo.svg" width="24"></span><span class="box"><img src="svg/rune_logo.svg" width="16"></span></div>
-<p>The rune ᚱ (Raidho, "ride"): a stem and a bowl that is also a play triangle, with a leg. Launcher icon is the same strokes on midnight with a faint aurora wash (adaptive, with a monochrome themed-icon layer). Favicon adds a chamfered stone tile.</p>
+<p>The rune ᚱ (Raidho, "ride"): a stem and a bowl that is also a play triangle, with a leg. Launcher icon is the same strokes on midnight with a faint aurora wash (adaptive, with a monochrome themed-icon layer). The favicon is the bare glyph on a transparent background, cropped square.</p>
 <h2>Notification small icon (alpha only; the system tints it)</h2>
 <div class="sect"><div class="notif"><span style="background:#555;border-radius:50%;padding:4px;display:inline-flex">{mono}</span><span>Rune &middot; Song title</span></div>
 <span class="box">{mono_big}</span></div>
