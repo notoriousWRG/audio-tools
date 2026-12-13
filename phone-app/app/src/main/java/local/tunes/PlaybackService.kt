@@ -14,6 +14,7 @@ import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionResult
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
+import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaSessionService
 
 /** Owns the ExoPlayer so music keeps playing with the screen off / app closed. */
@@ -70,6 +71,8 @@ class PlaybackService : MediaSessionService() {
                 return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
             }
         }).build()
+        // top-left glyph of the media notification: the Rune logo (alpha-only, tinted by the system)
+        setMediaNotificationProvider(DefaultMediaNotificationProvider(this).apply { setSmallIcon(R.drawable.ic_notification) })
     }
 
     /** New random play order with the current song first, so every other song still comes up after it. */
