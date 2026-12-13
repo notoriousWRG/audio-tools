@@ -110,6 +110,10 @@
   .it:hover .x { visibility: visible; }
   .dev { font-size: 12px; margin-left: 6px; } .dev.cur { color: var(--accent2); } .dev.old, .dev.gap { color: #7dd87d; }
   .tool { padding: 8px 14px; color: var(--muted); cursor: pointer; } .tool:hover { color: var(--fg); }
+  #selbar { display: none; align-items: center; gap: 10px; padding: 5px 14px; background: #fff1; font-size: 13px; }
+  #selbar.show { display: flex; } #selbar b { flex: 1; font-weight: 600; }
+  #selbar button { border: 0; background: linear-gradient(90deg, var(--accent), var(--accent2)); color: #fff; padding: 4px 10px; cursor: pointer; font: inherit; }
+  #selbar button.plain { background: #fff2; }
   #menu { position: fixed; z-index: 9; background: #111; border: 1px solid #fff3; min-width: 190px; max-height: 60vh; overflow-y: auto; display: none; }
   #menu div { padding: 6px 14px; cursor: pointer; } #menu div:hover { background: linear-gradient(90deg, var(--accent), var(--accent2)); }
   #menu .sep { color: var(--muted); font-size: 12px; cursor: default; padding-top: 8px; } #menu .sep:hover { background: none; }
@@ -125,7 +129,7 @@
 <main>
   <section class="col"><h2 id="h1c">artists</h2><div class="list" id="artists"></div></section>
   <section class="col" id="albumscol"><h2>albums</h2><div class="list" id="albums"></div></section>
-  <section class="col"><h2>songs</h2><div class="list" id="songs"></div></section>
+  <section class="col"><h2>songs</h2><div id="selbar"></div><div class="list" id="songs"></div></section>
 </main>
 <div id="menu"></div>
 <div id="ck"><div id="ckbox"><h2>missing tags</h2><div class="sub" id="cksub"></div><div id="cktabs"></div><div id="ckres"></div><button id="ckclose">close</button></div></div>
@@ -374,7 +378,7 @@ async function plDevice(l, k) {
   cprog();
 }
 function addToPlaylist(name, list) {
-  return post('/api/playlist/add', {name, files: list.map(t => t.id)}).then(loadPls);
+  return post('/api/playlist/add', {name, files: list.map(t => t.id)}).then(loadPls).then(() => { if (list.length > 1 && list.every(t => msel.has(t.id))) clearSel(); });
 }
 function menu(e, list) {
   const m = $('menu'); m.textContent = '';
@@ -392,7 +396,7 @@ function menu(e, list) {
   m.style.left = Math.min(e.clientX, innerWidth - m.offsetWidth - 8) + 'px'; m.style.top = Math.min(e.clientY, innerHeight - m.offsetHeight - 8) + 'px';
 }
 document.addEventListener('click', () => $('menu').style.display = 'none');
-document.addEventListener('scroll', () => $('menu').style.display = 'none', true);
+document.addEventListener('scroll', e => { if (e.target !== $('menu')) $('menu').style.display = 'none'; }, true);   // scrolling the menu itself must not close it
 
 const PHONE = '<svg viewBox="0 0 14 20"><rect x="1.5" y="1" width="11" height="18" rx="2"/><line x1="5" y1="16" x2="9" y2="16"/></svg>';
 let card = {mounted: false, on: new Set(), want: new Set()}, cardBusy = false;
@@ -474,16 +478,39 @@ function drawAlbums() {
     el.append(d);
   }
 }
+// multi-select in the songs pane: click = one, ctrl/cmd-click = toggle, shift-click = range, ctrl+A = all
+let msel = new Set(), manchor = 0, shown = [];
+const selTracks = () => shown.filter(t => msel.has(t.id));
+function paintSel() {
+  document.querySelectorAll('#songs .it').forEach(d => d.classList.toggle('sel', msel.has(d.dataset.id)));
+  const n = msel.size, bar = $('selbar'); bar.classList.toggle('show', n > 1);
+  if (n > 1) {
+    bar.innerHTML = `<b>${n} selected</b><button id="selpl">add to playlist ▾</button><button class="plain" id="selclr">clear</button>`;
+    $('selpl').onclick = e => { e.stopPropagation(); const r = e.currentTarget.getBoundingClientRect(); menu({clientX: r.left, clientY: r.bottom}, selTracks()); };
+    $('selclr').onclick = clearSel;
+  }
+}
+function clearSel() { msel = new Set(); paintSel(); }
+function pickSong(e, i) {
+  const id = shown[i].id;
+  if (e.shiftKey) { const a = Math.min(manchor, i), b = Math.max(manchor, i); if (!(e.ctrlKey || e.metaKey)) msel = new Set(); for (let k = a; k <= b; k++) msel.add(shown[k].id); }
+  else if (e.ctrlKey || e.metaKey) { msel.has(id) ? msel.delete(id) : msel.add(id); manchor = i; }
+  else { msel = new Set([id]); manchor = i; }
+  paintSel();
+}
 function drawSongs() {
   const el = $('songs'); el.textContent = '';
   const list = selAlbum ? selAlbum.tr : selArtist ? artistTracks(selArtist) : allTracks();
-  if (!list.length) { el.innerHTML = '<div class="empty">no songs</div>'; return; }
+  shown = list; const ids = new Set(list.map(t => t.id)); msel = new Set([...msel].filter(id => ids.has(id)));
+  if (!list.length) { el.innerHTML = '<div class="empty">no songs</div>'; paintSel(); return; }
   list.forEach((t, i) => {
     const d = row('s', `<span class="num">${selAlbum && t.n ? t.n : ''}</span><span class="t">${esc(t.title)}${!selAlbum ? ` <small>${esc(t.album)}</small>` : ''}</span><small>${mmss(t.t)}</small>`,
-      () => { el.querySelectorAll('.it.sel').forEach(x => x.classList.remove('sel')); d.classList.add('sel'); },
+      e => pickSong(e, i),
       () => playList(list, i), () => addList([t]), [t]);
+    d.oncontextmenu = e => { e.preventDefault(); if (!msel.has(t.id)) { msel = new Set([t.id]); manchor = i; paintSel(); } menu(e, msel.size > 1 ? selTracks() : [t]); };
     d.insertBefore(heartBtn(t), d.querySelector('.ph')); d.dataset.id = t.id; d.title = trackTip(t); el.append(d);
   });
+  paintSel();
 }
 function trackTip(t) { return t.q + (t.alts.length ? ` — also on disk as ${t.alts.map(a => a.split('.').pop()).join(', ')}; this one plays` : ''); }
 function mark() {   // highlight the currently playing track
@@ -533,6 +560,8 @@ $('qclear').onclick = () => post('/api/player/clear').then(poll);
 $('q').oninput = e => { filter = e.target.value.trim(); group(); draw(); };
 document.addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT' && e.target.type === 'search') return;
+  if (e.key === 'Escape' && msel.size) return clearSel();
+  if ((e.ctrlKey || e.metaKey) && e.key === 'a' && view === 'collection' && shown.length) { e.preventDefault(); msel = new Set(shown.map(t => t.id)); return paintSel(); }
   if (e.code === 'Space') { e.preventDefault(); $('pp').click(); }
 });
 
