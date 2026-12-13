@@ -33,6 +33,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.foundation.border
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -82,7 +86,7 @@ private fun RowMenuSheet(app: AppState, m: RowMenu) {
         contentAlignment = Alignment.BottomCenter,
     ) {
         Column(
-            Modifier.fillMaxWidth().background(Color(0xFF101A26))
+            Modifier.fillMaxWidth().background(Theme.cur.panel)
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
                 .padding(top = 6.dp),
         ) {
@@ -162,11 +166,11 @@ private fun Pivot(app: AppState, lib: Lib) {
             itemsIndexed(pages) { i, name ->
                 val on = pager.currentPage == i
                 BasicText(
-                    name,
+                    if (name == "settings" && app.health.let { it is LibHealth.Stale || it is LibHealth.OldFormat }) "settings!" else name,
                     Modifier.clickable { scope.launch { pager.animateScrollToPage(i) } }
                         .padding(start = 12.dp, end = 4.dp),
                     style = if (on) TextStyle(brush = AuroraBrush, fontSize = 30.sp, fontWeight = FontWeight.Light, fontFamily = HeadFamily)
-                    else TextStyle(color = Color(0xFF4F5B6B), fontSize = 30.sp, fontWeight = FontWeight.Light, fontFamily = HeadFamily),
+                    else TextStyle(color = Theme.cur.tabOff, fontSize = 30.sp, fontWeight = FontWeight.Light, fontFamily = HeadFamily),
                     maxLines = 1,
                 )
             }
@@ -293,8 +297,25 @@ private fun PlaylistsPage(app: AppState) {
 }
 
 @Composable
+private fun Warn(text: String) {
+    BasicText(
+        "! $text", Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp).background(Faint).padding(10.dp),
+        style = TextStyle(Heart, 14.sp),
+    )
+}
+
+@Composable
 private fun SettingsPage(app: AppState, lib: Lib) {
     LazyColumn(Modifier.fillMaxSize()) {
+        when (val h = app.health) {
+            is LibHealth.Stale -> item {
+                Warn("the card has ${songsLabel(h.onCard)} but library.json lists ${h.listed}. it is out of date: run a sync in rune-sync.")
+            }
+            LibHealth.OldFormat -> item {
+                Warn("library.json is from an older rune-sync (no genres). run a sync to update it.")
+            }
+            else -> {}
+        }
         item { PlainRow("change music folder", onClick = { app.forgetRoot() }) }
         item { PlainRow("rescan library", onClick = { app.rescan() }) }
         item {
@@ -317,6 +338,21 @@ private fun SettingsPage(app: AppState, lib: Lib) {
                     .format(java.util.Date(lib.generated * 1000))
             else "unknown (no library.json on the card)"
             BasicText("card last synced: $stamp", Modifier.padding(horizontal = 12.dp, vertical = 8.dp), style = TextStyle(Dim, 13.sp))
+        }
+        item {
+            BasicText("theme", Modifier.padding(start = 12.dp, top = 12.dp), style = TextStyle(brush = AuroraBrush, fontSize = 22.sp, fontWeight = FontWeight.Light, fontFamily = HeadFamily))
+        }
+        items(Palettes.all) { p ->
+            val on = Theme.cur === p
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { app.setTheme(p) }
+                    .semantics { role = Role.RadioButton; selected = on }.padding(horizontal = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                BasicText(if (on) "◆" else "◇", Modifier.width(24.dp), style = TextStyle(p.accent, 16.sp))
+                BasicText(p.label, Modifier.weight(1f), style = TextStyle(if (on) p.accent else Color.White, 17.sp))
+                for (c in listOf(p.accent, p.mid, p.end, p.bg)) Box(Modifier.padding(start = 4.dp).size(16.dp).background(c).border(1.dp, Color(0x66FFFFFF)))
+            }
         }
         item {
             BasicText("rune 0.4", Modifier.padding(horizontal = 12.dp, vertical = 8.dp), style = TextStyle(Color(0xFF555555), 12.sp))

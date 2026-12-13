@@ -48,15 +48,49 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-// Aurora borealis: green, teal and violet over a deep midnight sky.
-val Accent = Color(0xFF3EF2A6)
-val AuroraTeal = Color(0xFF22D3EE)
-val AuroraViolet = Color(0xFF9B8CFF)
-val Heart = Color(0xFFFF7AC0)
-val Bg = Color(0xFF060A12)
-val Dim = Color(0xFF8E9AAA)
-val Faint = Color(0xFF14202B)
-val AuroraBrush = Brush.horizontalGradient(listOf(Accent, AuroraTeal, AuroraViolet))
+/** One colour set. Everything in the UI reads these through [Theme.cur], so switching recomposes the whole app. */
+class Palette(
+    val id: String, val label: String,
+    val accent: Color, val mid: Color, val end: Color,      // gradient headings run accent -> mid -> end
+    val heart: Color, val bg: Color, val dim: Color, val faint: Color,
+    val panel: Color,       // menus / dialogs
+    val tabOff: Color,      // inactive page names
+    val mini: Color,        // mini player bar
+    val track: Color,       // empty part of the seek bar
+)
+
+object Palettes {
+    // Aurora borealis (default): green, teal and violet over a deep midnight sky.
+    val aurora = Palette("aurora", "aurora", Color(0xFF3EF2A6), Color(0xFF22D3EE), Color(0xFF9B8CFF),
+        Color(0xFFFF7AC0), Color(0xFF060A12), Color(0xFF8E9AAA), Color(0xFF14202B),
+        Color(0xFF101A26), Color(0xFF4F5B6B), Color(0xFF141414), Color(0xFF3A3A3A))
+    val ember = Palette("ember", "ember", Color(0xFFFFB347), Color(0xFFFF7A59), Color(0xFFFF5C8A),
+        Color(0xFFFF7AC0), Color(0xFF0E0806), Color(0xFFA89888), Color(0xFF25170F),
+        Color(0xFF211410), Color(0xFF6B5446), Color(0xFF1A1210), Color(0xFF47382E))
+    val dusk = Palette("dusk", "dusk", Color(0xFF7DD3FC), Color(0xFFA5B4FC), Color(0xFFE0AAFF),
+        Color(0xFFFF8AD0), Color(0xFF070816), Color(0xFF9AA0C0), Color(0xFF171A33),
+        Color(0xFF14172E), Color(0xFF555B80), Color(0xFF12142A), Color(0xFF3A3F66))
+    val moss = Palette("moss", "moss", Color(0xFFA3E635), Color(0xFF4ADE80), Color(0xFF2DD4BF),
+        Color(0xFFFF8A9A), Color(0xFF050C07), Color(0xFF93A593), Color(0xFF13230F),
+        Color(0xFF10200E), Color(0xFF4F6A4A), Color(0xFF0F1A0E), Color(0xFF34503A))
+    // Pure black, white text, yellow and cyan: for bright light or tired eyes.
+    val contrast = Palette("contrast", "high contrast", Color(0xFFFFFF00), Color(0xFFFFFFFF), Color(0xFF00FFFF),
+        Color(0xFFFF80C0), Color(0xFF000000), Color(0xFFD4D4D4), Color(0xFF2A2A2A),
+        Color(0xFF1C1C1C), Color(0xFFA0A0A0), Color(0xFF1C1C1C), Color(0xFF707070))
+    val all = listOf(aurora, ember, dusk, moss, contrast)
+    fun byId(id: String?) = all.firstOrNull { it.id == id } ?: aurora
+}
+
+object Theme {
+    var cur by mutableStateOf(Palettes.aurora)
+}
+
+val Accent get() = Theme.cur.accent
+val Heart get() = Theme.cur.heart
+val Bg get() = Theme.cur.bg
+val Dim get() = Theme.cur.dim
+val Faint get() = Theme.cur.faint
+val AuroraBrush get() = Theme.cur.let { Brush.horizontalGradient(listOf(it.accent, it.mid, it.end)) }
 
 /** Headings use res/font/head.ttf when it exists (drop a font file there and rebuild), else the system font. */
 var HeadFamily: FontFamily = FontFamily.Default
@@ -196,7 +230,7 @@ fun CoverArt(uri: Uri?, modifier: Modifier, target: Int = 240) {
         Image(b, null, modifier, contentScale = ContentScale.Crop)
     } else {
         Box(modifier.background(Faint), contentAlignment = Alignment.Center) {
-            BasicText("♪", style = TextStyle(Color(0xFF555555), 28.sp))
+            BasicText("♪", style = TextStyle(Dim, 28.sp))
         }
     }
 }
@@ -262,7 +296,7 @@ fun MiniPlayer(app: AppState) {
     val item = Playback.item ?: return
     val md = item.mediaMetadata
     Row(
-        Modifier.fillMaxWidth().height(52.dp).background(Color(0xFF141414)),
+        Modifier.fillMaxWidth().height(52.dp).background(Theme.cur.mini),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(
@@ -289,7 +323,7 @@ fun SeekBar(pos: Long, dur: Long, onSeek: (Long) -> Unit) {
             .pointerInputSeek(dur, onSeek, { drag }, { drag = it }),
         contentAlignment = Alignment.CenterStart,
     ) {
-        Box(Modifier.fillMaxWidth().height(3.dp).background(Color(0xFF3A3A3A)))
+        Box(Modifier.fillMaxWidth().height(3.dp).background(Theme.cur.track))
         Box(Modifier.fillMaxWidth(frac).height(3.dp).background(Accent))
     }
 }

@@ -63,7 +63,7 @@ Toolchain lives in `~/jdk`, `~/gradle`, `~/android-sdk` (+ an emulator AVD named
 - Not run on real hardware yet; sizes/spacing tuned only on a 480x854@320dpi emulator.
 - No search, no letter-jump list for 2.8k songs, no sleep timer, no equaliser.
 - Themes (accent colour/background) not wired up; accent is fixed pink.
-- Stale library.json: re-run rune-sync after changing the card by hand. "rescan library" re-reads it.
+- Stale library.json (#61): rune-sync writes `version` (2), `count` and `features` into library.json. After each load the app lists the card's folders (no file is opened, about one list call per album) and counts music files; if that differs from the songs library.json lists, Settings shows a warning and the "settings" page name gets a `!`. A library.json with `version` below 2 (older rune-sync, so no genres) gets "run a sync" instead. Fix it by running rune-sync; "rescan library" only re-reads the same file. Old files without these fields keep working.
 - Hearts are merged into the desktop Favorites master by rune-sync on each sync (phone-added and phone-removed; PC-only favorites stay).
 
 ## v0.4 (2026-12-12)
@@ -74,6 +74,7 @@ Toolchain lives in `~/jdk`, `~/gradle`, `~/android-sdk` (+ an emulator AVD named
 - Aurora palette (green, teal, violet on midnight). Headings use a gradient.
 - Header font: drop a TTF at `app/src/main/res/font/head.ttf` (lowercase name) and rebuild; headings pick it up,
   otherwise the system font is used.
+- Themes (#59): Settings > theme picks one of aurora (default), ember, dusk, moss or high contrast (black, yellow/cyan). Every colour comes from `Palette` in `Ui.kt` via `Theme.cur`, so headings, accents, tints (the runic icons are tinted at runtime, never regenerated) and bars all follow it; the choice is saved in the app's preferences. The launcher and notification icons are fixed.
 - Settings shows "card last synced" (the `generated` time in library.json).
 - Hearts are two-way with the desktop: if `Playlists/Phone Hearts.m3u` was rewritten by rune-sync, the app adopts it.
 

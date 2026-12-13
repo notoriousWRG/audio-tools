@@ -38,6 +38,10 @@ class AppState(private val activity: ComponentActivity) {
     var playlists by mutableStateOf<List<Playlist>>(emptyList())
     var status by mutableStateOf("")           // "" when fine, else loading/error text
     var reloadTick by mutableStateOf(0)
+    fun setTheme(p: Palette) { Theme.cur = p; prefs.edit().putString("theme", p.id).apply() }
+    init { Theme.cur = Palettes.byId(prefs.getString("theme", null)) }
+
+    var health by mutableStateOf<LibHealth?>(null)       // null until checked / when there is no library.json
     var heartsOnCard by mutableStateOf<Boolean?>(null)   // null = nothing written yet
 
     var hearts by mutableStateOf(
@@ -144,6 +148,8 @@ class AppState(private val activity: ComponentActivity) {
                 prefs.edit().putString("hearts", h.joinToString("\n")).putString("heartsHash", raw.hashCode().toString()).apply()
             }
         }
+        health = null
+        io.execute { health = try { Library.health(l) } catch (e: Exception) { null } }
         return l
     }
 
