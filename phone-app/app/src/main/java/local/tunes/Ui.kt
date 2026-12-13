@@ -186,9 +186,10 @@ fun ActionRow(vararg actions: Pair<String, () -> Unit>) {
 @Composable
 fun CoverArt(uri: Uri?, modifier: Modifier, target: Int = 240) {
     val ctx = LocalContext.current
-    val bmp by produceState(uri?.let { Art.peek(it, target) }, uri) {
-        if (uri != null && value == null) value = withContext(Dispatchers.IO) { Art.load(ctx, uri, target) }
-        if (uri == null) value = null
+    // produceState keeps its old value when the key changes, so every key change must set the value itself;
+    // otherwise a screen that stays up across songs (now playing) kept showing the previous song's art
+    val bmp by produceState<androidx.compose.ui.graphics.ImageBitmap?>(uri?.let { Art.peek(it, target) }, uri, target) {
+        value = if (uri == null) null else Art.peek(uri, target) ?: withContext(Dispatchers.IO) { Art.load(ctx, uri, target) }
     }
     val b = bmp
     if (b != null) {
