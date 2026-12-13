@@ -1,9 +1,9 @@
 """Registry of the read-only cleanup scans: `rune check duplicates|albums|albumartists` and /api/check/<kind>."""
 import json
 
-import dupecheck
+import albumcheck, dupecheck
 
-KINDS = {"duplicates": dupecheck}
+KINDS = {"duplicates": dupecheck, "albums": albumcheck}
 
 
 def report(kind, index, canon):

@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "rune-sync"))
-import dupecheck, library, scans, scanutil as su  # noqa: E402
+import albumcheck, dupecheck, library, scans, scanutil as su  # noqa: E402
 
 
 def t(rel, title, artist, album, aa=None, track=1, year=2000, dur=200.0, codec="mp3", br=320000):
@@ -37,3 +37,25 @@ def test_duplicates_across_album_and_compilation_and_twins_ignored():
     assert g["copies"][0]["album"] == "Alb"          # original album over the compilation
     assert g["kind"] == "different albums"
     assert "Song" in dupecheck.format_text(rep)
+
+
+def test_edition_split_and_mixed_folder():
+    rows = [t(f"A/Al/0{i} x{i}.mp3", f"x{i}", "A", "Al" if i < 3 else "Al (Deluxe)", track=i) for i in range(1, 5)]
+    rows += [t(f"Col/Refugia/0{i} y{i}.flac", f"y{i}", a, alb, track=i, codec="flac", br=0) for i, (a, alb) in
+             enumerate([("N", "Refugia"), ("C", "Plains"), ("C", "Plains"), ("H", "Gereg")], 1)]
+    rows += [t(f"N/Refugia/01 z.mp3", "z", "N", "Refugia")]
+    rows += [t(f"D/Disc/Disc 1/01 d.mp3", "d", "D", "Disc"), t(f"D/Disc/Disc 2/01 e.mp3", "e", "D", "Disc")]
+    rep = albumcheck.report(idx(*rows))
+    assert [e["variants"][0]["album"] for e in rep["editions"]] == ["Al"] and rep["editions"][0]["kind"] == "edition"
+    assert [m["folder"] for m in rep["mixed"]] == ["Col/Refugia"]
+    assert {g["album"] for g in rep["mixed"][0]["groups"]} == {"Refugia", "Plains", "Gereg"}
+    assert [s["album"] for s in rep["split"]] == ["Refugia"]      # Disc 1 / Disc 2 sub-folders are NOT a split
+    assert "Col/Refugia" in albumcheck.format_text(rep)
+
+
+def test_multidisc_tags_are_not_editions():
+    rows = [t("D/Rec/01.mp3", "a", "D", "Rec (1)"), t("D/Rec/02.mp3", "b", "D", "Rec (2)"),
+            t("W/B/01.mp3", "a", "W", "Blue (Disc 1)"), t("W/B/02.mp3", "b", "W", "Blue (Disc 2)")]
+    rep = albumcheck.report(idx(*rows))
+    assert rep["editions"] == [] and rep["mixed"] == []
+
