@@ -447,6 +447,16 @@ def card_files():
     return out
 
 
+LIBRARY_VERSION = 2          # 2: adds "count" and "features" (1 = files from before genres existed)
+
+
+def library_doc(tracks, covers):
+    """The library.json document. `count` and `features` let the app tell a stale file (card edited by hand)
+    or one from an older rune-sync (no "genres" feature) without reading any music file; additive for old apps."""
+    return {"version": LIBRARY_VERSION, "generated": int(time.time()), "count": len(tracks),
+            "features": ["genres"], "tracks": tracks, "covers": covers}
+
+
 def write_card_library():
     """Write <card>/library.json: real tags + cover names for what is on the card, for the
     Android app (so it needn't scan or guess names from folders). Paths are relative to the card root."""
@@ -496,8 +506,7 @@ def write_card_library():
     if is_mtp():
         COVERCACHE.parent.mkdir(parents=True, exist_ok=True)
         COVERCACHE.write_text(json.dumps(seen))
-    text = json.dumps({"version": 1, "generated": int(time.time()), "tracks": tracks,
-                       "covers": covers}, ensure_ascii=False, separators=(",", ":"))
+    text = json.dumps(library_doc(tracks, covers), ensure_ascii=False, separators=(",", ":"))
     playlists.write_text_atomic(out, text)
     try:                                        # for re-linking play history when the card is not plugged in
         plays.LIB_CACHE.parent.mkdir(parents=True, exist_ok=True)
