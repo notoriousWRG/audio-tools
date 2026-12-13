@@ -2,6 +2,7 @@
 # Start the Rune desktop app (rune-sync) (http://127.0.0.1:8765), or just open it if it's already running.
 #   rune plays   print listening totals from the phone's play log (see rune-sync/plays.py)
 #   rune check metadata [--field genre] [--tracks] [--all] [--json] [--artists-no-genre]   read-only worklist of missing tags/covers
+#   rune check duplicates|albums|albumartists [--json] [--all] [--tracks]   read-only duplicate-track / duplicate-and-split-album / album-artist reports
 #   rune genres  [--genres-worklist [FILE]] [--genres-accept [FILE]] [--genres-accept-sure] [--genres-tag-json FILE]  genre vocabulary + per-artist genres (rune-sync/genres.py)
 #   rune tags    write tag fixes into the music files; dry run unless --apply, --undo to revert (rune-sync/tagwrite.py)
 # Extra args go to runesync.py, e.g.  rune --dest /media/wr/OTHERCARD
@@ -11,6 +12,7 @@ if [ "$1" = plays ]; then shift; exec python3 "$here/../rune-sync/plays.py" "$@"
 if [ "$1" = tags ]; then shift; exec python3 "$here/../rune-sync/tagwrite.py" "$@"; fi
 if [ "$1" = genres ]; then shift; exec python3 "$here/../rune-sync/runesync.py" --no-browser --genres "$@"; fi
 if [ "$1" = check ] && [ "$2" = metadata ]; then shift 2; exec python3 "$here/../rune-sync/runesync.py" --no-browser --check-metadata "$@"; fi
+if [ "$1" = check ] && [ -n "$2" ]; then k="$2"; shift 2; exec python3 "$here/../rune-sync/runesync.py" --no-browser --check "$k" "$@"; fi
 if (exec 3<>/dev/tcp/127.0.0.1/$port) 2>/dev/null; then
   echo "already running -> opening http://127.0.0.1:$port"
   xdg-open "http://127.0.0.1:$port" >/dev/null 2>&1

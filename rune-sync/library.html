@@ -97,6 +97,12 @@
   #cktabs { padding: 0 18px 8px; display: flex; flex-wrap: wrap; gap: 6px; }
   #cktabs a { cursor: pointer; padding: 3px 10px; border: 1px solid #fff3; color: var(--muted); font-size: 14px; } #cktabs a.on { color: var(--fg); border-color: var(--accent); }
   #ckres { overflow-y: auto; flex: 1; padding: 0 18px 8px; font-size: 14px; } #ckres .d { padding: 4px 0; border-bottom: 1px solid #fff1; } #ckres small { color: var(--muted); }
+  #cl { position: fixed; inset: 0; background: #000b; z-index: 20; display: none; align-items: center; justify-content: center; } #cl.show { display: flex; }
+  #clbox { width: min(900px, 94vw); max-height: 86vh; display: flex; flex-direction: column; background: #101014; border: 1px solid #fff3; }
+  #clbox h2 { margin: 0; padding: 14px 18px 2px; font-weight: 300; font-size: 24px; } #clbox .sub { padding: 0 18px 8px; color: var(--muted); font-size: 14px; }
+  #cltabs { padding: 0 18px 8px; display: flex; flex-wrap: wrap; gap: 6px; } #cltabs a { cursor: pointer; padding: 3px 10px; border: 1px solid #fff3; color: var(--muted); font-size: 14px; } #cltabs a.on { color: var(--fg); border-color: var(--accent); }
+  #clres { overflow-y: auto; flex: 1; padding: 0 18px 8px; font-size: 14px; } #clres .d { padding: 5px 0; border-bottom: 1px solid #fff1; } #clres small { color: var(--muted); } #clres .best { color: var(--accent); }
+  #clclose { align-self: flex-end; margin: 0 18px 14px; background: none; border: 1px solid #fff3; color: var(--muted); padding: 5px 14px; font: inherit; cursor: pointer; }
   #ckclose { align-self: flex-end; margin: 0 18px 14px; background: none; border: 1px solid #fff3; color: var(--muted); padding: 5px 14px; font: inherit; cursor: pointer; }
   #mmbox { width: min(720px, 92vw); max-height: 82vh; display: flex; flex-direction: column; background: #101014; border: 1px solid #fff3; }
   #mmbox h2 { margin: 0; padding: 14px 18px 2px; font-weight: 300; font-size: 24px; }
@@ -120,7 +126,7 @@
   .empty { padding: 14px; color: var(--muted); }
 </style></head><body>
 <header>
-  <h1>rune</h1><span class="tabs"><a id="tabc" class="on">collection</a><a id="tabp">playlists</a></span><a id="rescan" title="rescan the library for new files">↻ rescan</a><a id="chkbtn" title="tracks missing tags or covers (read-only)">missing tags</a>
+  <h1>rune</h1><span class="tabs"><a id="tabc" class="on">collection</a><a id="tabp">playlists</a></span><a id="rescan" title="rescan the library for new files">↻ rescan</a><a id="chkbtn" title="tracks missing tags or covers (read-only)">missing tags</a><a id="clbtn" title="duplicate tracks, duplicate/split albums, album artists (read-only)">duplicates &amp; albums</a>
   <div id="card"></div>
   <select id="gsel" title="show only one genre"><option value="">all genres</option></select>
   <input id="q" type="search" placeholder="search">
@@ -132,6 +138,7 @@
   <section class="col"><h2>songs</h2><div id="selbar"></div><div class="list" id="songs"></div></section>
 </main>
 <div id="menu"></div>
+<div id="cl"><div id="clbox"><h2>duplicates &amp; albums</h2><div class="sub" id="clsub"></div><div id="cltabs"></div><div id="clres"></div><button id="clclose">close</button></div></div>
 <div id="ck"><div id="ckbox"><h2>missing tags</h2><div class="sub" id="cksub"></div><div id="cktabs"></div><div id="ckres"></div><button id="ckclose">close</button></div></div>
 <div id="mm"><div id="mmbox"><h2>match to a file in your library</h2><div class="sub" id="mmsub"></div><input id="mmq" type="search" placeholder="search your library"><div id="mmres"></div><button id="mmclose">cancel</button></div></div>
 <div id="queue"><h2>queue <button id="qclear">clear</button></h2><div class="list" id="qlist"></div></div>
@@ -272,6 +279,24 @@ function fillGenres() {
 }
 $('gsel').onchange = e => { gfilter = e.target.value; selArtist = null; selAlbum = null; group(); draw(); };
 $('chkbtn').onclick = async () => { $('ck').classList.add('show'); $('cksub').textContent = 'checking…'; ckData = await (await fetch('/api/check/metadata')).json(); drawCheck(); };
+// cleanup scans (#69 duplicates, #70 albums, #71 album artists): read-only worklists; fixes via `rune tags` / cleanup.json
+const CL = {duplicates: 'duplicate tracks', albums: 'duplicate & split albums', albumartists: 'album artists'}; let clKind = 'duplicates', clData = {};
+function drawCl() {
+  const d = clData[clKind], el = $('clres'), tabs = $('cltabs'); tabs.textContent = '';
+  for (const k in CL) { const a = document.createElement('a'); const c = (clData[k] || {}).counts; a.textContent = CL[k] + (c ? ' ' + (k === 'albums' ? c.edition_variants + c.split_albums + c.mixed_folders : k === 'duplicates' ? c.songs_duplicated : c.albums) : ''); a.className = k === clKind ? 'on' : ''; a.onclick = () => { clKind = k; loadCl(); }; tabs.append(a); }
+  if (!d) { el.textContent = 'checking…'; return; }
+  $('clsub').textContent = 'suggestions only: nothing is hidden, moved or retagged. Fix with  rune tags <file> --album/--albumartist … (dry run) or a cleanup.json rule';
+  let h = '';
+  if (clKind === 'duplicates') h = d.groups.slice(0, 300).map(g => `<div class="d"><b>${esc(g.title)}</b> <small>${esc(g.artist)} · ${g.copies.length} copies · ${esc(g.kind)}</small>` + g.copies.map(c => `<br><span class="${c.suggested ? 'best' : ''}">${c.suggested ? '★ ' : '&nbsp;&nbsp;'}${esc(c.album || '(no album)')}</span> <small>${c.year || '?'} · ${c.album_tracks} tracks · ${esc(c.format)} · ${esc(c.folder)}</small>`).join('') + '</div>').join('');
+  else if (clKind === 'albums') h = `<div class="d"><b>one album, several tags (${d.editions.length})</b></div>` + d.editions.slice(0, 200).map(e => `<div class="d">${esc(e.artist)} — ${e.variants.map(v => esc(v.album) + ' <small>(' + v.tracks + ')</small>').join(' | ')}<br><small>${esc(e.suggest)}</small></div>`).join('') +
+    `<div class="d"><b>one album, several folders (${d.split.length})</b></div>` + d.split.slice(0, 200).map(e => `<div class="d">${esc(e.artist)} — ${esc(e.album)} <small>${e.folders.map(f => esc(f.folder) + ' (' + f.tracks + ')').join('; ')}</small></div>`).join('') +
+    `<div class="d"><b>folders mixing albums (${d.mixed.length})</b></div>` + d.mixed.slice(0, 200).map(m => `<div class="d">${esc(m.folder)} <small>${m.tracks} tracks · ${m.albums} albums · ${m.kind}</small>` + m.groups.slice(0, 12).map(g => `<br><small>${esc(g.artist)} — ${esc(g.album)} (${g.tracks}) → ${esc(g.target)}</small>`).join('') + '</div>').join('');
+  else h = d.albums.slice(0, 300).map(a => `<div class="d"><b>${esc(a.album)}</b> <small>${esc(a.folder)} · ${a.tracks} tracks · ${a.kind}</small><br>suggest album artist: <b>${esc(a.suggested || '?')}</b> <small>${esc(a.problems.join('; '))}</small></div>`).join('');
+  el.innerHTML = h || '<div class="empty">nothing found</div>';
+}
+async function loadCl() { drawCl(); if (!clData[clKind]) { clData[clKind] = await (await fetch('/api/check/' + clKind)).json(); } drawCl(); }
+$('clbtn').onclick = () => { $('cl').classList.add('show'); clData = {}; loadCl(); };
+$('clclose').onclick = () => $('cl').classList.remove('show');
 $('ckclose').onclick = () => $('ck').classList.remove('show');
 $('tabc').onclick = () => setView('collection'); $('tabp').onclick = () => setView('playlists');
 async function openPl(name) {
