@@ -157,25 +157,125 @@ def worklist(index, canon=None):
     return sorted(out, key=lambda r: (-r["tracks"], r["artist"].lower()))
 
 
-def accept(entries):
-    """entries: {artist: [genres]} -> merged into data/genres.json. Unknown genre names are refused (vocabulary only).
-    Returns the number written. An empty list removes the artist's entry (back to the file tags)."""
-    d = load()
+def _write(d):
+    DATA.write_text(json.dumps(d, indent=1, ensure_ascii=False) + "\n")
+    load()
+
+
+def _check(d, entries):
     vocab = set(d.get("vocabulary") or [])
     for a, gs in entries.items():
         bad = [g for g in gs if g not in vocab]
         if bad:
             raise ValueError(f"{a}: not in the vocabulary: {', '.join(bad)}")
-    arts = dict(d.get("artists") or {})
-    have = {cleanup.artist_key(a): a for a in arts}
+
+
+def _merge(table, entries, same):
+    """entries merged into table (removing the old spelling of the same key); empty list = remove. Sorted like the file."""
+    table = dict(table or {})
+    have = {same(a): a for a in table}
     for a, gs in entries.items():
-        arts.pop(have.get(cleanup.artist_key(a), a), None)
+        table.pop(have.get(same(a), a), None)
         if gs:
-            arts[a] = list(dict.fromkeys(gs))
-    d = {**d, "artists": dict(sorted(arts.items(), key=lambda kv: kv[0].lower()))}
-    DATA.write_text(json.dumps(d, indent=1, ensure_ascii=False) + "\n")
-    load()
+            table[a] = list(dict.fromkeys(gs))
+    return dict(sorted(table.items(), key=lambda kv: kv[0].lower()))
+
+
+def set_entries(artists=None, albums=None, tracks=None, index=None):
+    """Write artist / album / track genre lists ({key: [genres]}, [] removes the entry) into data/genres.json in one go.
+    Genres must be in the vocabulary. With `index`, album folders and track paths must exist in it. Returns the counts."""
+    d = load()
+    artists, albums, tracks = artists or {}, albums or {}, tracks or {}
+    for e in (artists, albums, tracks):
+        _check(d, e)
+    if index is not None:
+        dirs = {str(Path(r).parent) for r in index}
+        bad = [a for a in albums if a not in dirs] + [t for t in tracks if t not in index]
+        if bad:
+            raise ValueError(f"not in the library: {', '.join(bad[:3])}")
+    d = {**d}
+    if artists:
+        d["artists"] = _merge(d.get("artists"), artists, cleanup.artist_key)
+    if albums:
+        d["albums"] = _merge(d.get("albums"), albums, lambda k: k)
+    if tracks:
+        d["tracks"] = _merge(d.get("tracks"), tracks, lambda k: k)
+    _write(d)
+    return {"artists": len(artists), "albums": len(albums), "tracks": len(tracks)}
+
+
+def accept(entries):
+    """entries: {artist: [genres]} -> merged into data/genres.json. Unknown genre names are refused (vocabulary only).
+    Returns the number written. An empty list removes the artist's entry (back to the file tags)."""
+    set_entries(artists=entries)
     return len(entries)
+
+
+def _slug(name):
+    return re.sub(r"\s+", " ", (name or "").strip().lower())
+
+
+def vocab_add(name):
+    d = load()
+    g = _slug(name)
+    if not g or len(g) > 40 or not re.fullmatch(r"[^\"\\\x00-\x1f]+", g):
+        raise ValueError("genre name must be 1-40 plain characters")
+    if g in (d.get("vocabulary") or []):
+        raise ValueError(f"{g} is already in the vocabulary")
+    _write({**d, "vocabulary": list(d.get("vocabulary") or []) + [g]})
+    return g
+
+
+def vocab_rename(old, new):
+    """Rename a vocabulary entry everywhere it is used (vocabulary, map, artists, albums, tracks). Renaming onto an
+    existing genre merges the two."""
+    d = load()
+    new = _slug(new)
+    voc = list(d.get("vocabulary") or [])
+    if old not in voc:
+        raise ValueError(f"{old} is not in the vocabulary")
+    if not new or len(new) > 40:
+        raise ValueError("genre name must be 1-40 plain characters")
+    sub = lambda gs: list(dict.fromkeys(new if g == old else g for g in gs))
+    out = {**d, "vocabulary": list(dict.fromkeys(new if g == old else g for g in voc))}
+    for k in ("map", "artists", "albums", "tracks"):
+        if k in d:
+            out[k] = {a: sub(gs) for a, gs in d[k].items()}
+    _write(out)
+    return new
+
+
+def usage(index, canon=None):
+    """{genre: tracks} over the resolved genres, plus 'none' = tracks with no genre and 'artists_none' = [{artist, tracks}]."""
+    n, none, art = Counter(), 0, Counter()
+    for rel, info in _unique(index, canon):
+        gs = resolve(rel, info)
+        n.update(gs)
+        if not gs:
+            none += 1
+            art[_artist_name(rel, info)] += 1
+    return {"genres": dict(n), "none": none,
+            "artists_none": [{"artist": a, "tracks": c} for a, c in sorted(art.items(), key=lambda kv: (-kv[1], kv[0].lower()))]}
+
+
+def pinned(artist=None):
+    """The stored lists: {"artist": [..] | None for this artist name, "albums": {...}, "tracks": {...}}."""
+    d = load()
+    g = _cache["artists"].get(cleanup.artist_key(artist)) if artist else None
+    return {"artist": list(g) if g else None, "albums": d.get("albums") or {}, "tracks": d.get("tracks") or {}}
+
+
+def preview(index, canon=None, artists=(), albums=(), tracks=()):
+    """Dry run for the files an edit touches: [{"file", "have", "genre"}] that `rune tags --from-json` would change.
+    Reads only; never writes tags."""
+    ak = {cleanup.artist_key(a) for a in artists}
+    out = []
+    for c in tag_changes(index, canon):
+        rel = c["file"]
+        info = index[rel]
+        if rel in tracks or str(Path(rel).parent) in albums or cleanup.artist_key(_artist_name(rel, info)) in ak:
+            out.append({**c, "have": (info.get("tags") or {}).get("genre") or []})
+    return out
 
 
 def label(g):
