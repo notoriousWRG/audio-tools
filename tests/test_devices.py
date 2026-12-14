@@ -1,0 +1,151 @@
+"""rune-sync devices + send (#88): planner, fingerprints, drive state, and a real send through the engine."""
+import shutil, subprocess, sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "rune-sync"))
+import devices  # noqa: E402
+
+
+# ---------- pure parts ----------
+def test_fingerprint_follows_tags_and_cover():
+    a = devices.fingerprint({"title": "x", "genre": "rock"}, "cover.jpg:10")
+    assert a == devices.fingerprint({"genre": "rock", "title": "x"}, "cover.jpg:10")     # key order is irrelevant
+    assert a != devices.fingerprint({"title": "x", "genre": "pop"}, "cover.jpg:10")
+    assert a != devices.fingerprint({"title": "x", "genre": "rock"}, "cover.jpg:11")
+
+
+def planner(rels, on, old, now):
+    return devices.plan_send(rels, lambda r: r.replace(".flac", ".opus"), on, lambda r: now.get(r, "f"), old, lambda r: 100)
+
+
+def test_plan_sorts_new_changed_same():
+    p = planner(["a.flac", "b.flac", "c.flac"], {"b.opus": 60, "c.opus": 60}, {"b.opus": "f", "c.opus": "old"}, {})
+    assert (p["new"], p["changed"], p["same"]) == (["a.flac"], ["c.flac"], ["b.flac"])
+    assert p["rewrite"] == ["c.opus"]
+    assert p["bytes"] == 100 + 40        # all of the new one, only the growth of the changed one
+
+
+def test_plan_unknown_fingerprint_is_not_resent():
+    p = planner(["a.flac"], {"a.opus": 5}, {}, {})
+    assert p["same"] == ["a.flac"] and not p["changed"] and p["bytes"] == 0
+
+
+def test_plan_twins_count_once():
+    p = devices.plan_send(["a.flac", "a.m4a"], lambda r: "a.opus", {}, lambda r: "f", {}, lambda r: 100)
+    assert p["new"] == ["a.flac"] and p["bytes"] == 100
+
+
+def test_plan_twice_is_idempotent():
+    on = {"a.opus": 1}
+    assert planner(["a.flac"], on, {"a.opus": "f"}, {})["same"] == ["a.flac"]
+
+
+def test_sent_store_roundtrip(tmp_path):
+    f = tmp_path / "sent.json"
+    devices.record_sent({"a": "1", "b": "2"}, path=f)
+    devices.record_sent({"a": "3"}, drop=["b"], path=f)
+    assert devices.load_sent(f) == {"a": "3"}
+    assert devices.load_sent(tmp_path / "missing.json") == {}
+
+
+def test_optical_states():
+    P = devices.parse_optical
+    assert P({})["state"] == "no disc"
+    assert P({"ID_CDROM_MEDIA": "1", "ID_CDROM_MEDIA_STATE": "blank"}) == {"state": "blank", "audio_tracks": 0, "writable": True}
+    assert P({"ID_CDROM_MEDIA": "1", "ID_CDROM_MEDIA_STATE": "complete", "ID_CDROM_MEDIA_TRACK_COUNT_AUDIO": "12"})["state"] == "audio cd"
+    assert P({"ID_CDROM_MEDIA": "1", "ID_CDROM_MEDIA_STATE": "complete", "ID_CDROM_MEDIA_TRACK_COUNT_DATA": "1"})["state"] == "data disc"
+
+
+def test_optical_drives_from_commands():
+    class R:
+        def __init__(self, out): self.stdout = out
+    def run(cmd, **kw):
+        if cmd[0] == "lsblk":
+            return R("sda disk\nsr0 rom\n")
+        return R("ID_MODEL=DVD_RAM\nID_CDROM_MEDIA=1\nID_CDROM_MEDIA_STATE=blank\n")
+    d = devices.optical_drives(run)
+    assert [x["id"] for x in d] == ["disc:sr0"] and d[0]["state"] == "blank" and not d[0]["can_send"]
+
+
+# ---------- the real engine ----------
+pytestmark_engine = pytest.mark.skipif(not shutil.which("ffmpeg"), reason="needs ffmpeg")
+
+
+def make(path, title):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-y", "-f", "lavfi", "-i", "sine=frequency=440:duration=1",
+                    "-metadata", f"title={title}", "-metadata", "artist=A", "-metadata", "album=B", str(path)], check=True)
+
+
+@pytest.fixture
+def rig(tmp_path, monkeypatch):
+    import runesync as rs
+    src, dest = tmp_path / "src", tmp_path / "card"
+    dest.mkdir()
+    make(src / "A/B/01 one.flac", "one")
+    make(src / "A/B/02 two.flac", "two")
+    monkeypatch.setattr(rs, "CACHE", tmp_path / "index.json")
+    monkeypatch.setattr(rs, "LASTSEND", tmp_path / "last.json")
+    monkeypatch.setattr(devices, "SENT", tmp_path / "sent.json")
+    monkeypatch.setattr(rs, "COVERCACHE", tmp_path / "covers.json")
+    monkeypatch.setattr(rs.plays, "LIB_CACHE", tmp_path / "libcache.json", raising=False)
+    monkeypatch.setattr(rs, "card_cache", {"t": 0.0, "files": {}})
+    rs.cfg.clear()
+    rs.cfg.update(src=str(src), dest=str(dest), dest0=str(dest), auto=False, bitrate=64)
+    rs.build_index()
+    return rs, src, dest
+
+
+@pytestmark_engine
+def test_send_twice_skips_then_notices_a_tag_change(rig):
+    rs, src, dest = rig
+    ids = sorted(rs.index)
+    p = rs.send_plan(ids)
+    assert len(p["new"]) == 2 and not p["same"] and p["fits"]
+    rs.run_job(rs.pick_files(ids), (), None, p["rewrite"], False, 0)
+    assert rs.job["encoded"] + rs.job["copied"] == 2 and not rs.job["failed"]
+    assert (dest / "A/B/01 one.opus").exists()
+
+    p = rs.send_plan(ids)                                   # same selection again: nothing to do
+    assert not p["new"] and not p["changed"] and len(p["same"]) == 2 and p["bytes"] == 0
+
+    make(src / "A/B/01 one.flac", "one (remastered)")      # tags changed at the source
+    rs.build_index()
+    p = rs.send_plan(ids)
+    assert [Path(r).name for r in p["changed"]] == ["01 one.flac"] and len(p["same"]) == 1
+    rs.run_job(rs.pick_files(ids), (), None, p["rewrite"], False, 0)
+    assert rs.job["updated"] == 1 and not rs.job["failed"]
+    assert not rs.send_plan(ids)["changed"]
+
+
+@pytestmark_engine
+def test_bad_file_does_not_stop_the_batch(rig):
+    rs, src, dest = rig
+    (src / "A/B/01 one.flac").write_bytes(b"not audio")      # unreadable source; the index still lists it
+    rs.index["A/B/01 one.flac"] = {**rs.index["A/B/02 two.flac"], "size": 9}
+    ids = sorted(rs.index)
+    rs.run_job(rs.pick_files(ids), (), None, (), False, 0)
+    assert rs.job["failed"] == ["A/B/01 one.flac"] and len(rs.job["errors"]) >= 1
+    assert (dest / "A/B/02 two.opus").exists() and not (dest / "A/B/01 one.opus").exists()
+    assert rs.job["state"] == "done"
+
+
+@pytestmark_engine
+def test_remove_from_device_only_touches_the_card(rig):
+    rs, src, dest = rig
+    ids = sorted(rs.index)
+    rs.run_job(rs.pick_files(ids), (), None, (), False, 0)
+    rs.run_job([], ["A/B/01 one.opus"], None, (), False, 0)
+    assert not (dest / "A/B/01 one.opus").exists() and (dest / "A/B/02 two.opus").exists()
+    assert (src / "A/B/01 one.flac").exists()
+    assert "A/B/01 one.opus" not in devices.load_sent()
+
+
+@pytestmark_engine
+def test_too_big_is_refused_before_anything_is_copied(rig, monkeypatch):
+    rs, src, dest = rig
+    monkeypatch.setattr(rs, "free_space", lambda: 10)
+    code, body = rs.start_send(sorted(rs.index))
+    assert code == 400 and "room" in body["error"] and not list(dest.rglob("*.opus"))

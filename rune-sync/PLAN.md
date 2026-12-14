@@ -58,7 +58,10 @@ Milestones 1-3 are built and committed. Run `python3 rune-sync/runesync.py` -> h
   embedded art extracted + cached), mpv over IPC. `playlists.py`: masters, Favorites, phone copy.
   `library.html`: the page. `themes/default/`: swappable background.
 - Card view: phone icon per artist/album/song; card bar shows free space and pending add/remove.
-  `selection.json` (tracked) is the wanted set; "on card" is read from the card itself.
+  (#88) The global wanted set is retired: pick artists/albums/songs (ctrl/shift-click), send to the active device from the
+  tray or the pane; "on device" is read from the device itself. Device pane = summary, contents, send results, remove.
+  Changed tags/cover are detected by a fingerprint kept in `~/.cache/rune-sync/sent.json`. Old selection.json moves to
+  `~/.cache/rune-sync/selection.legacy.json` and is offered once as "send them" / "discard".
 - Playlists: masters in `<music>/_playlists`; deleting moves to `_playlists/_deleted/`. Phone copy at
   `<card>/Playlists/<Name>.m3u`; state none / current / out of date / tracks missing.
 - Not done / known gaps: Selawik font not bundled (drop `Selawik*.ttf` into `rune-sync/fonts/`);
@@ -184,3 +187,25 @@ playlists for unwanted tracks). Each takes the index plus `canon` (FLAC/ALAC twi
   `bin/rune tags <files> --albumartist X` dry-run command that would fix it.
 - Fix route for all three: `rune tags` (dry run, journalled) for tag changes, `cleanup.json` rules for display-only merges.
   Shared helpers (normalisers, disc handling) live in `scanutil.py`. Tests: `tests/test_cleanscans.py`.
+
+## Import new music (#84) — `importer.py`, `bin/rune import`, header link **import**
+Point at a folder of new music: check the tags, propose fixes, file it into the library. **Dry run by default.**
+- **Scan** (read-only): audio files are grouped into albums (same folder + album tag; `Disc N`/`CD N` sub-folders join their parent).
+  Per album it proposes album artist (existing tag if consistent, else main artist from the credits, `Various Artists` for a mixed bag,
+  else the `Artist - Album (Year)` folder name), album/year/disc, and per track title, track number (tag, else file name `NN - Title`,
+  else file order), artist (only filled when empty, never rewritten). Missing tags are filled from names, never invented.
+- **Destination** `<Artist>/<Album>/<NN Title>.<ext>` (multi-disc: `<Album>/CD NN/…`), `: / ?` etc. -> `_` like the existing library.
+  The artist/album folder reuses the spelling already on disk (matched like cleanup.py: case, "The", punctuation), so `band` lands in `The Band/`.
+- **Flags** per file: `exists` (same path), `duplicate` (same normalised title already on that album), `conflict` (two import files collide),
+  `error`; per album: no album/album artist tag, no cover image. WAV has no tags: filed by name only.
+- **Apply**: per file copy to `<dest>.part`, size check, rename, then the tag fixes go into the *library copy* through `tagwrite.write_tags`
+  (so they land in `tag-journal.jsonl` and `rune tags --undo` can revert them), then the source is deleted (move mode, the default; `--copy`
+  keeps it). A folder cover image is copied as `cover.<ext>` (skipped if the album has one). Emptied source folders are pruned up to the scanned root.
+  A bad file is reported and the rest go on. Never overwrites. After an import the page rescans the library.
+- **Undo**: `data/import-journal.jsonl` (gitignored; per batch: src, dest, copied / source-removed). `rune import --undo [BATCH] --apply`
+  moves files back to where they came from (or deletes the library copy of a `--copy` import). Tag fixes ride along with the file.
+- CLI: `bin/rune import FOLDER [--apply] [--copy] [--no-tags] [--json]`; uses the index cached at Rune's last start for duplicate checks.
+  Server: `POST /api/import/scan {path}`, `POST /api/import/apply {path, albums, skip, move}` (rescans server-side, never trusts a client plan,
+  refuses folders inside the library), `GET /api/import/progress`. Tests: `tests/test_importer.py`.
+- Not done: fuzzy match against MusicBrainz/embedded art, cover-art resolution check, importing straight from the page's file picker
+  (browser can't give a real path, so it is a typed path), auto-fixing the ⚠ issues from the page.

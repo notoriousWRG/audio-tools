@@ -65,14 +65,35 @@
   .ph.add { color: #7dd87d; } .ph.part { color: var(--accent2); } .ph.rm { color: #f55; }
   .it.sel .ph.on, .it.sel .ph.add, .it.sel .ph.part, .it.sel .ph.rm { color: #fff; }
   .ph.rm svg { stroke-dasharray: 3 2; }
-  #card { margin-left: 28px; display: none; align-items: center; gap: 14px; color: var(--muted); font-size: 15px; }
-  #card.show { display: flex; }
-  #card b { color: var(--fg); font-weight: 400; } .gain { color: #7dd87d; } .loss { color: #f55; }
-  #card button { background: linear-gradient(90deg, var(--accent), var(--accent2)); border: 0; color: #fff; padding: 5px 14px; font: inherit; cursor: pointer; }
-  #card button:disabled { background: #fff2; color: var(--muted); cursor: default; }
-  #card label { cursor: pointer; }
-  #cprog { padding: 0 28px; color: var(--accent2); font-size: 14px; min-height: 0; }
-  #cprog:empty { display: none; } #cprog .err { color: #f55; }
+  #devbtn { cursor: pointer; margin-left: 28px; } #devbtn.on { color: var(--fg); }
+  #devbtn i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #7dd87d; margin-left: 7px; vertical-align: 1px; }
+  .gain { color: #7dd87d; } .loss { color: #f55; }
+  .it.picked { background: #8a7cf533; box-shadow: inset 3px 0 var(--accent2); } .it.picked.sel { background: linear-gradient(90deg, var(--accent), var(--accent2)); }
+  #tray { display: none; align-items: center; gap: 14px; padding: 8px 28px; background: #000d; border-top: 1px solid #fff2; font-size: 15px; }
+  #tray.show { display: flex; } #tray b { font-weight: 600; } #tray .sum { flex: 1; color: var(--muted); }
+  #tray button, #dev button.go { border: 0; background: linear-gradient(90deg, var(--accent), var(--accent2)); color: #fff; padding: 5px 14px; font: inherit; cursor: pointer; }
+  #tray button.plain, #dev button.plain { background: #fff2; color: var(--fg); }
+  #tray button:disabled, #dev button:disabled { opacity: .4; cursor: default; }
+  #tray select { background: #000a; border: 1px solid #fff3; color: var(--fg); padding: 4px 8px; font: inherit; }
+  #dev { position: fixed; right: 0; top: 58px; bottom: 92px; width: min(440px, 94vw); z-index: 8; display: none; flex-direction: column; background: #0b0d12f2; border-left: 1px solid #fff3; }
+  #dev.show { display: flex; }
+  #devhd { display: flex; align-items: center; gap: 8px; padding: 10px 16px 4px; } #devhd h2 { flex: 1; margin: 0; font: 400 24px Uncial, Selawik, "Segoe UI", system-ui, sans-serif; }
+  #devhd button, .dact button { background: none; border: 1px solid #fff3; color: var(--muted); padding: 3px 11px; font: inherit; font-size: 14px; cursor: pointer; border-radius: 6px; }
+  #devhd button:hover, .dact button:hover { color: var(--fg); border-color: var(--accent2); }
+  #devbody { flex: 1; overflow-y: auto; padding: 4px 16px 12px; font-size: 14px; }
+  .dcard { padding: 9px 12px; margin: 6px 0; border: 1px solid #fff2; cursor: pointer; border-radius: 6px; } .dcard:hover { border-color: #fff5; }
+  .dcard.act { border-color: var(--accent2); background: #8a7cf51a; } .dcard b { font-weight: 600; } .dcard small, #devbody small, .dsum { color: var(--muted); }
+  .dcard .st { float: right; color: var(--muted); } .dcard.ok .st { color: #7dd87d; }
+  #devbody { overflow-x: hidden; } .dsum { word-break: break-all; } #dev button { border: 0; }
+  .dsum div { padding: 1px 0; } .dsum b { color: var(--fg); font-weight: 400; }
+  .dact { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+  .dban { padding: 8px 10px; margin: 8px 0; background: #fff1; border-radius: 6px; } .dban button { margin-left: 6px; }
+  #devprog { margin: 8px 0; color: var(--accent2); } #devprog .err { color: #f55; font-size: 13px; } #devprog .fl { max-height: 90px; overflow-y: auto; }
+  #devfind { width: 100%; background: #000a; border: 1px solid #fff3; color: var(--fg); padding: 5px 8px; font: inherit; margin: 6px 0; }
+  details.dg > summary { cursor: pointer; padding: 3px 0; list-style: none; display: flex; gap: 8px; align-items: center; } details.dg > summary::-webkit-details-marker { display: none; }
+  details.dg > summary::before { content: '▸'; color: var(--muted); width: 10px; } details.dg[open] > summary::before { content: '▾'; }
+  details.dg > div { padding-left: 18px; } .dt { display: flex; gap: 8px; align-items: center; padding: 1px 0; } .dt span, details.dg > summary span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #devrm { position: sticky; bottom: -12px; display: none; gap: 8px; align-items: center; padding: 8px 0; background: #0b0d12; } #devrm.show { display: flex; } #devrm span { flex: 1; }
   header .tabs { display: flex; gap: 20px; }
   header .tabs a { cursor: pointer; color: var(--muted); font-size: 20px; } header .tabs a.on { color: var(--fg); }
   body.pv main { grid-template-columns: 1fr 2.4fr; } body.pv #albumscol { display: none; }
@@ -103,6 +124,14 @@
   #cltabs { padding: 0 18px 8px; display: flex; flex-wrap: wrap; gap: 6px; } #cltabs a { cursor: pointer; padding: 3px 10px; border: 1px solid #fff3; color: var(--muted); font-size: 14px; } #cltabs a.on { color: var(--fg); border-color: var(--accent); }
   #clres { overflow-y: auto; flex: 1; padding: 0 18px 8px; font-size: 14px; } #clres .d { padding: 5px 0; border-bottom: 1px solid #fff1; } #clres small { color: var(--muted); } #clres .best { color: var(--accent); }
   #clclose { align-self: flex-end; margin: 0 18px 14px; background: none; border: 1px solid #fff3; color: var(--muted); padding: 5px 14px; font: inherit; cursor: pointer; }
+  #ip { position: fixed; inset: 0; background: #000b; z-index: 20; display: none; align-items: center; justify-content: center; } #ip.show { display: flex; }
+  #ipbox { width: min(940px, 95vw); max-height: 88vh; display: flex; flex-direction: column; background: #101014; border: 1px solid #fff3; }
+  #ipbox h2 { margin: 0; padding: 14px 18px 2px; font-weight: 300; font-size: 24px; } #ipbox .sub { padding: 0 18px 8px; color: var(--muted); font-size: 14px; }
+  #ipbar { display: flex; gap: 8px; padding: 0 18px 10px; } #ippath { flex: 1; padding: 7px 10px; background: #000a; border: 1px solid #fff3; color: var(--fg); font: inherit; }
+  #ipbox button { background: none; border: 1px solid #fff3; color: var(--fg); padding: 5px 14px; font: inherit; cursor: pointer; } #ipbox button.go { border-color: var(--accent); } #ipbox button:disabled { opacity: .4; cursor: default; }
+  #ipres { overflow-y: auto; flex: 1; padding: 0 18px 8px; font-size: 14px; } #ipres .al { padding: 8px 0; border-bottom: 1px solid #fff1; } #ipres small { color: var(--muted); } #ipres .iss { color: #e8b04a; } #ipres .tr { padding-left: 24px; } #ipres .bad { color: #e0707a; }
+  #ipres .chg { padding-left: 24px; color: var(--muted); font-size: 13px; }
+  #ipfoot { display: flex; gap: 12px; align-items: center; padding: 8px 18px 14px; } #ipfoot .st { flex: 1; color: var(--muted); font-size: 14px; }
   #ckclose { align-self: flex-end; margin: 0 18px 14px; background: none; border: 1px solid #fff3; color: var(--muted); padding: 5px 14px; font: inherit; cursor: pointer; }
   #mmbox { width: min(720px, 92vw); max-height: 82vh; display: flex; flex-direction: column; background: #101014; border: 1px solid #fff3; }
   #mmbox h2 { margin: 0; padding: 14px 18px 2px; font-weight: 300; font-size: 24px; }
@@ -162,20 +191,22 @@
   #gebody .pv { padding: 8px 0; } #gebody .pv div { font-size: 13px; color: var(--muted); } #gebody .pv code { color: var(--fg); }
 </style></head><body>
 <header>
-  <h1>rune</h1><span class="tabs"><a id="tabc" class="on">collection</a><a id="tabp">playlists</a></span><a id="rescan" title="rescan the library for new files">↻ rescan</a><a id="chkbtn" title="tracks missing tags or covers (read-only)">missing tags</a><a id="clbtn" title="duplicate tracks, duplicate/split albums, album artists (read-only)">duplicates &amp; albums</a>
-  <div id="card"></div>
+  <h1>rune</h1><span class="tabs"><a id="tabc" class="on">collection</a><a id="tabp">playlists</a></span><a id="rescan" title="rescan the library for new files">↻ rescan</a><a id="chkbtn" title="tracks missing tags or covers (read-only)">missing tags</a><a id="impbtn" title="import new music: check tags, propose fixes, file it into the library">import</a><a id="clbtn" title="duplicate tracks, duplicate/split albums, album artists (read-only)">duplicates &amp; albums</a>
+  <a id="devbtn" title="devices: what is plugged in, what is on it, send music to it">devices</a>
   <div id="gdd"><button id="gbtn" aria-haspopup="listbox" aria-expanded="false" title="show only one genre">all genres</button><div id="glist" role="listbox" tabindex="-1"></div></div>
   <input id="q" type="search" placeholder="search">
 </header>
-<div id="cprog"></div>
 <main>
   <section class="col"><h2 id="h1c">artists</h2><div class="list" id="artists"></div></section>
   <section class="col" id="albumscol"><h2>albums</h2><div class="list" id="albums"></div></section>
   <section class="col"><h2>songs</h2><div id="selbar"></div><div class="list" id="songs"></div></section>
 </main>
+<div id="tray"></div>
+<div id="dev"><div id="devhd"><h2>devices</h2><button id="devref" title="look for devices again">↻ detect</button><button id="devx" title="close">✕</button></div><div id="devbody"></div></div>
 <div id="menu"></div>
 <div id="ge"><div id="gebox" role="dialog" aria-label="edit genres"><h2 id="getitle">genres</h2><div class="sub" id="gesub"></div><div id="gebody"></div><div id="gefoot"><span class="st" id="gest"></span><button id="gevoc">vocabulary…</button><button id="gepv">preview tag changes</button><button id="gesave" class="go">save</button><button id="geclose">close</button></div></div></div>
 <div id="cl"><div id="clbox"><h2>duplicates &amp; albums</h2><div class="sub" id="clsub"></div><div id="cltabs"></div><div id="clres"></div><button id="clclose">close</button></div></div>
+<div id="ip"><div id="ipbox"><h2>import new music</h2><div class="sub" id="ipsub">type or paste the folder that holds the new music; nothing is touched until you press import</div><div id="ipbar"><input id="ippath" placeholder="/path/to/new/music" spellcheck="false"><button id="ipscan">check</button></div><div id="ipres"></div><div id="ipfoot"><label><input type="checkbox" id="ipcopy"> keep the originals (copy)</label><label title="albums with unreadable files (unfinished download) are held back unless this is ticked; the unreadable files stay in place for a later import"><input type="checkbox" id="ippartial"> import readable tracks of incomplete albums</label><span class="st" id="ipst"></span><button id="ipgo" class="go" disabled>import</button><button id="ipclose">close</button></div></div></div>
 <div id="ck"><div id="ckbox"><h2>missing tags</h2><div class="sub" id="cksub"></div><div id="cktabs"></div><div id="ckres"></div><button id="ckclose">close</button></div></div>
 <div id="mm"><div id="mmbox"><h2>match to a file in your library</h2><div class="sub" id="mmsub"></div><input id="mmq" type="search" placeholder="search your library"><div id="mmres"></div><button id="mmclose">cancel</button></div></div>
 <div id="queue"><h2>queue <button id="qclear">clear</button></h2><div class="list" id="qlist"></div></div>
@@ -238,10 +269,11 @@ function row(cls, html, onclick, ondbl, onadd, tl) {
   if (onadd) { const b = document.createElement('button'); b.className = 'add'; b.textContent = '+'; b.title = 'add to queue';
     b.onclick = e => { e.stopPropagation(); onadd(); }; b.ondblclick = e => e.stopPropagation(); d.append(b); }
   if (tl) d.oncontextmenu = e => { e.preventDefault(); menu(e, tl); };
-  if (tl) { const b = document.createElement('button'), v = cstate(tl);
-    b.className = 'ph ' + v; b.dataset.tl = ''; b.title = {on:'on phone — click to remove', add:'will be copied on sync', part:'some on phone — click to add the rest', rm:'will be removed on sync — click to keep', '':'add to phone'}[v];
-    b.innerHTML = PHONE; b.onclick = e => { e.stopPropagation(); wantToggle(tl); }; b.ondblclick = e => e.stopPropagation();
-    d.insertBefore(b, d.querySelector('.add')); }
+  if (tl) { const v = cstate(tl); if (v) {
+    const b = document.createElement('button'); b.className = 'ph ' + v; b.dataset.tl = '';
+    b.title = (v === 'on' ? 'on ' : 'some on ') + devLabel() + ' — click to see it in the device pane';
+    b.innerHTML = PHONE; b.onclick = e => { e.stopPropagation(); showOnDevice(tl); }; b.ondblclick = e => e.stopPropagation();
+    d.insertBefore(b, d.querySelector('.add')); } }
   return d;
 }
 let plSp = null, view = 'collection', pls = {lists: [], favs: new Set()}, selPl = null, plEntries = [];
@@ -280,7 +312,7 @@ $('rescan').onclick = async () => {
   $('rescan').textContent = '↻ scanning…';
   await post('/api/rescan');
   tracks = await (await fetch('/api/library')).json(); byId = {}; tracks.forEach(addById); fillGenres();
-  group(); await Promise.all([loadCard(), loadPls()]); if (view === 'playlists' && selPl) await openPl(selPl); else draw();
+  group(); await Promise.all([loadDevs(), loadPls()]); if (view === 'playlists' && selPl) await openPl(selPl); else draw();
   $('rescan').textContent = '↻ rescan';
 };
 // missing-metadata worklist (read-only; fix with `rune tags` or a cleanup rule)
@@ -464,6 +496,48 @@ function drawCl() {
 async function loadCl() { drawCl(); if (!clData[clKind]) { clData[clKind] = await (await fetch('/api/check/' + clKind)).json(); } drawCl(); }
 $('clbtn').onclick = () => { $('cl').classList.add('show'); clData = {}; loadCl(); };
 $('clclose').onclick = () => $('cl').classList.remove('show');
+// import new music (#84): check = read-only proposal; import rescans on the server, copies/moves, writes tag fixes (journalled)
+let ipPlan = null;
+const ipPost = (act, body) => fetch('/api/import/' + act, {method: 'POST', body: JSON.stringify(body)}).then(async r => ({ok: r.ok, d: await r.json()}));
+function drawIp() {
+  const p = ipPlan, el = $('ipres'); if (!p) { el.textContent = ''; return; }
+  el.innerHTML = p.albums.map((a, i) => {
+    const part = $('ippartial').checked, done = a.status === 'already imported' || (a.status === 'incomplete' && !part);
+    return `<div class="al"><label><input type="checkbox" data-a="${i}" ${done ? '' : 'checked'} ${done ? 'disabled' : ''}> <b>${esc(a.artist)} / ${esc(a.album)}</b></label> <small>${a.year || ''} · ${a.tracks.length} tracks · ${esc(a.status)}${a.multi_disc ? ' · multi-disc' : ''}${a.cover ? ' · cover found' : ''}</small>` +
+      a.issues.map(x => `<div class="iss">⚠ ${esc(x)}</div>`).join('') +
+      a.tracks.map((t, j) => `<div class="tr"><label><input type="checkbox" data-a="${i}" data-t="${j}" ${t.status === 'new' && !(a.status === 'incomplete' && !part) ? 'checked' : 'disabled'}> ${esc(t.dest.split('/').slice(2).join('/') || t.dest)}</label> <small class="${t.status === 'new' ? '' : 'bad'}">${t.status === 'new' ? '' : esc(t.status) + ' '}${esc(t.note)}</small>` + (Object.keys(t.changes).length ? `<div class="chg">tag fixes: ${Object.entries(t.changes).map(([k, v]) => esc(k) + ' → ' + esc(v)).join(' · ')}</div>` : '') + '</div>').join('') + '</div>';
+  }).join('') || '<div class="empty">no audio files found there</div>';
+  const n = p.albums.reduce((s, a) => s + (a.status === 'incomplete' && !$('ippartial').checked ? 0 : a.tracks.filter(t => t.status === 'new').length), 0);
+  $('ipst').textContent = `${p.files} files in ${p.albums.length} albums · ${n} ready to import`; $('ipgo').disabled = !n;
+}
+$('impbtn').onclick = () => { $('ip').classList.add('show'); $('ippath').focus(); };
+$('ippartial').onchange = drawIp;
+$('ipclose').onclick = () => $('ip').classList.remove('show');
+$('ipscan').onclick = async () => {
+  $('ipst').textContent = 'checking…'; $('ipgo').disabled = true; ipPlan = null; drawIp();
+  const {ok, d} = await ipPost('scan', {path: $('ippath').value}); if (!ok) { $('ipst').textContent = d.error; return; }
+  ipPlan = d; drawIp();
+};
+$('ippath').onkeydown = e => { if (e.key === 'Enter') $('ipscan').click(); };
+$('ipgo').onclick = async () => {
+  const albums = [], skip = {};
+  ipPlan.albums.forEach((a, i) => {
+    const on = [...document.querySelectorAll(`#ipres input[data-a="${i}"][data-t]`)].filter(c => !c.disabled);
+    if (!on.some(c => c.checked)) return; albums.push(a.key);
+    const off = on.filter(c => !c.checked).map(c => a.tracks[c.dataset.t].src); if (off.length) skip[a.key] = off;
+  });
+  const mv = !$('ipcopy').checked;
+  if (!albums.length || !confirm(`${mv ? 'Move' : 'Copy'} ${albums.length} album(s) into the library and write the proposed tag fixes into the library copies?`)) return;
+  $('ipgo').disabled = true;
+  const {ok, d} = await ipPost('apply', {path: $('ippath').value, albums, skip, move: mv, allow_partial: $('ippartial').checked}); if (!ok) { $('ipst').textContent = d.error; return; }
+  for (;;) {
+    await new Promise(r => setTimeout(r, 600)); const j = await (await fetch('/api/import/progress')).json();
+    if (j.state === 'running') { $('ipst').textContent = `importing ${j.done}/${j.total}: ${j.current}`; continue; }
+    const r = j.result; $('ipst').textContent = `imported ${r.done}, skipped ${r.skipped}${r.held.length ? ', held back ' + r.held.length : ''}, ${r.errors.length} errors · batch ${r.batch} (undo: rune import --undo ${r.batch} --apply)`;
+    if (r.errors.length) $('ipres').innerHTML = r.errors.map(e => `<div class="al bad">${esc(e.dest || e.src)}: ${esc(e.error)}</div>`).join('') + $('ipres').innerHTML; else { ipPlan = null; $('ipres').innerHTML = '<div class="empty">done. The library has been rescanned.</div>'; }
+    reloadLib(); break;
+  }
+};
 $('ckclose').onclick = () => $('ck').classList.remove('show');
 $('tabc').onclick = () => setView('collection'); $('tabp').onclick = () => setView('playlists');
 async function openPl(name) {
@@ -563,11 +637,10 @@ function plPlay(name) {
 }
 async function plDevice(l, k) {
   if (k === 'current') { await post('/api/playlist/device', {name: l.name, on: false}); return loadPls(); }
-  if (cardBusy) return;
-  cardBusy = true; renderCard();
+  if (sending) return;
   const r = await fetch('/api/playlist/device', {method: 'POST', body: JSON.stringify({name: l.name, on: true})});
-  if (!r.ok) { alert((await r.json()).error); cardBusy = false; renderCard(); return; }
-  cprog();
+  if (!r.ok) { alert((await r.json()).error); return; }
+  sending = true; openDev(); watchSend();
 }
 function addToPlaylist(name, list) {
   return post('/api/playlist/add', {name, files: list.map(t => t.id)}).then(loadPls).then(() => { if (list.length > 1 && list.every(t => msel.has(t.id))) clearSel(); });
@@ -576,6 +649,7 @@ function menu(e, list, editable) {
   const m = $('menu'); m.textContent = '';
   const item = (label, fn, cls) => { const d = document.createElement('div'); d.textContent = label; if (cls) d.className = cls; if (fn) d.onclick = () => { m.style.display = 'none'; fn(); }; m.append(d); };
   item('play', () => playList(list)); item('add to queue', () => addList(list));
+  if (canSend()) item('send to ' + devLabel(), () => sendFiles(list.map(t => t.id)));
   if (editable) item('edit genres…', () => openGenreEditor({mode: 'tracks', tracks: list}));
   item('add to playlist', null, 'sep');
   item('＋ new playlist…', async () => {
@@ -592,74 +666,236 @@ document.addEventListener('click', () => $('menu').style.display = 'none');
 document.addEventListener('scroll', e => { if (e.target !== $('menu')) $('menu').style.display = 'none'; }, true);   // scrolling the menu itself must not close it
 
 const PHONE = '<svg viewBox="0 0 14 20"><rect x="1.5" y="1" width="11" height="18" rx="2"/><line x1="5" y1="16" x2="9" y2="16"/></svg>';
-let card = {mounted: false, on: new Set(), want: new Set()}, cardBusy = false;
-function cstate(list) {
-  let w = 0, any = false;
-  for (const t of list) { if (card.want.has(t.id)) w++; if (card.on.has(t.id)) any = true; }
-  if (!w) return any ? 'rm' : '';
-  if (w < list.length) return 'part';
-  return list.every(t => card.on.has(t.id)) ? 'on' : 'add';
-}
-function wantToggle(list) {
-  const on = !list.every(t => card.want.has(t.id));
-  list.forEach(t => on ? card.want.add(t.id) : card.want.delete(t.id));
-  post('/api/card/want', {files: list.map(t => t.id), on}).then(loadCard);
-  draw(); renderCard();
-}
+// ---- devices (#88): the pane, the selection tray, and sending
+let devSig = '', devs = [], active = 'card', dd = null, onSet = new Set(), sending = false, devOpen = false, reveal = null, devq = '', dsel = new Set(), lastRes = null, prog = null;
+let asel = new Set(), bsel = new Set(), aAnchor = null, planTimer = 0, plan = null, planTok = 0, mounted = {};
 const gb = b => b == null ? '?' : b >= 1e9 ? (b/1e9).toFixed(1) + ' GB' : (b/1e6).toFixed(0) + ' MB';
-async function loadCard() {
-  try {
-    const c = await (await fetch('/api/card')).json();
-    card = {...c, on: new Set(c.on), want: new Set(c.want)};
-  } catch (e) { return; }
-  renderCard(); if (!cardBusy) { const y = ['artists','albums','songs'].map(i => $(i).scrollTop); draw(); ['artists','albums','songs'].forEach((i, k) => $(i).scrollTop = y[k]); }
+const actDev = () => devs.find(d => d.id === active);
+const devLabel = () => (actDev() || {}).label || 'device';
+const canSend = () => { const d = actDev(); return !!d && d.can_send && !sending; };
+const ago = t => { if (!t) return 'never'; const m = Math.round((Date.now() / 1000 - t) / 60); return m < 2 ? 'just now' : m < 90 ? m + ' min ago' : m < 2880 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' days ago'; };
+function cstate(list) {                       // loaded icon: on the active device (all / some / none)
+  let n = 0; for (const t of list) if (onSet.has(t.id)) n++;
+  return !n ? '' : n === list.length ? 'on' : 'part';
 }
-function renderCard() {
-  const el = $('card'); el.classList.add('show');
-  if (!card.mounted) { el.innerHTML = `phone card not found (${esc(card.dest || '')})`; return; }
-  const add = card.addBytes || 0, rm = card.rmBytes || 0;
-  el.innerHTML = `<span>card: <b>${gb(card.free)}</b> free</span>` +
-    (card.add ? `<span class="gain">+${card.add} songs · ${gb(add)}</span>` : '') +
-    (card.rm ? `<span class="loss">−${card.rm} songs · ${gb(rm)}</span>` : '') +
-    (card.rm ? `<label><input type="checkbox" id="crm"> also remove</label>` : '') +
-    (card.hearts ? `<span class="gain">♥ ${card.hearts} hearts to sync</span>` : '') +
-    (card.art ? `<span class="gain">${card.art} cover${card.art > 1 ? 's' : ''} to add</span>` : '') +
-    `<button id="capply" ${(card.add || card.rm || card.hearts || card.art) && !cardBusy ? '' : 'disabled'}>${card.add || card.rm || card.hearts || card.art ? 'sync' : 'in sync'}</button>`;
-  if (card.free != null && add - rm > card.free) { el.querySelector('.gain').textContent += ' — too big'; el.querySelector('button').disabled = true; }
-  const b = $('capply'); if (b) b.onclick = applyCard;
+function showOnDevice(list) { reveal = new Set(list.map(t => t.id)); devq = ''; openDev(); renderDev(); }
+
+async function loadDevs(refresh) {
+  let j;
+  try { j = await (await fetch('/api/devices' + (refresh ? '?refresh=1' : ''))).json(); } catch (e) { return; }
+  const before = actDev(), old = devs; devs = j.devices;
+  if (!actDev()) active = 'card';
+  for (const d of devs) {                     // a device just appeared: show the pane
+    if (d.mounted && !mounted[d.id]) openDev();
+    mounted[d.id] = d.mounted;
+  }
+  const now = actDev();
+  if (!dd || dd.id !== active || (before && now && before.rev !== now.rev) || refresh) await loadDetail(); else paintDevBtn();
+  const sig = JSON.stringify(devs.map(d => [d.id, d.state, d.rev, d.last_send, d.capacity && d.capacity.free]));
+  if (devOpen && (sig !== devSig || refresh)) renderDev();
+  devSig = sig; paintPicks();
 }
-async function applyCard() {
-  const rmOn = $('crm') && $('crm').checked;
-  if (rmOn && !confirm(`Delete ${card.rm} songs from the phone card? Your library is not touched.`)) return;
-  cardBusy = true; renderCard();
-  const r = await fetch('/api/card/apply', {method:'POST', body: JSON.stringify({remove: !!rmOn})});
-  if (!r.ok) { alert((await r.json()).error); cardBusy = false; renderCard(); return; }
-  cprog();
+async function loadDetail() {
+  try { const d = await (await fetch('/api/device?id=' + encodeURIComponent(active))).json(); if (d.error) return; dd = d; } catch (e) { return; }
+  const prev = onSet.size; onSet = new Set(dd.on || []);
+  dsel = new Set([...dsel].filter(p => (dd.contents || []).some(c => c.p === p)));
+  paintDevBtn();
+  const y = ['artists', 'albums', 'songs'].map(i => $(i).scrollTop); draw(); ['artists', 'albums', 'songs'].forEach((i, k) => $(i).scrollTop = y[k]);
+  if (devOpen) renderDev();
 }
-async function cprog() {
-  const j = await (await fetch('/api/progress')).json(), p = $('cprog');
-  p.innerHTML = `${j.state === 'done' ? '✓ ' : ''}${j.state}: ${j.done}/${j.total} — ${j.encoded} converted, ${j.copied} copied, ${j.skipped} already there` +
-    (j.removed ? `, ${j.removed} removed` : '') +
-    (j.hearts && (j.hearts.to_pc || j.hearts.to_phone) ? `, ♥ ${j.hearts.to_pc} to PC, ${j.hearts.to_phone} to phone` : '') + (j.current ? ' · <span></span>' : '') +
-    (j.errors.length ? `<div class="err">${j.errors.length} errors: ${esc(j.errors.slice(0, 3).join(' | '))}</div>` : '');
-  if (j.current) p.querySelector('span').textContent = j.current;
-  if (j.state === 'running') return setTimeout(cprog, 800);
-  cardBusy = false; loadCard(); loadPls();
+function paintDevBtn() {
+  const b = $('devbtn'), any = devs.some(d => d.mounted);
+  b.innerHTML = 'devices' + (sending && prog ? ` · ${prog.done}/${prog.total}` : '') + (any ? '<i></i>' : '');
+  b.classList.toggle('on', devOpen);
+}
+function openDev() { devOpen = true; $('dev').classList.add('show'); paintDevBtn(); }
+function closeDev() { devOpen = false; reveal = null; $('dev').classList.remove('show'); paintDevBtn(); }
+$('devbtn').onclick = () => { if (devOpen) return closeDev(); openDev(); renderDev(); loadDevs(true); };
+$('devx').onclick = closeDev;
+$('devref').onclick = () => loadDevs(true);
+
+function renderDev() {
+  const el = $('devbody'); el.textContent = '';
+  const add = (html, cls) => { const d = document.createElement('div'); if (cls) d.className = cls; d.innerHTML = html; el.append(d); return d; };
+  if (!devs.length) add('<small>no devices found</small>');
+  for (const d of devs) {
+    const c = add(`<span class="st">${esc(d.state)}</span><b>${esc(d.label)}</b><br><small>${{card: 'SD card', mtp: 'phone, file transfer', disc: 'optical drive'}[d.kind] || d.kind}${d.mounted && d.tracks ? ` · ${d.tracks} ${d.kind === 'disc' ? 'audio tracks' : 'songs'}` : ''}</small>`, 'dcard' + (d.id === active ? ' act' : '') + (d.mounted ? ' ok' : ''));
+    c.onclick = () => { if (active === d.id) return; active = d.id; dd = null; reveal = null; dsel = new Set(); loadDetail(); };
+  }
+  const d = actDev(); if (!d) return;
+  const cap = d.capacity, sum = [];
+  if (cap && cap.total) sum.push(`<div class="pbar" title="${gb(cap.used)} used"><i style="width:${Math.round(100 * (cap.used || 0) / cap.total)}%"></i></div><div><b>${gb(cap.free)}</b> free of ${gb(cap.total)}</div>`);
+  else if (cap) sum.push(`<div><b>${gb(cap.free)}</b> free</div>`);
+  if (d.mounted && d.kind !== 'disc') sum.push(`<div><b>${d.tracks}</b> songs · <b>${d.albums}</b> albums</div>`);
+  sum.push(`<div>${esc(d.path)}${d.fs ? ' · ' + esc(d.fs) : ''}</div>`);
+  if (d.kind !== 'disc') sum.push(`<div>last send: ${ago(d.last_send)}</div>`);
+  if (d.note) sum.push(`<div>${d.slow ? '⚠ ' : ''}${esc(d.note)}</div>`);
+  add(sum.join(''), 'dsum');
+  const act = add('', 'dact'), btn = (label, fn, disabled) => { const b = document.createElement('button'); b.textContent = label; b.disabled = !!disabled; b.onclick = fn; act.append(b); };
+  const run = async (a, msg) => { const r = await fetch('/api/device/action', {method: 'POST', body: JSON.stringify({id: active, action: a})}); const j = await r.json(); if (!r.ok) alert(j.error); else if (msg) msg(j); loadDevs(true); };
+  if (d.kind !== 'disc') {
+    btn(dd && dd.hearts ? `♥ sync hearts (${dd.hearts})` : '♥ sync hearts', () => run('hearts', j => { if (j.hearts) lastNote(`hearts: ${j.hearts.to_pc} to PC, ${j.hearts.to_phone} to phone`); loadPls(); }), !d.mounted || sending);
+    btn('rescan device', () => run('rescan'), !d.mounted || sending);
+    btn('open folder', () => run('open'), !d.mounted);
+  }
+  btn('eject', () => run('eject'), !d.mounted || sending);
+  if (d.kind === 'disc') { add(`<small>${d.state === 'blank' ? 'blank disc: burning arrives with the disc work (#83)' : d.state === 'no disc' ? 'no disc in the drive' : 'contents and ripping arrive with the disc work (#83)'}</small>`); return; }
+  if (dd && dd.legacy) {
+    const b = add(`${dd.legacy} songs in your old wanted list. <button class="go">send them</button><button class="plain">discard</button>`, 'dban');
+    const go = act => async () => { const r = await fetch('/api/device/legacy', {method: 'POST', body: JSON.stringify({id: active, act})}); if (!r.ok) return alert((await r.json()).error); if (act === 'send') { sending = true; watchSend(); } loadDetail(); };
+    b.querySelector('.go').onclick = go('send'); b.querySelector('.plain').onclick = go('discard');
+  }
+  if (dd && dd.drift && dd.drift.n) {
+    const al = dd.drift.albums, b = add(`<b>${dd.drift.n} songs</b> have newer info in your library than on the phone (${al.length} album${al.length > 1 ? 's' : ''}). No audio is re-sent. ` +
+      `<button class="go">update phone info</button><details class="dg"><summary><span>which</span></summary><div>${al.map(a => `<div><small>${esc(a.artist)} — ${esc(a.album)}: ${a.n} · ${a.fields.join(', ')}</small></div>`).join('')}</div></details>`, 'dban');
+    b.querySelector('.go').onclick = async () => { const r = await fetch('/api/device/action', {method: 'POST', body: JSON.stringify({id: active, action: 'library'})}); if (!r.ok) return alert((await r.json()).error); lastNote('phone info updated'); loadDevs(true); };
+  }
+  if (dd && dd.art) add(`<small>${dd.art} cover${dd.art > 1 ? 's' : ''} will be added on the next send</small>`);
+  add('', 'prg').id = 'devprog'; paintProg();
+  if (!d.mounted || !dd || dd.id !== active) return;
+  add(`<b>on this device</b> ${reveal ? `<button class="plain" id="devall" style="margin-left:8px">show all</button>` : ''}`);
+  const f = document.createElement('input'); f.id = 'devfind'; f.placeholder = 'find on device'; f.value = devq; f.oninput = () => { devq = f.value; reveal = null; drawContents(); }; el.append(f);
+  const cb = document.createElement('div'); cb.id = 'devlist'; el.append(cb);
+  const rm = document.createElement('div'); rm.id = 'devrm'; el.append(rm);
+  if (reveal) $('devall').onclick = () => { reveal = null; renderDev(); };
+  drawContents();
+}
+function lastNote(t) { lastRes = {...(lastRes || {}), note: t}; paintProg(); }
+
+function drawContents() {
+  const box = $('devlist'); if (!box) return; box.textContent = '';
+  const q = devq.toLowerCase(), g = new Map();
+  for (const c of dd.contents) {
+    if (reveal && !reveal.has(c.r)) continue;
+    if (q && !c.p.toLowerCase().includes(q)) continue;
+    const parts = c.p.split('/'), ar = parts.length > 2 ? parts[0] : '(loose files)', al = parts.length > 2 ? parts[1] : parts.length > 1 ? parts[0] : '';
+    if (!g.has(ar)) g.set(ar, new Map()); const m = g.get(ar); if (!m.has(al)) m.set(al, []); m.get(al).push(c);
+  }
+  if (!g.size) { box.innerHTML = '<small>nothing</small>'; return; }
+  const sumb = es => es.reduce((a, c) => a + c.b, 0), cbx = es => { const c = document.createElement('input'); c.type = 'checkbox'; c._p = es.map(x => x.p);
+    c.onclick = e => e.stopPropagation(); c.onchange = () => { c._p.forEach(p => c.checked ? dsel.add(p) : dsel.delete(p)); syncCbs(); }; return c; };
+  const openAll = !!reveal || !!q;
+  for (const ar of [...g.keys()].sort((x, y) => ci(strip(x), strip(y)))) {
+    const albums = g.get(ar), all = [...albums.values()].flat(), det = document.createElement('details'); det.className = 'dg'; det.open = openAll && g.size <= 12;
+    const sm = document.createElement('summary'); sm.append(cbx(all)); sm.insertAdjacentHTML('beforeend', `<span>${esc(ar)}</span><small>${all.length} · ${gb(sumb(all))}</small>`); det.append(sm);
+    const body = document.createElement('div'); det.append(body);
+    const fill = () => { if (body.childElementCount) return;
+      for (const al of [...albums.keys()].sort(ci)) { const es = albums.get(al), d2 = document.createElement('details'); d2.className = 'dg'; d2.open = openAll;
+        const s2 = document.createElement('summary'); s2.append(cbx(es)); s2.insertAdjacentHTML('beforeend', `<span>${esc(al)}</span><small>${es.length} · ${gb(sumb(es))}</small>`); d2.append(s2);
+        const b2 = document.createElement('div'); d2.append(b2);
+        const fill2 = () => { if (b2.childElementCount) return; for (const c of es) { const r = document.createElement('div'); r.className = 'dt'; r.append(cbx([c]));
+          r.insertAdjacentHTML('beforeend', `<span title="${esc(c.p)}">${esc(c.p.split('/').pop())}</span><small>${gb(c.b)}</small>`); b2.append(r); } syncCbs(); };
+        d2.ontoggle = () => { if (d2.open) fill2(); }; if (d2.open) fill2(); body.append(d2); }
+      syncCbs(); };
+    det.ontoggle = () => { if (det.open) fill(); }; if (det.open) fill(); box.append(det);
+  }
+  syncCbs();
+}
+function syncCbs() {
+  document.querySelectorAll('#devlist input[type=checkbox]').forEach(c => { const n = c._p.filter(p => dsel.has(p)).length; c.checked = n === c._p.length && n > 0; c.indeterminate = n > 0 && n < c._p.length; });
+  const rm = $('devrm'); if (!rm) return;
+  const bytes = dd.contents.filter(c => dsel.has(c.p)).reduce((a, c) => a + c.b, 0);
+  rm.classList.toggle('show', dsel.size > 0);
+  rm.innerHTML = `<span>${dsel.size} selected · ${gb(bytes)}</span><button class="plain" id="rmclr">clear</button><button class="go" id="rmgo" ${sending ? 'disabled' : ''}>remove from device</button>`;
+  $('rmclr').onclick = () => { dsel = new Set(); syncCbs(); };
+  $('rmgo').onclick = async () => {
+    if (!confirm(`Remove ${dsel.size} songs from ${devLabel()}? Your library is not touched.`)) return;
+    const r = await fetch('/api/device/remove', {method: 'POST', body: JSON.stringify({id: active, paths: [...dsel]})});
+    if (!r.ok) return alert((await r.json()).error);
+    dsel = new Set(); sending = true; lastRes = null; watchSend();
+  };
+}
+
+// ---- sending
+async function sendFiles(ids) {
+  if (!ids.length) return;
+  const r = await fetch('/api/device/send', {method: 'POST', body: JSON.stringify({id: active, files: ids})});
+  const j = await r.json(); if (!r.ok) return alert(j.error);
+  lastRes = null; sending = true; openDev(); watchSend();
+}
+async function watchSend() {
+  const j = await (await fetch('/api/progress')).json(); prog = j; paintProg(); paintDevBtn();
+  if (j.state === 'running') return setTimeout(watchSend, 700);
+  sending = false; lastRes = {...(lastRes || {}), ...j}; paintProg(); paintDevBtn(); loadDevs(true); loadPls(); paintPicks();
+}
+function paintProg() {
+  const el = $('devprog'); if (!el) return;
+  const j = sending ? prog : lastRes && lastRes.state ? lastRes : null;
+  if (!j) { el.innerHTML = lastRes && lastRes.note ? esc(lastRes.note) : ''; return; }
+  const sent = j.copied + j.encoded, there = (j.already || 0) + j.skipped, run = j.state === 'running';
+  el.innerHTML = (run ? `sending ${j.done}/${j.total}` : '✓ done') + ` — <span class="gain">${sent} sent</span> · ${j.updated} updated · ${there} already there · ` +
+    `<span class="${j.failed.length ? 'loss' : ''}">${j.failed.length} failed</span>` + (j.removed ? ` · ${j.removed} removed` : '') +
+    (run && j.current ? '<br><small></small>' : '') + (j.hearts && (j.hearts.to_pc || j.hearts.to_phone) ? `<br>♥ ${j.hearts.to_pc} to PC, ${j.hearts.to_phone} to phone` : '') +
+    (j.errors && j.errors.length ? `<div class="err fl">${j.errors.map(esc).join('<br>')}</div>` : '') + (!run && j.failed.length ? ' <button class="go" id="devretry">retry failed</button>' : '') +
+    (lastRes && lastRes.note ? `<br>${esc(lastRes.note)}` : '');
+  if (run && j.current) el.querySelector('small').textContent = j.current;
+  const rt = $('devretry'); if (rt) rt.onclick = () => sendFiles(j.failed);
+}
+
+// ---- picking artists / albums (songs keep their own multi-select, msel) and the tray
+const artistNames = () => [...artists.keys()].sort((x, y) => ci(strip(x), strip(y)));
+function pickArtist(e, n, names) {
+  if (e.shiftKey && aAnchor != null && names.includes(aAnchor)) {
+    const a = Math.min(names.indexOf(aAnchor), names.indexOf(n)), b = Math.max(names.indexOf(aAnchor), names.indexOf(n));
+    if (!(e.ctrlKey || e.metaKey)) asel = new Set(); for (let k = a; k <= b; k++) asel.add(names[k]);
+  } else if (e.ctrlKey || e.metaKey) { asel.has(n) ? asel.delete(n) : asel.add(n); aAnchor = n; }
+  else { aAnchor = n; selArtist = n; selAlbum = null; draw(); return; }
+  paintPicks();
+}
+let bAnchor = null;
+function pickAlbum(e, al, list) {
+  if (e.shiftKey && bAnchor && list.some(x => x.dir === bAnchor)) {
+    const ks = list.map(x => x.dir), a = Math.min(ks.indexOf(bAnchor), ks.indexOf(al.dir)), b = Math.max(ks.indexOf(bAnchor), ks.indexOf(al.dir));
+    if (!(e.ctrlKey || e.metaKey)) bsel = new Set(); for (let k = a; k <= b; k++) bsel.add(ks[k]);
+  } else if (e.ctrlKey || e.metaKey) { bsel.has(al.dir) ? bsel.delete(al.dir) : bsel.add(al.dir); bAnchor = al.dir; }
+  else { bAnchor = al.dir; selAlbum = al; drawAlbums(); drawSongs(); mark(); return; }
+  paintPicks();
+}
+function pickedTracks() {
+  const m = new Map();
+  selTracks().forEach(t => m.set(t.id, t));
+  asel.forEach(n => artists.has(n) && artistTracks(n).forEach(t => m.set(t.id, t)));
+  if (bsel.size) for (const a of artists.values()) for (const al of a.values()) if (bsel.has(al.dir)) al.tr.forEach(t => m.set(t.id, t));
+  return [...m.values()];
+}
+function paintPicks() {
+  document.querySelectorAll('#artists .it[data-a]').forEach(d => d.classList.toggle('picked', asel.has(d.dataset.a)));
+  document.querySelectorAll('#albums .it[data-d]').forEach(d => d.classList.toggle('picked', bsel.has(d.dataset.d)));
+  const tray = $('tray'), multi = asel.size || bsel.size || msel.size > 1;
+  if (!multi || view !== 'collection') { tray.classList.remove('show'); return; }
+  const tl = pickedTracks(), ids = tl.map(t => t.id);
+  const parts = [asel.size && `${asel.size} artist${asel.size > 1 ? 's' : ''}`, bsel.size && `${bsel.size} album${bsel.size > 1 ? 's' : ''}`, msel.size > 1 && `${msel.size} songs`].filter(Boolean);
+  const sendable = devs.filter(d => d.can_send);
+  tray.innerHTML = `<b>${parts.join(' + ')}</b><span class="sum" id="trsum">${tl.length} songs…</span>` +
+    (sendable.length > 1 ? `<select id="trdev">${sendable.map(d => `<option value="${esc(d.id)}" ${d.id === active ? 'selected' : ''}>${esc(d.label)}</option>`).join('')}</select>` : '') +
+    `<button id="trsend" disabled>${sendable.length ? 'send to ' + esc(devLabel()) : 'no device'}</button><button class="plain" id="trclr">clear</button>`;
+  tray.classList.add('show');
+  $('trclr').onclick = clearPicks;
+  if ($('trdev')) $('trdev').onchange = e => { active = e.target.value; dd = null; loadDetail(); };
+  $('trsend').onclick = () => sendFiles(ids);
+  clearTimeout(planTimer); const tok = ++planTok;
+  if (!canSend()) { $('trsum').textContent = `${tl.length} songs` + (sending ? ' — a send is running' : ''); return; }
+  planTimer = setTimeout(async () => {
+    const r = await fetch('/api/device/plan', {method: 'POST', body: JSON.stringify({id: active, files: ids})}); if (tok !== planTok || !r.ok) return;
+    const p = await r.json(), s = $('trsum'); if (!s) return;
+    s.innerHTML = `${p.new.length} new · ${p.changed.length} updated · ${p.same.length} already there · ~${gb(p.bytes)}` + (p.fits ? '' : ` <span class="loss">— too big (${gb(p.free)} free)</span>`);
+    $('trsend').disabled = !(p.new.length + p.changed.length) || !p.fits;
+  }, 250);
 }
 const playList = (list, i) => post('/api/player/play', {files: list.map(t => t.id), start: i || 0}).then(poll);
 const addList = list => post('/api/player/enqueue', {files: list.map(t => t.id)}).then(poll);
 
 function draw() { view === 'playlists' ? drawPlaylists() : drawColl(); }
 function drawColl() {
-  const names = [...artists.keys()].sort((x, y) => ci(strip(x), strip(y)));
+  const names = artistNames();
   if (!artists.has(selArtist)) { selArtist = null; selAlbum = null; }
   const ar = $('artists'); ar.textContent = '';
   ar.append(row(selArtist === null ? 'sel' : '', `<span class="t">all artists</span>`, () => { selArtist = null; selAlbum = null; draw(); }, () => playList(allTracks()), null, allTracks()));
   for (const n of names) {
-    const d = row(n === selArtist ? 'sel' : '', `<span class="t">${esc(n)}</span>`, () => { selArtist = n; selAlbum = null; draw(); }, () => playList(artistTracks(n)), () => addList(artistTracks(n)), artistTracks(n));
-    d.insertBefore(genreBtn(() => openGenreEditor({mode: 'artist', artist: n})), d.querySelector('.ph')); ar.append(d);
+    const d = row(n === selArtist ? 'sel' : '', `<span class="t">${esc(n)}</span>`, e => pickArtist(e, n, names), () => playList(artistTracks(n)), () => addList(artistTracks(n)), artistTracks(n));
+    d.dataset.a = n; d.insertBefore(genreBtn(() => openGenreEditor({mode: 'artist', artist: n})), d.querySelector('.ph, .add')); ar.append(d);
   }
-  drawAlbums(); drawSongs(); mark();
+  drawAlbums(); drawSongs(); mark(); paintPicks();
 }
 const genreBtn = fn => { const b = document.createElement('button'); b.className = 'lnk'; b.textContent = 'genres'; b.title = 'edit genres'; b.onclick = e => { e.stopPropagation(); fn(); }; b.ondblclick = e => e.stopPropagation(); return b; };
 function drawAlbums() {
@@ -670,9 +906,10 @@ function drawAlbums() {
   for (const al of list) {
     const d = row(al === selAlbum ? 'sel' : '',
       `<div class="art" style="background-image:url('/art?dir=${encodeURIComponent(al.dir)}')"></div><span class="t">${esc(al.name)}<br><small>${al.y || ''} · ${al.tr.length} songs</small></span>`,
-      () => { selAlbum = al; drawAlbums(); drawSongs(); mark(); }, () => playList(al.tr), () => addList(al.tr), al.tr);
-    d.insertBefore(genreBtn(() => openGenreEditor({mode: 'artist', artist: selArtist})), d.querySelector('.ph')); el.append(d);
+      e => pickAlbum(e, al, list), () => playList(al.tr), () => addList(al.tr), al.tr);
+    d.dataset.d = al.dir; d.insertBefore(genreBtn(() => openGenreEditor({mode: 'artist', artist: selArtist})), d.querySelector('.ph, .add')); el.append(d);
   }
+  paintPicks();
 }
 // multi-select in the songs pane: click = one, ctrl/cmd-click = toggle, shift-click = range, ctrl+A = all
 let msel = new Set(), manchor = 0, shown = [];
@@ -686,8 +923,10 @@ function paintSel() {
     $('selpl').onclick = e => { e.stopPropagation(); const r = e.currentTarget.getBoundingClientRect(); menu({clientX: r.left, clientY: r.bottom}, selTracks()); };
     $('selclr').onclick = clearSel;
   }
+  paintPicks();
 }
 function clearSel() { msel = new Set(); paintSel(); }
+function clearPicks() { asel = new Set(); bsel = new Set(); msel = new Set(); paintSel(); }
 function pickSong(e, i) {
   const id = shown[i].id;
   if (e.shiftKey) { const a = Math.min(manchor, i), b = Math.max(manchor, i); if (!(e.ctrlKey || e.metaKey)) msel = new Set(); for (let k = a; k <= b; k++) msel.add(shown[k].id); }
@@ -701,7 +940,9 @@ function drawSongs() {
   shown = list; const ids = new Set(list.map(t => t.id)); msel = new Set([...msel].filter(id => ids.has(id)));
   if (!list.length) { el.innerHTML = '<div class="empty">no songs</div>'; paintSel(); return; }
   list.forEach((t, i) => {
-    const d = row('s', `<span class="num">${selAlbum && t.n ? t.n : ''}</span><span class="t">${esc(t.title)}${!selAlbum ? ` <small>${esc(t.album)}</small>` : ''}</span><small>${mmss(t.t)}</small>`,
+    const who = t.by && t.by.toLowerCase() !== t.artist.toLowerCase() ? t.by : '';   // track artist, only when it differs from the album artist (compilations, features)
+    const sub = [who, !selAlbum ? t.album : ''].filter(Boolean).map(esc).join(' · ');
+    const d = row('s', `<span class="num">${selAlbum && t.n ? t.n : ''}</span><span class="t">${esc(t.title)}${sub ? (who ? '<br>' : ' ') + `<small>${sub}</small>` : ''}</span><small>${mmss(t.t)}</small>`,
       e => pickSong(e, i),
       () => playList(list, i), () => addList([t]), [t]);
     d.oncontextmenu = e => { e.preventDefault(); if (!msel.has(t.id)) { msel = new Set([t.id]); manchor = i; paintSel(); } menu(e, msel.size > 1 ? selTracks() : [t], true); };
@@ -757,7 +998,8 @@ $('qclear').onclick = () => post('/api/player/clear').then(poll);
 $('q').oninput = e => { filter = e.target.value.trim(); group(); draw(); };
 document.addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT' && e.target.type === 'search') return;
-  if (e.key === 'Escape' && msel.size) return clearSel();
+  if (e.key === 'Escape' && (msel.size || asel.size || bsel.size)) return clearPicks();
+  if (e.key === 'Escape' && devOpen) return closeDev();
   if ((e.ctrlKey || e.metaKey) && e.key === 'a' && view === 'collection' && shown.length) { e.preventDefault(); msel = new Set(shown.map(t => t.id)); return paintSel(); }
   if (e.code === 'Space') { e.preventDefault(); $('pp').click(); }
 });
@@ -765,7 +1007,8 @@ document.addEventListener('keydown', e => {
 (async () => {
   tracks = await (await fetch('/api/library')).json();
   tracks.forEach(addById); fillGenres();
-  await Promise.all([loadCard(), loadPls()]); group(); draw(); poll();
-  fetch('/api/progress').then(r => r.json()).then(j => { if (j.state === 'running') { cardBusy = true; cprog(); } });
+  await Promise.all([loadDevs(), loadPls()]); group(); draw(); poll();
+  fetch('/api/progress').then(r => r.json()).then(j => { if (j.state === 'running') { sending = true; watchSend(); } });
+  setInterval(() => loadDevs(), 4000);
 })();
 </script></body></html>
