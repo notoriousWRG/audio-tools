@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>rune</title>
+<html lang="en"><head><meta charset="utf-8"><title>Rune</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.png" type="image/png" sizes="180x180">
 <link rel="alternate icon" href="/favicon.ico" sizes="any">
@@ -65,8 +65,15 @@
   .ph.add { color: #7dd87d; } .ph.part { color: var(--accent2); } .ph.rm { color: #f55; }
   .it.sel .ph.on, .it.sel .ph.add, .it.sel .ph.part, .it.sel .ph.rm { color: #fff; }
   .ph.rm svg { stroke-dasharray: 3 2; }
-  #devbtn { cursor: pointer; margin-left: 28px; } #devbtn.on { color: var(--fg); }
-  #devbtn i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #7dd87d; margin-left: 7px; vertical-align: 1px; }
+  :root { --dw: min(440px, 94vw); }
+  #devbtn { position: fixed; right: 0; top: 50%; transform: translateY(-50%); z-index: 9; cursor: pointer; writing-mode: vertical-rl; padding: 16px 9px; font-size: 17px;
+            background: #000d; border: 1px solid #fff3; border-right: 0; border-radius: 8px 0 0 8px; color: var(--muted); text-decoration: none; transition: right .18s; }
+  #devbtn:hover, #devbtn.on { color: var(--fg); } body.devopen #devbtn { right: var(--dw); }
+  #devbtn i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #7dd87d; margin-top: 8px; }
+  #mgd { position: relative; } #mgbtn { cursor: pointer; } #mgbtn::after { content: " ▾"; font-size: 14px; } #mgd.open #mgbtn { color: var(--fg); }
+  #mgmenu { display: none; position: absolute; left: 0; top: calc(100% + 6px); z-index: 15; min-width: 210px; background: #0b0f1af2; border: 1px solid #fff3; border-radius: 8px; padding: 4px 0; box-shadow: 0 8px 28px #000a; }
+  #mgd.open #mgmenu { display: block; } #mgmenu a { display: block; padding: 6px 16px; font-size: 16px; cursor: pointer; white-space: nowrap; } #mgmenu a:hover { background: linear-gradient(90deg, var(--accent), var(--accent2)); color: #fff; }
+  #mgmenu .msep { display: block; padding: 8px 16px 2px; margin-top: 4px; border-top: 1px solid #fff2; color: var(--muted); font-size: 12px; }
   .gain { color: #7dd87d; } .loss { color: #f55; }
   .it.picked { background: #8a7cf533; box-shadow: inset 3px 0 var(--accent2); } .it.picked.sel { background: linear-gradient(90deg, var(--accent), var(--accent2)); }
   #tray { display: none; align-items: center; gap: 14px; padding: 8px 28px; background: #000d; border-top: 1px solid #fff2; font-size: 15px; }
@@ -75,7 +82,7 @@
   #tray button.plain, #dev button.plain { background: #fff2; color: var(--fg); }
   #tray button:disabled, #dev button:disabled { opacity: .4; cursor: default; }
   #tray select { background: #000a; border: 1px solid #fff3; color: var(--fg); padding: 4px 8px; font: inherit; }
-  #dev { position: fixed; right: 0; top: 58px; bottom: 92px; width: min(440px, 94vw); z-index: 8; display: none; flex-direction: column; background: #0b0d12f2; border-left: 1px solid #fff3; }
+  #dev { position: fixed; right: 0; top: 58px; bottom: 92px; width: var(--dw); z-index: 8; display: none; flex-direction: column; background: #0b0d12f2; border-left: 1px solid #fff3; }
   #dev.show { display: flex; }
   #devhd { display: flex; align-items: center; gap: 8px; padding: 10px 16px 4px; } #devhd h2 { flex: 1; margin: 0; font: 400 24px Uncial, Selawik, "Segoe UI", system-ui, sans-serif; }
   #devhd button, .dact button { background: none; border: 1px solid #fff3; color: var(--muted); padding: 3px 11px; font: inherit; font-size: 14px; cursor: pointer; border-radius: 6px; }
@@ -191,8 +198,9 @@
   #gebody .pv { padding: 8px 0; } #gebody .pv div { font-size: 13px; color: var(--muted); } #gebody .pv code { color: var(--fg); }
 </style></head><body>
 <header>
-  <h1>rune</h1><span class="tabs"><a id="tabc" class="on">collection</a><a id="tabp">playlists</a></span><a id="rescan" title="rescan the library for new files">↻ rescan</a><a id="chkbtn" title="tracks missing tags or covers (read-only)">missing tags</a><a id="impbtn" title="import new music: check tags, propose fixes, file it into the library">import</a><a id="clbtn" title="duplicate tracks, duplicate/split albums, album artists (read-only)">duplicates &amp; albums</a>
-  <a id="devbtn" title="devices: what is plugged in, what is on it, send music to it">devices</a>
+  <h1>rune</h1><span class="tabs"><a id="tabc" class="on">collection</a><a id="tabp">playlists</a></span><div id="mgd"><a id="mgbtn" aria-haspopup="menu" aria-expanded="false" title="library management tools">manage</a><div id="mgmenu" role="menu">
+    <a id="rescan" title="rescan the library for new files">↻ rescan library</a><a id="impbtn" title="import new music: check tags, propose fixes, file it into the library">import new music</a>
+    <span class="msep">reports (read-only)</span><a id="chkbtn" title="tracks missing tags or covers">missing tags</a><a id="clbtn" title="duplicate tracks, duplicate/split albums, album artists">duplicates &amp; albums</a></div></div>
   <div id="gdd"><button id="gbtn" aria-haspopup="listbox" aria-expanded="false" title="show only one genre">all genres</button><div id="glist" role="listbox" tabindex="-1"></div></div>
   <input id="q" type="search" placeholder="search">
 </header>
@@ -201,6 +209,7 @@
   <section class="col" id="albumscol"><h2>albums</h2><div class="list" id="albums"></div></section>
   <section class="col"><h2>songs</h2><div id="selbar"></div><div class="list" id="songs"></div></section>
 </main>
+<a id="devbtn" title="devices: what is plugged in, what is on it, send music to it">devices</a>
 <div id="tray"></div>
 <div id="dev"><div id="devhd"><h2>devices</h2><button id="devref" title="look for devices again">↻ detect</button><button id="devx" title="close">✕</button></div><div id="devbody"></div></div>
 <div id="menu"></div>
@@ -706,10 +715,14 @@ async function loadDetail() {
 function paintDevBtn() {
   const b = $('devbtn'), any = devs.some(d => d.mounted);
   b.innerHTML = 'devices' + (sending && prog ? ` · ${prog.done}/${prog.total}` : '') + (any ? '<i></i>' : '');
-  b.classList.toggle('on', devOpen);
+  b.classList.toggle('on', devOpen); document.body.classList.toggle('devopen', devOpen);
 }
 function openDev() { devOpen = true; $('dev').classList.add('show'); paintDevBtn(); }
 function closeDev() { devOpen = false; reveal = null; $('dev').classList.remove('show'); paintDevBtn(); }
+const mgOpen = on => { $('mgd').classList.toggle('open', on); $('mgbtn').setAttribute('aria-expanded', on); };
+$('mgbtn').onclick = e => { e.stopPropagation(); mgOpen(!$('mgd').classList.contains('open')); };
+$('mgmenu').onclick = () => mgOpen(false);
+document.addEventListener('click', () => mgOpen(false));
 $('devbtn').onclick = () => { if (devOpen) return closeDev(); openDev(); renderDev(); loadDevs(true); };
 $('devx').onclick = closeDev;
 $('devref').onclick = () => loadDevs(true);
@@ -967,7 +980,7 @@ function renderNow() {
   $('dur').textContent = mmss(idle ? 0 : st.dur); $('cur').textContent = mmss(idle ? 0 : st.time);
   if (!seeking) { $('seek').max = st.dur || 1; $('seek').value = idle ? 0 : st.time; }
   if (document.activeElement !== $('vol')) $('vol').value = st.vol ?? 100;
-  document.title = idle ? 'music' : `${t.title} · ${t.by}`;
+  document.title = idle ? 'Rune' : `${t.title} · ${t.by}`;
 }
 function renderQueue() {
   const el = $('qlist'); el.textContent = '';
