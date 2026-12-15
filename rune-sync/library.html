@@ -517,8 +517,7 @@ function drawCl() {
     `<div class="d"><b>one album, several folders (${d.split.length})</b></div>` + d.split.slice(0, 200).map(e => `<div class="d">${esc(e.artist)} — ${esc(e.album)} <small>${e.folders.map(f => esc(f.folder) + ' (' + f.tracks + ')').join('; ')}</small></div>`).join('') +
     `<div class="d"><b>folders mixing albums (${d.mixed.length})</b></div>` + d.mixed.slice(0, 200).map(m => `<div class="d">${esc(m.folder)} <small>${m.tracks} tracks · ${m.albums} albums · ${m.kind}</small>` + m.groups.slice(0, 12).map(g => `<br><small>${esc(g.artist)} — ${esc(g.album)} (${g.tracks}) → ${esc(g.target)}</small>`).join('') + '</div>').join('');
   else if (d.items) h = d.items.slice(0, 400).map(i => `<div class="d"><small>${esc(i.kind)}</small> <b>${esc(i.where)}</b><br>${esc(i.what)}<br><small>→ ${esc(i.suggest)}</small>${i.fix ? `<br><small><code>${esc(i.fix)}</code></small>` : ''}</div>`).join('') + (d.items.length > 400 ? `<div class="d"><small>${d.items.length - 400} more: use  rune check ${clKind} --all</small></div>` : '') +
-    (d.notes || []).map(n => `<div class="d"><small>${esc(n)}</small></div>`).join('') +
-    (d.unlisted ? `<div class="d"><b>in no playlist: ${d.unlisted_songs} songs, ${d.unlisted.length} albums</b> <small>(info only)</small></div>` + d.unlisted.slice(0, 150).map(u => `<div class="d"><small>${esc(u.album)} (${u.tracks})</small></div>`).join('') : '');
+    (d.notes || []).map(n => `<div class="d"><small>${esc(n)}</small></div>`).join('');
   else h = d.albums.slice(0, 300).map(a => `<div class="d"><b>${esc(a.album)}</b> <small>${esc(a.folder)} · ${a.tracks} tracks · ${a.kind}</small><br>suggest album artist: <b>${esc(a.suggested || '?')}</b> <small>${esc(a.problems.join('; '))}</small></div>`).join('');
   el.innerHTML = h || '<div class="empty">nothing found</div>';
 }

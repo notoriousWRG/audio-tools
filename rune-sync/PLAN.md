@@ -214,8 +214,8 @@ or changed files and a page load never decodes anything.
   (ReplayGain 2.0) minus the track; album gain = duration-weighted energy mean of its tracks. `library.json` rows gain `gain`, `album_gain`, `peak` (additive; the drift check
   and "update phone info" carry them to the card). `rune check loudness`: `clipping` (boost would pass 0 dBFS), `outlier` album (> 8 dB), `mismatch` track (> 7 dB off its album).
   **Not done:** the Android app does not read `gain` yet (ExoPlayer volume scaling, album gain when playing an album, track gain otherwise): a follow-up in phone-app/.
-- **#75 orphans** (`orphans.py`): `dead` playlist entries (with the same-name file's new home when there is one), `stale-match` entries in `data/manual-matches.json`; the songs in no
-  playlist are listed separately (info only, not counted). Tests: `tests/test_checks2.py`. `rune check all` includes all of them (integrity quick, never deep).
+- **#75 orphans** (`orphans.py`): `dead` playlist entries (with the same-name file's new home when there is one), `stale-match` entries in `data/manual-matches.json`. Songs in no playlist are not reported (most of a
+  library is in none: noise). Tests: `tests/test_checks2.py`. `rune check all` includes all of them (integrity quick, never deep).
 
 ## Import new music (#84) — `importer.py`, `bin/rune import`, header link **import**
 Point at a folder of new music: check the tags, propose fixes, file it into the library. **Dry run by default.**

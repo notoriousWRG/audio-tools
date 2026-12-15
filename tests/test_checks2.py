@@ -37,7 +37,7 @@ def info(src, rel, **tags):
 
 
 # ---------- #75 orphans ----------
-def test_orphans_dead_entries_stale_matches_and_unlisted(tmp_path):
+def test_orphans_dead_entries_and_stale_matches(tmp_path):
     index = {"A/Alb/01 One.flac": {"tags": {"title": "One", "artist": "A", "album": "Alb"}},
              "A/Alb/02 Two.flac": {"tags": {"title": "Two", "artist": "A", "album": "Alb"}},
              "B/Other/01 Solo.flac": {"tags": {"title": "Solo", "artist": "B", "album": "Other"}}}
@@ -50,7 +50,7 @@ def test_orphans_dead_entries_stale_matches_and_unlisted(tmp_path):
     assert "A/Alb/02 Two.flac" in near["suggest"]                       # same name found at its real home
     assert "remove the line" in next(i for i in rep["items"] if "Nothing" in i["what"])["suggest"]
     assert "Missing/Path.flac" in by["stale-match"]["what"]
-    assert rep["unlisted_songs"] == 2 and {u["album"] for u in rep["unlisted"]} == {"A/Alb", "B/Other"}    # One is listed; Two and Solo are not
+    assert "unlisted" not in rep and rep["playlists"] == 1                              # songs in no playlist are not a finding
     assert orphans.format_text(rep)
 
 
