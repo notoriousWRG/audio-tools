@@ -15,7 +15,8 @@
   "christian",
   "soundtrack",
   "kids",
-  "holiday"
+  "holiday",
+  "christmas"
  ],
  "map": {
   "rock": [
@@ -241,23 +242,21 @@
    "rock"
   ],
   "AJR": [
-   "pop",
-   "alternative"
+   "pop"
   ],
   "American Authors": [
-   "alternative",
    "folk"
   ],
   "Andy Mineo": [
-   "hip-hop"
+   "hip-hop",
+   "christian"
   ],
   "Andy Mineo & Wordsplayed": [
    "hip-hop"
   ],
   "Avenged Sevenfold": [
-   "metal",
-   "alternative",
-   "rock"
+   "rock",
+   "metal"
   ],
   "BABYMETAL": [
    "rock"
@@ -281,9 +280,7 @@
    "folk"
   ],
   "Childish Gambino": [
-   "hip-hop",
-   "pop",
-   "soul"
+   "hip-hop"
   ],
   "Colter Wall": [
    "country"
@@ -307,7 +304,7 @@
    "pop"
   ],
   "Green Day": [
-   "alternative"
+   "punk"
   ],
   "Guns N' Roses": [
    "rock"
@@ -356,8 +353,7 @@
    "metal"
   ],
   "Lake Street Dive": [
-   "alternative",
-   "jazz",
+   "pop",
    "soul"
   ],
   "Lawrence": [
@@ -373,7 +369,6 @@
    "metal"
   ],
   "mama nous": [
-   "alternative",
    "kids"
   ],
   "MGMT": [
@@ -381,10 +376,10 @@
    "alternative"
   ],
   "Mumford & Sons": [
-   "alternative"
+   "folk"
   ],
   "My Chemical Romance": [
-   "alternative",
+   "rock",
    "punk"
   ],
   "Nick Shoulders": [
@@ -408,8 +403,8 @@
   ],
   "Relient K": [
    "rock",
-   "christian",
-   "punk"
+   "punk",
+   "christian"
   ],
   "Run The Jewels": [
    "hip-hop"
@@ -425,8 +420,7 @@
    "country"
   ],
   "Switchfoot": [
-   "alternative",
-   "rock",
+   "pop",
    "christian"
   ],
   "Taking Back Sunday": [
@@ -457,7 +451,6 @@
    "alternative"
   ],
   "Twenty One Pilots": [
-   "alternative",
    "rock",
    "pop"
   ],
@@ -471,9 +464,16 @@
   "Van Halen": [
    "rock"
   ],
+  "Various": [
+   "soundtrack"
+  ],
+  "Various Artists": [
+   "punk",
+   "pop"
+  ],
   "Weezer": [
-   "alternative",
-   "rock"
+   "rock",
+   "punk"
   ],
   "Willie Nelson": [
    "country"
@@ -483,9 +483,34 @@
   ]
  },
  "albums": {
+  "Childish Gambino/'Awaken, My Love!'": [
+   "hip-hop",
+   "pop"
+  ],
+  "Compilations/Disney Hits": [
+   "pop",
+   "soundtrack"
+  ],
+  "Jamie Cullum/The Pianoman at Christmas (The Complete Edition)": [
+   "jazz",
+   "christmas"
+  ],
+  "Relient K/Let It Snow Baby... Let It Reindeer": [
+   "christmas"
+  ],
   "The Beach Boys/The Beach Boys' Christmas Album": [
    "pop",
-   "holiday"
+   "christmas"
+  ],
+  "Various (fearless)/Punk Goes Pop": [
+   "punk",
+   "pop"
+  ],
+  "Various Artists/Bubanee 300 Song Collection pt.1": [
+   "christmas"
+  ],
+  "Various Artists/Bubanee 300 Song Collection pt.2": [
+   "christmas"
   ]
  },
  "tracks": {}

@@ -994,9 +994,10 @@ class H(BaseHTTPRequestHandler):
         data = json.loads(self.rfile.read(n) or b"{}")
         if self.path.startswith("/api/import/"):              # import new music (#84): scan = read-only; apply rescans, then copies/moves
             act = self.path.rsplit("/", 1)[1]
-            src = str(data.get("path") or "").strip()
+            raw = str(data.get("path") or "").strip().strip("\"'")
+            src = os.path.expandvars(os.path.expanduser(raw)) if raw else ""     # the page sends the text as typed: ~ and $HOME need expanding here
             if not src or not Path(src).exists():
-                return self.send(json.dumps({"error": f"not found: {src or '(no path given)'}"}), code=400)
+                return self.send(json.dumps({"error": f"not found: {src or '(no path given)'}" + (f" (typed {raw})" if raw and raw != src else "")}), code=400)
             if Path(src).resolve() == Path(cfg["src"]).resolve() or Path(cfg["src"]).resolve() in Path(src).resolve().parents:
                 return self.send(json.dumps({"error": "that folder is already inside the library"}), code=400)
             if act == "scan":
