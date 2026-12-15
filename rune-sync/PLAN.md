@@ -243,3 +243,22 @@ Point at a folder of new music: check the tags, propose fixes, file it into the 
   refuses folders inside the library), `GET /api/import/progress`. Tests: `tests/test_importer.py`.
 - Not done: fuzzy match against MusicBrainz/embedded art, cover-art resolution check, importing straight from the page's file picker
   (browser can't give a real path, so it is a typed path), auto-fixing the ⚠ issues from the page.
+
+## Apply suggestions from the page (#92) — `cleanapply.py`, `POST /api/check/*`
+The "library checks" box can now act on three checks (titles & albums, track numbers, stale rules); the rest stay read-only.
+- **Titles & albums**: each suggestion has an editable text box (prefilled), an accept checkbox, skip, and "apply N accepted". Only title and album
+  tags are written, through `tagwrite.write_tags`, so every change is in `data/tag-journal.jsonl` under a batch id `check-<time>-<rand>`.
+- **Track numbers**: per album, the proposed list is shown, then "apply numbers" writes the `track` tag. `order` entries (a guess from file order) are
+  flagged and need a browser confirm; the server refuses them without `confirm`. A file that already has a track tag is refused, not overwritten.
+- **Stale rules**: "remove this rule" edits `data/cleanup.json` (same layout as the committed file: indent 2, trailing newline). The "update the list"
+  case of `album_order` has no button (it needs hand editing).
+- **Undo**: the box shows "undo last applied batch" (page batches only, `GET /api/check/batches`, `POST /api/check/undo`); it replays the journal like
+  `rune tags --undo`, and refuses files edited since. Import batches are undone with the CLI as before.
+- **Never trust the client**: every apply re-runs the check server-side (`scans.report`) and acts only on suggestions that are still current,
+  identified by `scans.item_key` (`where | what | suggest`). The client sends keys and, for titles/albums, the edited text; the old tag value from the scan
+  is passed as `expect_old`, so a tag changed by another tool after the scan is refused. After a tag write the server re-indexes (`build_index`), the page reloads the library.
+- **Skipped suggestions**: `data/check-dismissed.json` (tracked, `{kind: {item key: date}}`). `scans.report` leaves them out (count in `dismissed`,
+  "show N skipped" brings them back via `POST /api/check/restore`; `include_dismissed=True` for code). A dismissed suggestion returns on its own only
+  if the tag or the suggested value changes (the key changes). Reuse for the other checks: add the kind to `scans.DISMISSABLE` and an apply handler.
+- Endpoints: `POST /api/check/{apply/titles,apply/tracknumbers,apply/rules,dismiss,restore,undo}`. Tests: `tests/test_cleanapply.py` (real mp3s via ffmpeg).
+- Not done: applying covers/loudness/integrity fixes, WAV tags (tagwrite can't write them), editing track order before applying, file renames (#72).

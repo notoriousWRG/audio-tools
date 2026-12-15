@@ -1,7 +1,7 @@
 """Title / album normalisation suggestions (#66). Read-only; stdlib only.
 
 Finds junk and inconsistencies in the title and album tags and *suggests* the clean spelling; nothing is applied
-(accept a suggestion by running the `fix` command, a dry run until you add --apply; `rune tags --undo` reverts it):
+(accept a suggestion on the page, or by running the `fix` command, a dry run until you add --apply; `rune tags --undo` reverts it):
   junk       '(Official Video)', '[Explicit]', '(Remastered 2011)', '- 2011 Remaster', '(HD)', '(Lyrics)'
   feat       'ft.' / 'featuring' / 'feat' / a bare 'feat. X' -> '(feat. X)'
   numprefix  '01 - Title' left in the title tag
@@ -100,7 +100,8 @@ def report(index, canon=None):
                 new, why = title_case(new), why + ["casing"]
             if new and new != title:
                 items.append({"kind": why[0], "reasons": why, "where": rel, "what": f"title '{title}'", "suggest": f"'{new}'",
-                              "fix": su.tags_cmd([rel], title=new)})
+                              "fix": su.tags_cmd([rel], title=new),
+                              "field": "title", "old": title, "new": new, "files": [rel]})
         by_name = defaultdict(list)
         for rel, info in tr:
             if su.tagged(info, "album"):
@@ -109,7 +110,8 @@ def report(index, canon=None):
             new, why = clean(alb, ALBUM_JUNK, feat=False)
             if new and new != alb:
                 items.append({"kind": why[0], "reasons": why, "where": folder, "what": f"album '{alb}' ({len(rels)} tracks)",
-                              "suggest": f"'{new}'", "fix": su.tags_cmd(sorted(rels), album=new)})
+                              "suggest": f"'{new}'", "fix": su.tags_cmd(sorted(rels), album=new),
+                              "field": "album", "old": alb, "new": new, "files": sorted(rels)})
     items.sort(key=lambda i: (i["kind"], i["where"]))
     return su.counted(items, total)
 

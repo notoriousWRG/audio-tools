@@ -510,7 +510,8 @@ function drawCl() {
   const d = clData[clKind], el = $('clres'), tabs = $('cltabs'); tabs.textContent = '';
   for (const k in CL) { const a = document.createElement('a'); const c = (clData[k] || {}).counts; a.textContent = CL[k] + (c ? ' ' + (k === 'albums' ? c.edition_variants + c.split_albums + c.mixed_folders : k === 'duplicates' ? c.songs_duplicated : k === 'albumartists' ? c.albums : c.items) : ''); a.className = k === clKind ? 'on' : ''; a.onclick = () => { clKind = k; loadCl(); }; tabs.append(a); }
   if (!d) { el.textContent = 'checking…'; return; }
-  $('clsub').textContent = 'suggestions only: nothing is hidden, moved, renamed or retagged. Fix with  rune tags <file> … (dry run, journalled) or a cleanup.json rule; every check in one go: rune check all';
+  $('clsub').textContent = ACT[clKind] ? 'accept, edit or skip; applying writes tags (journalled, undoable here) or edits cleanup.json. Nothing is renamed or moved.' : 'suggestions only: nothing is hidden, moved, renamed or retagged. Fix with  rune tags <file> … (dry run, journalled) or a cleanup.json rule; every check in one go: rune check all';
+  if (ACT[clKind]) return drawAct(d, el);
   let h = '';
   if (clKind === 'duplicates') h = d.groups.slice(0, 300).map(g => `<div class="d"><b>${esc(g.title)}</b> <small>${esc(g.artist)} · ${g.copies.length} copies · ${esc(g.kind)}</small>` + g.copies.map(c => `<br><span class="${c.suggested ? 'best' : ''}">${c.suggested ? '★ ' : '&nbsp;&nbsp;'}${esc(c.album || '(no album)')}</span> <small>${c.year || '?'} · ${c.album_tracks} tracks · ${esc(c.format)} · ${esc(c.folder)}</small>`).join('') + '</div>').join('');
   else if (clKind === 'albums') h = `<div class="d"><b>one album, several tags (${d.editions.length})</b></div>` + d.editions.slice(0, 200).map(e => `<div class="d">${esc(e.artist)} — ${e.variants.map(v => esc(v.album) + ' <small>(' + v.tracks + ')</small>').join(' | ')}<br><small>${esc(e.suggest)}</small></div>`).join('') +
@@ -523,8 +524,54 @@ function drawCl() {
   else h = d.albums.slice(0, 300).map(a => `<div class="d"><b>${esc(a.album)}</b> <small>${esc(a.folder)} · ${a.tracks} tracks · ${a.kind}</small><br>suggest album artist: <b>${esc(a.suggested || '?')}</b> <small>${esc(a.problems.join('; '))}</small></div>`).join('');
   el.innerHTML = h || '<div class="empty">nothing found</div>';
 }
+// in-page apply (#92): accept / edit / skip, then 'apply accepted'. The server re-runs the check and applies only what is still suggested.
+const ACT = {titles: 1, tracknumbers: 1, rules: 1}; let clAcc = {}, clVal = {}, clMsg = '', clBatches = [];
+const ikey = i => [i.where, i.what, i.suggest].join(' | ');
+async function clPost(path, body) { const r = await fetch('/api/check/' + path, {method: 'POST', body: JSON.stringify(body)}); const j = await r.json(); if (j.batches) clBatches = j.batches; return j; }
+async function clAfter(j, what) {
+  clMsg = j.ok === false ? 'could not ' + what + ': ' + j.error : what + ': ' + (j.written !== undefined ? j.written + ' file(s) written' + (j.problems && j.problems.length ? ', ' + j.problems.length + ' refused (' + j.problems.slice(0, 3).map(p => p.reason).join('; ') + ')' : '') : j.removed || j.dismissed + ' skipped');
+  clData = {}; clAcc = {}; await loadCl(); if (j.ok !== false && j.written !== undefined) reloadLib();
+}
+function drawAct(d, el) {
+  el.textContent = '';
+  const bar = document.createElement('div'); bar.className = 'd';
+  const mk = (t, f, cls) => { const b = document.createElement('button'); b.textContent = t; b.onclick = f; if (cls) b.className = cls; b.style.cssText = 'margin-right:8px;background:none;border:1px solid #fff3;color:var(--fg);padding:2px 10px;font:inherit;cursor:pointer'; return b; };
+  const last = clBatches.find(b => !b.undone);
+  if (clMsg) { const m = document.createElement('div'); m.textContent = clMsg; m.style.color = 'var(--accent)'; bar.append(m); }
+  if (last) bar.append(mk(`undo last applied batch (${last.changes} change${last.changes > 1 ? 's' : ''}, ${last.batch.slice(6, 14)})`, async () => clAfter(await clPost('undo', {batch: last.batch}), 'undo')));
+  if (d.dismissed) bar.append(mk(`show ${d.dismissed} skipped`, async () => { await clPost('restore', {kind: clKind}); clMsg = ''; clData = {}; loadCl(); }));
+  const items = d.items.slice(0, 400), keys = items.map(ikey);
+  if (clKind === 'titles') {
+    const n = keys.filter(k => clAcc[k]).length;
+    bar.append(mk('accept all', () => { keys.forEach(k => clAcc[k] = 1); drawAct(d, el); }), mk('accept none', () => { clAcc = {}; drawAct(d, el); }),
+      mk(`apply ${n} accepted`, async () => { if (n) clAfter(await clPost('apply/titles', {items: keys.filter(k => clAcc[k]).map(k => ({key: k, value: clVal[k] ?? items[keys.indexOf(k)].new}))}), 'applied'); }));
+  }
+  el.append(bar);
+  items.forEach((i, n) => {
+    const k = keys[n], row = document.createElement('div'); row.className = 'd';
+    const head = document.createElement('div'); head.innerHTML = `<small>${esc(i.kind)}</small> <b>${esc(i.where)}</b><br>${esc(i.what)}`; row.append(head);
+    if (clKind === 'titles') {
+      const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = !!clAcc[k]; cb.onchange = () => { clAcc[k] = cb.checked ? 1 : 0; drawAct(d, el); };
+      const tx = document.createElement('input'); tx.type = 'text'; tx.value = clVal[k] ?? i.new; tx.style.cssText = 'width:55%;margin:0 8px;background:#0006;border:1px solid #fff3;color:var(--fg);padding:2px 6px;font:inherit'; tx.oninput = () => { clVal[k] = tx.value; if (!clAcc[k]) { clAcc[k] = 1; cb.checked = true; } };
+      const lab = document.createElement('label'); lab.append(cb, ' accept'); row.append(lab, tx, mk('skip', async () => clAfter(await clPost('dismiss', {kind: 'titles', keys: [k]}), 'skipped')));
+      if (i.files.length > 1) { const sm = document.createElement('small'); sm.textContent = ` ${i.files.length} tracks`; row.append(sm); }
+    } else if (clKind === 'tracknumbers') {
+      const o = i.kind === 'order', ol = document.createElement('div'); ol.innerHTML = i.changes.slice(0, 40).map(c => `<small>${c.track}. ${esc(c.file.split('/').pop())}</small>`).join('<br>') + (i.changes.length > 40 ? `<br><small>… ${i.changes.length - 40} more</small>` : '');
+      if (o) { const w = document.createElement('div'); w.textContent = 'guessed from file order: check the list before applying'; w.style.color = '#e8b04a'; row.append(w); }
+      row.append(ol);
+      row.append(mk('apply numbers', async () => { if (o && !confirm(`These ${i.changes.length} numbers are a guess from file order.\nWrite them into the files of ${i.where}?`)) return; clAfter(await clPost('apply/tracknumbers', {where: i.where, confirm: o}), 'applied'); }), mk('skip', async () => clAfter(await clPost('dismiss', {kind: 'tracknumbers', keys: [k]}), 'skipped')));
+    } else {
+      const sg = document.createElement('div'); sg.innerHTML = `<small>→ ${esc(i.suggest)}</small>`; row.append(sg);
+      if (i.rule && i.removable !== false) row.append(mk('remove this rule', async () => { if (confirm(`Remove from cleanup.json: ${i.where}?`)) clAfter(await clPost('apply/rules', {key: k}), 'removed'); }));
+      row.append(mk('skip', async () => clAfter(await clPost('dismiss', {kind: 'rules', keys: [k]}), 'skipped')));
+    }
+    el.append(row);
+  });
+  if (!items.length) el.insertAdjacentHTML('beforeend', '<div class="empty">nothing found</div>');
+  if (d.items.length > 400) el.insertAdjacentHTML('beforeend', `<div class="d"><small>${d.items.length - 400} more: apply these, then reopen</small></div>`);
+}
 async function loadCl() { drawCl(); if (!clData[clKind]) { clData[clKind] = await (await fetch('/api/check/' + clKind)).json(); } drawCl(); }
-$('clbtn').onclick = () => { $('cl').classList.add('show'); clData = {}; loadCl(); };
+$('clbtn').onclick = async () => { $('cl').classList.add('show'); clData = {}; clMsg = ''; clVal = {}; try { clBatches = (await (await fetch('/api/check/batches')).json()).batches; } catch (e) {} loadCl(); };
 $('clclose').onclick = () => $('cl').classList.remove('show');
 // import new music (#84): check = read-only proposal; import rescans on the server, copies/moves, writes tag fixes (journalled)
 let ipPlan = null;
