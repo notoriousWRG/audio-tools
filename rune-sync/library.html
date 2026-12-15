@@ -52,8 +52,9 @@
   .seek { flex: 1; display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 13px; min-width: 0; }
   /* the input itself is a tall transparent hit area (clicks within ~14px of the bar seek); only the 4px track is drawn */
   input[type=range] { -webkit-appearance: none; appearance: none; background: transparent; height: 32px; margin: 0; flex: 1; cursor: pointer; }
-  input[type=range]::-webkit-slider-runnable-track { height: 4px; background: #fff3; }
-  input[type=range]::-moz-range-track { height: 4px; background: #fff3; }
+  /* --p (set from JS) is how much of the track is filled; the fill uses the same gradient as the selection highlight */
+  input[type=range]::-webkit-slider-runnable-track { height: 4px; background: linear-gradient(90deg, var(--accent), var(--accent2)) 0 / var(--p, 0%) 100% no-repeat #fff3; }
+  input[type=range]::-moz-range-track { height: 4px; background: linear-gradient(90deg, var(--accent), var(--accent2)) 0 / var(--p, 0%) 100% no-repeat #fff3; }
   input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; margin-top: -4px; background: var(--accent2); border-radius: 50%; }
   input[type=range]::-moz-range-thumb { width: 12px; height: 12px; background: var(--accent2); border: 0; border-radius: 50%; }
   #vol { width: 90px; flex: none; }
@@ -66,7 +67,12 @@
   #queue { position: fixed; right: 28px; bottom: 100px; width: 380px; max-height: 60vh; display: none; flex-direction: column;
            background: #000e; border: 1px solid #fff3; }
   #queue.show { display: flex; }
-  #queue h2 { display: flex; justify-content: space-between; align-items: center; }
+  #queue { background: #000f; padding-bottom: 6px; }
+  #queue h2 { display: flex; justify-content: space-between; align-items: center; padding: 16px 18px 12px; }
+  #qlist { overflow-y: auto; }
+  #qlist .hist { padding: 6px 18px; color: var(--muted); font-size: 13px; cursor: pointer; user-select: none; }
+  #qlist .hist:hover { color: var(--accent2); }
+  #qlist .it.played .t { opacity: .55; }
   #queue h2 button { background: none; border: 0; color: var(--muted); font: inherit; font-size: 14px; cursor: pointer; }
   .ph { border: 0; background: none; padding: 0 2px; width: 22px; height: 24px; cursor: pointer; color: #fff4; flex: none; }
   .ph svg { width: 14px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; }
@@ -253,7 +259,7 @@ const strip = s => s.replace(/^(the|a|an)\s+/i, '');
 
 const addById = t => { byId[t.id] = t; (t.alts || []).forEach(a => byId[a] = t); };
 let tracks = [], byId = {}, artists = new Map(), selArtist = null, selAlbum = null, filter = '', gfilter = '';
-let st = {}, queue = [], qver = -1, seeking = false;
+let st = {}, queue = [], qver = -1, qpos = -2, qhist = false, seeking = false;
 
 // ---- theme
 (async () => {
@@ -983,6 +989,7 @@ function mark() {   // highlight the currently playing track
 
 // ---- player
 const IC = {play: '<path fill="currentColor" d="M7,4L19.5,12L7,20Z"/>', pause: '<path fill="currentColor" d="M5.5,4H10V20H5.5ZM14,4H18.5V20H14Z"/>', next: '<path fill="currentColor" d="M5,5L16,12L5,19Z"/><path fill="currentColor" d="M17.5,5H20.5V19H17.5Z"/>', prev: '<path fill="currentColor" d="M19,5L8,12L19,19Z"/><path fill="currentColor" d="M3.5,5H6.5V19H3.5Z"/>', shuffle: '<path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="miter" stroke-miterlimit="10" d="M2.5,6.5H6.5L16,17.5H19"/><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="miter" stroke-miterlimit="10" d="M2.5,17.5H6.5L9,14.6"/><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="miter" stroke-miterlimit="10" d="M12.3,10.2L16,6.5H19"/><path fill="currentColor" d="M17.5,2.5L22,6.5L17.5,10.5Z"/><path fill="currentColor" d="M17.5,13.5L22,17.5L17.5,21.5Z"/>', queue: '<path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="miter" stroke-miterlimit="10" d="M3,6H14"/><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="miter" stroke-miterlimit="10" d="M3,12H14"/><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="miter" stroke-miterlimit="10" d="M3,18H9"/><path fill="currentColor" d="M15,12.5L21.5,17L15,21.5Z"/>', close: '<path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="miter" stroke-miterlimit="10" d="M5.5,5.5L18.5,18.5"/><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="miter" stroke-miterlimit="10" d="M18.5,5.5L5.5,18.5"/>'};
+const fill = el => el.style.setProperty('--p', ((el.value - el.min) / ((el.max - el.min) || 1) * 100) + '%');
 const icon = n => `<svg viewBox="0 0 24 24">${IC[n]}</svg>`;
 function setArt(el, t) { el.style.backgroundImage = t ? `url('/art?dir=${encodeURIComponent(t.dir)}')` : ''; }
 function renderNow() {
@@ -992,17 +999,22 @@ function renderNow() {
   $('pp').innerHTML = icon(!idle && !st.pause ? 'pause' : 'play'); $('shuf').classList.toggle('on', !!st.shuffle);
   setArt($('nart'), idle ? null : t); syncHearts();
   $('dur').textContent = mmss(idle ? 0 : st.dur); $('cur').textContent = mmss(idle ? 0 : st.time);
-  if (!seeking) { $('seek').max = st.dur || 1; $('seek').value = idle ? 0 : st.time; }
-  if (document.activeElement !== $('vol')) $('vol').value = st.vol ?? 100;
+  if (!seeking) { $('seek').max = st.dur || 1; $('seek').value = idle ? 0 : st.time; fill($('seek')); }
+  if (document.activeElement !== $('vol')) { $('vol').value = st.vol ?? 100; fill($('vol')); }
   document.title = idle ? 'Rune' : `${t.title} · ${t.by}`;
 }
 function renderQueue() {
   const el = $('qlist'); el.textContent = '';
   if (!queue.length) { el.innerHTML = '<div class="empty">queue is empty</div>'; return; }
+  const pos = st.idle ? 0 : Math.max(0, st.pos ?? 0);     // what already played is folded into one line; the playing track is the top row
+  if (pos > 0) {
+    const hd = document.createElement('div'); hd.className = 'hist';
+    hd.textContent = `${qhist ? '▾' : '▸'} ${pos} already played`; hd.onclick = () => { qhist = !qhist; renderQueue(); }; el.append(hd);
+  }
   queue.forEach((id, i) => {
-    const t = byId[id]; if (!t) return;
+    const t = byId[id]; if (!t || (i < pos && !qhist)) return;
     const d = row('', `<span class="t">${esc(t.title)}<br><small>${esc(t.by)}</small></span><small>${mmss(t.t)}</small>`, () => post('/api/player/jump', {v: i}).then(poll));
-    d.dataset.id = id; d.dataset.q = i; d.draggable = true;
+    d.dataset.id = id; d.dataset.q = i; d.draggable = true; if (i < pos) d.classList.add('played');
     const x = document.createElement('button'); x.className = 'rmq'; x.title = 'remove from queue'; x.innerHTML = icon('close');
     x.onclick = e => { e.stopPropagation(); post('/api/player/remove', {v: i}).then(poll); }; x.ondblclick = e => e.stopPropagation(); d.append(x);
     d.ondragstart = e => { e.dataTransfer.setData('text/plain', String(i)); e.dataTransfer.effectAllowed = 'move'; d.classList.add('dragging'); };
@@ -1017,7 +1029,8 @@ function renderQueue() {
 async function poll() {
   try {
     st = await (await fetch('/api/player')).json();
-    if (st.qver !== qver) { const q = await (await fetch('/api/queue')).json(); queue = q.queue; qver = q.qver; renderQueue(); }
+    if (st.qver !== qver) { const q = await (await fetch('/api/queue')).json(); queue = q.queue; qver = q.qver; qpos = st.pos; renderQueue(); }
+    else if (st.pos !== qpos) { qpos = st.pos; renderQueue(); $('qlist').scrollTop = 0; }
     renderNow(); mark();
   } catch (e) {}
 }
@@ -1028,9 +1041,9 @@ $('shuf').onclick = () => post('/api/player/shuffle', {v: !st.shuffle}).then(pol
 $('pp').onclick = () => post('/api/player/toggle').then(poll);
 $('next').onclick = () => post('/api/player/next').then(poll);
 $('prev').onclick = () => post('/api/player/prev').then(poll);
-$('seek').oninput = () => { seeking = true; $('cur').textContent = mmss($('seek').value); };
+$('seek').oninput = () => { seeking = true; fill($('seek')); $('cur').textContent = mmss($('seek').value); };
 $('seek').onchange = () => post('/api/player/seek', {v: $('seek').value}).then(() => { seeking = false; poll(); });
-$('vol').oninput = () => post('/api/player/volume', {v: $('vol').value});
+$('vol').oninput = () => { fill($('vol')); post('/api/player/volume', {v: $('vol').value}); };
 $('qbtn').onclick = () => { $('queue').classList.toggle('show'); $('qbtn').classList.toggle('on'); };
 $('qclear').onclick = () => post('/api/player/clear').then(poll);
 $('q').oninput = e => { filter = e.target.value.trim(); group(); draw(); };
