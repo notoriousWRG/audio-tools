@@ -188,6 +188,20 @@ playlists for unwanted tracks). Each takes the index plus `canon` (FLAC/ALAC twi
 - Fix route for all three: `rune tags` (dry run, journalled) for tag changes, `cleanup.json` rules for display-only merges.
   Shared helpers (normalisers, disc handling) live in `scanutil.py`. Tests: `tests/test_cleanscans.py`.
 
+## Cleanup checks, second batch (#66, #67, #72, #76) — same registry, one shape
+`titlecheck.py`, `tracknumbers.py`, `namecheck.py`, `rulecheck.py` join `scans.KINDS` (`rune check titles|tracknumbers|names|rules`, `/api/check/<kind>`, extra
+tabs on the page's **library checks** box, renamed from "duplicates & albums"). `rune check all` runs every check: a count line, then each report.
+Entries are `{kind, where, what, suggest, fix?}`; nothing edits, renames or moves a file. Fix route as before: `rune tags` (dry run, journalled).
+- **#66 titles**: junk (`(Official Video)`, `[Explicit]`, `(Album Version)`, `(Remastered 2011)`, `- 2011 Remaster`), `feat.` forms -> `(feat. X)`,
+  a `01 - ` prefix left in the title, stray spaces; albums get the `[Explicit]`-style junk only (editions are #70's). Casing is flagged only for a lone
+  ALL-CAPS/lower-case track in an otherwise mixed-case album (a whole album in one style, leetspeak and spaced-out titles are a deliberate look).
+- **#67 tracknumbers**: albums whose files have no track tag: numbers read from the file name (`01 - X`, `1. X`, a `00 01 X` zero pad), else file
+  order (flagged `order`: check before writing). Each entry has `changes` for `rune tags --from-json`. Albums with an `album_order` rule are skipped.
+- **#72 names**: `unsafe` for FAT/exFAT/MTP (`< > : " / \ | ? *`, control chars, trailing space/dot, device names, >255 characters, path >240), `odd` (not NFC,
+  double/stray spaces, leading dot, emoji), `mismatch` (artist/album folder vs tags, compared loosely; Various Artists folders and `(year)` suffixes pass).
+- **#76 rules**: `cleanup.json` aliases with no matching tag, `album_order`/`album_art` for folders that are gone, titles that match no file, files not in the
+  list, missing `data/art` images, albums that now have embedded covers. Tests in `tests/test_cleanscans.py`.
+
 ## Import new music (#84) — `importer.py`, `bin/rune import`, header link **import**
 Point at a folder of new music: check the tags, propose fixes, file it into the library. **Dry run by default.**
 - **Scan** (read-only): audio files are grouped into albums (same folder + album tag; `Disc N`/`CD N` sub-folders join their parent).

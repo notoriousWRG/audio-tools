@@ -90,3 +90,20 @@ def tags_cmd(rels, **kw):
     flags = " ".join(f'--{k} "{v}"' for k, v in kw.items())
     first = " ".join(f'"{r}"' for r in rels[:3]) + (f" … ({len(rels)} files)" if len(rels) > 3 else "")
     return f"bin/rune tags {first} {flags}"
+
+
+def format_items(rep, heading, limit=25):
+    """Plain-text rendering for the reports whose entries are {kind, where, what, suggest, fix?} (titlecheck, tracknumbers, namecheck, rulecheck)."""
+    c = rep["counts"]
+    out = [f"{rep['total']} songs: {heading}: {c['items']} to look at" + (" (" + ", ".join(f"{k} {v}" for k, v in c.items() if k != "items") + ")" if len(c) > 1 else "")]
+    items = rep["items"] if not limit else rep["items"][:limit]
+    for it in items:
+        out.append(f"\n[{it['kind']}] {it['where']}\n    {it['what']}\n    -> {it['suggest']}" + (f"\n    {it['fix']}" if it.get("fix") else ""))
+    if limit and len(rep["items"]) > limit:
+        out.append(f"\n... {len(rep['items']) - limit} more (--all)")
+    return "\n".join(out)
+
+
+def counted(items, total):
+    from collections import Counter
+    return {"total": total, "items": items, "counts": {"items": len(items), **Counter(i["kind"] for i in items)}}
