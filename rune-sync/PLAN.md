@@ -217,6 +217,11 @@ or changed files and a page load never decodes anything.
 - **#75 orphans** (`orphans.py`): `dead` playlist entries (with the same-name file's new home when there is one), `stale-match` entries in `data/manual-matches.json`. Songs in no playlist are not reported (most of a
   library is in none: noise). Tests: `tests/test_checks2.py`. `rune check all` includes all of them (integrity quick, never deep).
 
+## Buying list: Spotify playlist songs missing from the library — `wanted.py`, `rune check wanted`
+Songs on the `data/spotify/*.csv` playlist exports that the library does not have (same matching as the page's playlist view, incl. hand-picked matches), listed once each
+and grouped by album artist, then album, ranked for buying: most missing songs first, then most playlists asking for them. Compilations/soundtracks (Various Artists) go last.
+Each album says what you already own (other songs of the album / of the artist) so "finish this album" stands out from "new artist". Tab **to buy** in library checks. Read-only.
+
 ## Import new music (#84) — `importer.py`, `bin/rune import`, header link **import**
 Point at a folder of new music: check the tags, propose fixes, file it into the library. **Dry run by default.**
 - **Scan** (read-only): audio files are grouped into albums (same folder + album tag; `Disc N`/`CD N` sub-folders join their parent).

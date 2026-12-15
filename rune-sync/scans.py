@@ -1,11 +1,11 @@
 """Registry of the read-only cleanup scans: `rune check duplicates|albums|albumartists` and /api/check/<kind>."""
 import json
 
-import albumartists, albumcheck, covers, dupecheck, integrity, loudness, namecheck, orphans, rulecheck, titlecheck, tracknumbers
+import albumartists, albumcheck, covers, dupecheck, integrity, loudness, namecheck, orphans, rulecheck, titlecheck, tracknumbers, wanted
 
 KINDS = {"duplicates": dupecheck, "albums": albumcheck, "albumartists": albumartists,
          "titles": titlecheck, "tracknumbers": tracknumbers, "names": namecheck, "rules": rulecheck,
-         "covers": covers, "integrity": integrity, "loudness": loudness, "orphans": orphans}
+         "covers": covers, "integrity": integrity, "loudness": loudness, "orphans": orphans, "wanted": wanted}
 CTX = {}              # set by runesync: {"src": library folder}; checks that read the disk (NEEDS_CTX) get it
 
 

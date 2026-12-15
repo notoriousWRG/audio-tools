@@ -2,7 +2,7 @@
 # Start the Rune desktop app (rune-sync) (http://127.0.0.1:8765), or just open it if it's already running.
 #   rune plays   print listening totals from the phone's play log (see rune-sync/plays.py)
 #   rune check metadata [--field genre] [--tracks] [--all] [--json] [--artists-no-genre]   read-only worklist of missing tags/covers
-#   rune check duplicates|albums|albumartists|titles|tracknumbers|names|rules|covers|integrity|loudness|orphans|all [--json] [--all] [--tracks] [--deep]   read-only library checks ('all' runs every one; integrity --deep decodes every file)
+#   rune check duplicates|albums|albumartists|titles|tracknumbers|names|rules|covers|integrity|loudness|orphans|wanted|all [--json] [--all] [--tracks] [--deep]   read-only library checks ('all' runs every one; integrity --deep decodes every file)
 #   rune loudness [--jobs N]   measure ReplayGain for tracks not measured yet; gains ship to the phone in library.json (rune-sync/loudness.py)
 #   rune genres  [--genres-worklist [FILE]] [--genres-accept [FILE]] [--genres-accept-sure] [--genres-tag-json FILE]  genre vocabulary + per-artist genres (rune-sync/genres.py)
 #   rune import  FOLDER [--apply] [--copy] [--undo]   check tags, propose fixes, file new music into the library (rune-sync/importer.py)

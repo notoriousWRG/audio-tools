@@ -126,5 +126,40 @@ def test_loudness_table_math_and_twins():
     assert [(i["kind"], i["where"]) for i in rep["items"]] == [("mismatch", "A/Alb/3.flac")]      # the -24 LUFS track is 10 dB off its album
 
 
-def test_registry_has_all_eleven():
-    assert set(scans.KINDS) >= {"covers", "integrity", "loudness", "orphans", "titles", "names"} and len(scans.KINDS) == 11
+# ---------- wanted: playlist songs missing from the library ----------
+def test_wanted_groups_missing_songs_by_artist_and_album(tmp_path):
+    import csv
+    import spotify
+    hdr = ["Track URI", "Track Name", "Artist URI(s)", "Artist Name(s)", "Album URI", "Album Name", "Album Artist URI(s)", "Album Artist Name(s)",
+           "Album Release Date", "Album Image URL", "Disc Number", "Track Number", "Track Duration (ms)"]
+
+    def row(uri, title, artist, album, aa=None, year="2010"):
+        return {"Track URI": uri, "Track Name": title, "Artist Name(s)": artist, "Album Name": album, "Album Artist Name(s)": aa or artist,
+                "Album Release Date": year, "Track Duration (ms)": "200000"}
+    data = tmp_path / "spotify"
+    data.mkdir()
+    for name, rows in {"mix_one": [row("u1", "Own It", "Band", "Record"), row("u2", "Want One", "Band", "Record"), row("u3", "Want Two", "Band", "Record"),
+                                    row("u4", "Soundtrack Song", "Some Singer", "The Movie", aa="Various Artists")],
+                       "mix_two": [row("u2", "Want One", "Band", "Record"), row("u5", "Lone Song", "New Artist", "Debut")]}.items():
+        with open(data / f"{name}.csv", "w", newline="") as f:
+            w = csv.DictWriter(f, fieldnames=hdr, extrasaction="ignore")
+            w.writeheader()
+            w.writerows(rows)
+    index = {"Band/Record/01 Own It.flac": {"dur": 200, "tags": {"title": "Own It", "artist": "Band", "albumartist": "Band", "album": "Record"}},
+             "Band/Record/09 Other.flac": {"dur": 200, "tags": {"title": "Other", "artist": "Band", "albumartist": "Band", "album": "Record"}}}
+    tr = spotify.Tracker(data, index)
+    tr.status = {n: {"total": 0, "rows": [{"title": r["Track Name"], "artist": r["Artist Name(s)"], "album": r["Album Name"], "uri": r["Track URI"], "dur": 200,
+                                          "rel": "Band/Record/01 Own It.flac" if r["Track Name"] == "Own It" else None} for r in spotify.read_csv(data / f"{n}.csv")]} for n in ("mix_one", "mix_two")}
+    tr.manual = {}
+    import wanted
+    rep = wanted.report(index, {}, tracker=tr, data_dir=data)
+    assert rep["missing_songs"] == 4                                             # Own It is in the library; Want One counted once
+    by = {a["album"]: a for g in rep["artists"] for a in g["albums"]}
+    assert by["Record"]["tracks"] == ["Want One", "Want Two"] and by["Record"]["playlists"] == ["mix_one", "mix_two"] and by["Record"]["owned_album"] == 2
+    assert by["Debut"]["owned_artist"] == 0 and "new" in wanted.format_text(rep).lower() or "not in the library yet" in wanted.format_text(rep)
+    assert [g["artist"] for g in rep["artists"]][-1] == "Various Artists"           # soundtracks and compilations come last
+    assert rep["artists"][0]["artist"] == "Band" and rep["artists"][0]["missing"] == 2
+
+
+def test_registry_has_all_twelve():
+    assert set(scans.KINDS) >= {"covers", "integrity", "loudness", "orphans", "wanted", "titles", "names"} and len(scans.KINDS) == 12
