@@ -15,7 +15,7 @@ from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-import cleanup, devices, genres, importer, library, loudness, metacheck, playlists, plays, scans, spotify
+import cleanapply, cleanup, devices, genres, importer, library, loudness, metacheck, playlists, plays, scans, spotify
 
 HERE = Path(__file__).resolve().parent
 DEFAULT_SRC = "/media/wr/Green Media/server/data/media/music"
@@ -43,6 +43,7 @@ tracker = None
 job = {"state": "idle", "done": 0, "total": 0, "current": "", "errors": [], "failed": [], "copied": 0, "encoded": 0, "skipped": 0,
        "updated": 0, "removed": 0, "already": 0, "hearts": None, "plays": None, "device": "card"}
 lock = threading.Lock()
+check_lock = threading.Lock()      # one apply/undo from the checks box at a time (#92)
 imp = {"state": "idle", "done": 0, "total": 0, "current": "", "result": None}      # import job (#84)
 
 
@@ -925,6 +926,8 @@ class H(BaseHTTPRequestHandler):
                                   "genre_vocabulary": genres.vocabulary(), "genre_worklist": genres.worklist(index, canon)}))
         elif u.path == "/api/genres":                      # editor state: vocabulary, usage, stored album/track overrides, this artist's pin
             self.send(json.dumps({"vocabulary": genres.vocabulary(), "usage": genres.usage(index, canon), **genres.pinned(q.get("artist"))}))
+        elif u.path == "/api/check/batches":               # page-applied tag batches, newest first (undo list)
+            self.send(json.dumps({"batches": cleanapply.tag_batches()}))
         elif u.path.startswith("/api/check/") and u.path[11:] in scans.KINDS:
             self.send(json.dumps(scans.report(u.path[11:], index, canon)))
         elif u.path == "/art":
@@ -1030,6 +1033,30 @@ class H(BaseHTTPRequestHandler):
                 threading.Thread(target=run, daemon=True).start()
                 return self.send(json.dumps({"started": True}))
             return self.send(json.dumps({"error": "unknown"}), code=404)
+        if self.path.startswith("/api/check/"):               # apply / skip / undo for the checks' suggestions (#92): revalidated against a fresh scan
+            act = self.path[len("/api/check/"):]
+            try:
+                with check_lock:
+                    if act == "apply/titles":                 # {"items": [{"key", "value"}]}
+                        r = cleanapply.apply_titles(data.get("items") or [], index, canon, cfg["src"])
+                    elif act == "apply/tracknumbers":         # {"where": album folder, "confirm": bool}
+                        r = cleanapply.apply_tracknumbers(str(data.get("where", "")), bool(data.get("confirm")), index, canon, cfg["src"])
+                    elif act == "apply/rules":                # {"key"}: remove one stale rule from cleanup.json
+                        r = cleanapply.remove_rule(str(data.get("key", "")), index, canon)
+                        cleanup.rebuild(index)
+                    elif act == "dismiss":                    # {"kind", "keys": [..]}
+                        return self.send(json.dumps({"ok": True, **cleanapply.dismiss(str(data.get("kind")), [str(k) for k in data.get("keys") or []], index, canon)}))
+                    elif act == "restore":                    # {"kind"}: bring the skipped suggestions back
+                        return self.send(json.dumps({"ok": True, **cleanapply.restore(str(data.get("kind")))}))
+                    elif act == "undo":                       # {"batch"}
+                        r = cleanapply.undo(str(data.get("batch", "")), cfg["src"])
+                    else:
+                        return self.send(json.dumps({"error": "unknown"}), code=404)
+                    if act.startswith("apply/") and act != "apply/rules" or act == "undo":
+                        build_index()                         # the library shows the new tags
+                return self.send(json.dumps({"ok": True, **r, "batches": cleanapply.tag_batches()}))
+            except (cleanapply.ApplyError, KeyError, TypeError, ValueError) as e:
+                return self.send(json.dumps({"ok": False, "error": str(e)}), code=400)
         if self.path.startswith("/api/genres/"):              # genre editor (#81); all of it writes only data/genres.json
             try:
                 act = self.path.rsplit("/", 1)[1]

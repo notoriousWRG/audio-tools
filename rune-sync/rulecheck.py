@@ -26,12 +26,13 @@ def report(index, canon=None, rules=None, art_dir=None):
     for spelling, shown in (rules.get("artist_aliases") or {}).items():
         if spelling not in names:
             items.append({"kind": "alias", "where": f"artist_aliases: '{spelling}' -> '{shown}'", "what": "no track is tagged with this spelling any more",
-                          "suggest": "remove the alias (or retype it if the tag was fixed to something else)"})
+                          "suggest": "remove the alias (or retype it if the tag was fixed to something else)",
+                          "rule": ["artist_aliases", spelling]})
     for folder, titles in (rules.get("album_order") or {}).items():
         f = folder.strip("/")
         tr = folders.get(f)
         if not tr:
-            items.append({"kind": "order", "where": f"album_order: {f}", "what": "no such album folder in the library", "suggest": "remove the rule (album renamed or deleted?)"})
+            items.append({"kind": "order", "where": f"album_order: {f}", "what": "no such album folder in the library", "suggest": "remove the rule (album renamed or deleted?)", "rule": ["album_order", folder]})
             continue
         want = {cleanup._norm(t): t for t in titles}
         have = {cleanup._norm(Path(r).stem): Path(r).stem for r, _ in tr}
@@ -41,15 +42,15 @@ def report(index, canon=None, rules=None, art_dir=None):
             items.append({"kind": "order", "where": f"album_order: {f}",
                           "what": (f"{len(dead)} listed title(s) match no file: {', '.join(dead[:4])}" if dead else "") + ("; " if dead and unlisted else "")
                                   + (f"{len(unlisted)} file(s) not in the list: {', '.join(unlisted[:4])}" if unlisted else ""),
-                          "suggest": "update the list to match the files"})
+                          "suggest": "update the list to match the files", "rule": ["album_order", folder], "removable": False})
     for folder, name in (rules.get("album_art") or {}).items():
         f = folder.strip("/")
         if f not in folders:
-            items.append({"kind": "art", "where": f"album_art: {f}", "what": "no such album folder in the library", "suggest": "remove the rule"})
+            items.append({"kind": "art", "where": f"album_art: {f}", "what": "no such album folder in the library", "suggest": "remove the rule", "rule": ["album_art", folder]})
         elif not (art_dir / name).is_file():
-            items.append({"kind": "art", "where": f"album_art: {f}", "what": f"image {name} is missing from data/art", "suggest": "restore the image or remove the rule"})
+            items.append({"kind": "art", "where": f"album_art: {f}", "what": f"image {name} is missing from data/art", "suggest": "restore the image or remove the rule", "rule": ["album_art", folder]})
         elif all(i.get("pic") for _, i in folders[f]):
-            items.append({"kind": "art", "where": f"album_art: {f}", "what": "every track now has an embedded cover", "suggest": "the rule may be unneeded: remove it if the embedded cover is good"})
+            items.append({"kind": "art", "where": f"album_art: {f}", "what": "every track now has an embedded cover", "suggest": "the rule may be unneeded: remove it if the embedded cover is good", "rule": ["album_art", folder]})
     items.sort(key=lambda i: (i["kind"], i["where"]))
     return su.counted(items, total)
 

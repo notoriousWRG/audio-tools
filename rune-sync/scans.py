@@ -6,14 +6,28 @@ import albumartists, albumcheck, covers, dupecheck, integrity, loudness, nameche
 KINDS = {"duplicates": dupecheck, "albums": albumcheck, "albumartists": albumartists,
          "titles": titlecheck, "tracknumbers": tracknumbers, "names": namecheck, "rules": rulecheck,
          "covers": covers, "integrity": integrity, "loudness": loudness, "orphans": orphans, "wanted": wanted}
+DISMISSABLE = {"titles", "tracknumbers", "rules"}     # checks whose skipped suggestions are remembered (cleanapply)
 CTX = {}              # set by runesync: {"src": library folder}; checks that read the disk (NEEDS_CTX) get it
 
 
-def report(kind, index, canon, **kw):
+def item_key(item):
+    """Stable identity of a suggestion (for dismissing it): where | what | suggest."""
+    return " | ".join(str(item.get(k, "")) for k in ("where", "what", "suggest"))
+
+
+def report(kind, index, canon, include_dismissed=False, **kw):
     mod = KINDS[kind]
     if getattr(mod, "NEEDS_CTX", False):
         kw = {**CTX, **kw}
-    return mod.report(index, canon, **kw)
+    rep = mod.report(index, canon, **kw)
+    if not include_dismissed and rep.get("items") and kind in DISMISSABLE:
+        import cleanapply
+        gone = cleanapply.load_dismissed().get(kind) or {}
+        keep = [i for i in rep["items"] if item_key(i) not in gone]
+        if len(keep) != len(rep["items"]):
+            from collections import Counter
+            rep = {**rep, "items": keep, "counts": {"items": len(keep), **Counter(i["kind"] for i in keep)}, "dismissed": len(rep["items"]) - len(keep)}
+    return rep
 
 
 def headline(kind, rep):
