@@ -101,9 +101,41 @@ def format_items(rep, heading, limit=25):
         out.append(f"\n[{it['kind']}] {it['where']}\n    {it['what']}\n    -> {it['suggest']}" + (f"\n    {it['fix']}" if it.get("fix") else ""))
     if limit and len(rep["items"]) > limit:
         out.append(f"\n... {len(rep['items']) - limit} more (--all)")
+    for note in rep.get("notes", []):
+        out.append("\n" + note)
     return "\n".join(out)
 
 
-def counted(items, total):
+def counted(items, total, **extra):
     from collections import Counter
-    return {"total": total, "items": items, "counts": {"items": len(items), **Counter(i["kind"] for i in items)}}
+    return {"total": total, "items": items, "counts": {"items": len(items), **Counter(i["kind"] for i in items)}, **extra}
+
+
+CACHE_DIR = Path.home() / ".cache" / "rune-sync"
+
+
+def load_cache(name):
+    import json
+    try:
+        return json.loads((CACHE_DIR / name).read_text())
+    except Exception:
+        return {}
+
+
+def save_cache(name, data):
+    import json
+    CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    tmp = CACHE_DIR / (name + ".part")
+    tmp.write_text(json.dumps(data))
+    tmp.replace(CACHE_DIR / name)
+
+
+def stamp(path):
+    """(size, mtime) of a file: a cache entry is only valid while this is unchanged."""
+    st = Path(path).stat()
+    return [st.st_size, int(st.st_mtime)]
+
+
+def idx_stamp(info):
+    """Same as stamp() but from the index (size + mtime recorded at the last scan): no disk access."""
+    return [info.get("size") or 0, info.get("mtime") or 0]

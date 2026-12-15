@@ -15,7 +15,7 @@ from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-import cleanup, devices, genres, importer, library, metacheck, playlists, plays, scans, spotify
+import cleanup, devices, genres, importer, library, loudness, metacheck, playlists, plays, scans, spotify
 
 HERE = Path(__file__).resolve().parent
 DEFAULT_SRC = "/media/wr/Green Media/server/data/media/music"
@@ -500,7 +500,7 @@ def card_track_rows():
     for rel, info in index.items():
         onsrc.setdefault(card_path(rel), info)
         rel_of.setdefault(card_path(rel), rel)
-    tracks = []
+    tracks, lt = [], loudness.table(index, canon)      # measured loudness (rune loudness): additive per-track fields for level matching
     for cp in sorted(card_files()):
         info = onsrc.get(cp)
         t = dict((info or {}).get("tags") or {})
@@ -513,13 +513,15 @@ def card_track_rows():
                        "albumartist": cleanup.fix(t.get("albumartist") or ""), "album": t["album"],
                        "track": t.get("track") or 0, "disc": t.get("disc") or 0,
                        "year": t.get("year") or 0, "dur": round((info or {}).get("dur") or 0)})
+        if rel_of.get(cp) in lt:
+            tracks[-1].update(gain=lt[rel_of[cp]]["gain"], album_gain=lt[rel_of[cp]]["album_gain"], peak=lt[rel_of[cp]]["peak"])
         g = genres.resolve(rel_of[cp], info) if info else []      # additive: older apps ignore it; absent = no genre
         if g:
             tracks[-1]["genres"] = g
     return tracks
 
 
-DRIFT_FIELDS = ("title", "artist", "albumartist", "album", "track", "disc", "year", "genres")
+DRIFT_FIELDS = ("title", "artist", "albumartist", "album", "track", "disc", "year", "genres", "gain", "album_gain")
 
 
 def library_drift():
@@ -1155,7 +1157,10 @@ def main():
     ap.add_argument("--tracks", action="store_true", help="with --check-metadata: list every track, not just folders")
     ap.add_argument("--all", action="store_true", help="with --check-metadata: do not cut the folder lists short")
     ap.add_argument("--json", action="store_true", help="with --check-metadata: machine-readable output")
-    ap.add_argument("--check", choices=sorted(scans.KINDS) + ["all"], help="read-only cleanup report (duplicates, albums, albumartists, titles, tracknumbers, names, rules; 'all' runs every one; takes --json --all --tracks), then exit")
+    ap.add_argument("--check", choices=sorted(scans.KINDS) + ["all"], help="read-only library check (duplicates, albums, albumartists, titles, tracknumbers, names, rules, covers, integrity, loudness, orphans; 'all' runs every one; takes --json --all --tracks), then exit")
+    ap.add_argument("--deep", action="store_true", help="with --check integrity: decode every file with ffmpeg (minutes; cached, resumable)")
+    ap.add_argument("--loudness-scan", action="store_true", help="measure loudness (ReplayGain) of every track not measured yet (about 1 s each; cached, resumable), then exit")
+    ap.add_argument("--jobs", type=int, default=4, help="with --deep / --loudness-scan: files processed in parallel (default 4)")
     ap.add_argument("--artists-no-genre", action="store_true", help="with --check-metadata: artists with no genre on any track")
     ap.add_argument("--genres", action="store_true", help="genre normaliser (#77): survey of the tags and what they map to, then exit")
     ap.add_argument("--genres-worklist", nargs="?", const="", metavar="FILE", help="with --genres: artists without a genre entry + suggestions (to FILE as editable JSON)")
@@ -1178,8 +1183,13 @@ def main():
     print(f"{len(index)} tracks", file=sys.stderr)
     if a.genres:
         return genres.cli(index, canon, a)
+    scans.CTX.update(src=a.src)
+    if a.loudness_scan:
+        n, todo = loudness.scan(index, canon, a.src, a.jobs, lambda d, t: print(f"  measured {d}/{t}", file=sys.stderr, flush=True))
+        print(f"measured {n} track(s); {len(loudness.table(index, canon))} of {len(index)} files now have loudness. `rune check loudness` lists what stands out.")
+        return
     if a.check:
-        print(scans.cli(a.check, index, canon, a.json, a.all, a.tracks))
+        print(scans.cli(a.check, index, canon, a.json, a.all, a.tracks, a.deep))
         return
     if a.check_metadata:
         if a.artists_no_genre:
