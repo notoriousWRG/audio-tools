@@ -202,6 +202,21 @@ Entries are `{kind, where, what, suggest, fix?}`; nothing edits, renames or move
 - **#76 rules**: `cleanup.json` aliases with no matching tag, `album_order`/`album_art` for folders that are gone, titles that match no file, files not in the
   list, missing `data/art` images, albums that now have embedded covers. Tests in `tests/test_cleanscans.py`.
 
+## Cleanup checks, third batch (#68, #73, #74, #75) — covers, loudness, integrity, orphans
+Four more kinds in `scans.KINDS` (now 11): `rune check covers|integrity|loudness|orphans`, tabs on the page's **library checks** box. Checks that read
+the disk (`NEEDS_CTX`) get `scans.CTX` (`src`); expensive results are cached in `~/.cache/rune-sync/` by the index's size+mtime stamp, so a re-run only touches new
+or changed files and a page load never decodes anything.
+- **#68 covers** (`covers.py`): per album, the cover from an `album_art` rule / folder image / embedded picture (ffprobe, cached) -> `missing`,
+  `lowres` (shorter side < 500 px; 250/300 px iTunes thumbnails are most of them), `nonsquare` (> 5 % off). Fix: `cover.jpg` in the folder or an `album_art` rule.
+- **#74 integrity** (`integrity.py`): instant from the index: `empty` (0 bytes), `short` (< 1 s). `rune check integrity --deep [--jobs N]` decodes every file once with
+  ffmpeg: `corrupt` (decode errors / wrong first bytes), `truncated` (decodes > 2 s and 2 % shorter than the header's length). Resumable; cached results show without `--deep`.
+- **#73 loudness** (`loudness.py`): `rune loudness [--jobs N]` measures integrated LUFS + true peak with ffmpeg's ebur128 (~1 s per track; resumable). Track gain = -18 LUFS
+  (ReplayGain 2.0) minus the track; album gain = duration-weighted energy mean of its tracks. `library.json` rows gain `gain`, `album_gain`, `peak` (additive; the drift check
+  and "update phone info" carry them to the card). `rune check loudness`: `clipping` (boost would pass 0 dBFS), `outlier` album (> 8 dB), `mismatch` track (> 7 dB off its album).
+  **Not done:** the Android app does not read `gain` yet (ExoPlayer volume scaling, album gain when playing an album, track gain otherwise): a follow-up in phone-app/.
+- **#75 orphans** (`orphans.py`): `dead` playlist entries (with the same-name file's new home when there is one), `stale-match` entries in `data/manual-matches.json`; the songs in no
+  playlist are listed separately (info only, not counted). Tests: `tests/test_checks2.py`. `rune check all` includes all of them (integrity quick, never deep).
+
 ## Import new music (#84) — `importer.py`, `bin/rune import`, header link **import**
 Point at a folder of new music: check the tags, propose fixes, file it into the library. **Dry run by default.**
 - **Scan** (read-only): audio files are grouped into albums (same folder + album tag; `Disc N`/`CD N` sub-folders join their parent).
