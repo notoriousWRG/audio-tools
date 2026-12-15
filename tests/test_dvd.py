@@ -103,6 +103,22 @@ def test_authoring_xml_chains_titles():
     assert len(root.findall(".//vob")) == 2
 
 
+def test_authoring_xml_loop():
+    one = ET.fromstring(author.authoring_xml([(Path("a.mpg"), 600)], Path("out"), "ntsc", "16:9", loop=True))
+    assert [p.text for p in one.iter("post")] == ["jump title 1;"]
+    two = ET.fromstring(author.authoring_xml([(Path("a.mpg"), 600), (Path("b.mpg"), 600)],
+                                             Path("out"), "ntsc", "16:9", loop=True))
+    assert [p.text for p in two.iter("post")] == ["jump title 2;", "jump title 1;"]
+
+
+def test_chapter_marks():
+    assert author.parse_marks("6,36.3,1:52") == [0.0, 6.0, 36.3, 112.0]
+    assert author.marks_str([0.0, 6.0, 112.0]) == "0,0:00:06.0,0:01:52.0"
+    root = ET.fromstring(author.authoring_xml([(Path("a.mpg"), 640)], Path("out"), "ntsc", "16:9",
+                                              marks=[0.0, 6.0, 112.0]))
+    assert root.find(".//vob").attrib["chapters"] == "0,0:00:06.0,0:01:52.0"
+
+
 def test_shrink_plan():
     assert encode.shrink_plan({1: 100, 2: 200}, 400, 5000) is None
     n, new = encode.shrink_plan({1: 100, 2: 400}, 400, 5000)
