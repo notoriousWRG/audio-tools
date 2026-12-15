@@ -216,7 +216,7 @@
 <header>
   <h1>rune</h1><span class="tabs"><a id="tabc" class="on">collection</a><a id="tabp">playlists</a></span><div id="mgd"><a id="mgbtn" aria-haspopup="menu" aria-expanded="false" title="library management tools">manage</a><div id="mgmenu" role="menu">
     <a id="rescan" title="rescan the library for new files">↻ rescan library</a><a id="impbtn" title="import new music: check tags, propose fixes, file it into the library">import new music</a>
-    <span class="msep">reports (read-only)</span><a id="chkbtn" title="tracks missing tags or covers">missing tags</a><a id="clbtn" title="duplicate tracks, duplicate/split albums, album artists">duplicates &amp; albums</a></div></div>
+    <span class="msep">reports (read-only)</span><a id="chkbtn" title="tracks missing tags or covers">missing tags</a><a id="clbtn" title="duplicate tracks and albums, album artists, title/album tidying, track numbers, file and folder names, stale cleanup rules">library checks</a></div></div>
   <div id="gdd"><button id="gbtn" aria-haspopup="listbox" aria-expanded="false" title="show only one genre">all genres</button><div id="glist" role="listbox" tabindex="-1"></div></div>
   <input id="q" type="search" placeholder="search">
 </header>
@@ -230,7 +230,7 @@
 <div id="dev"><div id="devhd"><h2>devices</h2><button id="devref" title="look for devices again">↻ detect</button><button id="devx" title="close">✕</button></div><div id="devbody"></div></div>
 <div id="menu"></div>
 <div id="ge"><div id="gebox" role="dialog" aria-label="edit genres"><h2 id="getitle">genres</h2><div class="sub" id="gesub"></div><div id="gebody"></div><div id="gefoot"><span class="st" id="gest"></span><button id="gevoc">vocabulary…</button><button id="gepv">preview tag changes</button><button id="gesave" class="go">save</button><button id="geclose">close</button></div></div></div>
-<div id="cl"><div id="clbox"><h2>duplicates &amp; albums</h2><div class="sub" id="clsub"></div><div id="cltabs"></div><div id="clres"></div><button id="clclose">close</button></div></div>
+<div id="cl"><div id="clbox"><h2>library checks</h2><div class="sub" id="clsub"></div><div id="cltabs"></div><div id="clres"></div><button id="clclose">close</button></div></div>
 <div id="ip"><div id="ipbox"><h2>import new music</h2><div class="sub" id="ipsub">type or paste the folder that holds the new music; nothing is touched until you press import</div><div id="ipbar"><input id="ippath" placeholder="/path/to/new/music" spellcheck="false"><button id="ipscan">check</button></div><div id="ipres"></div><div id="ipfoot"><label><input type="checkbox" id="ipcopy"> keep the originals (copy)</label><label title="albums with unreadable files (unfinished download) are held back unless this is ticked; the unreadable files stay in place for a later import"><input type="checkbox" id="ippartial"> import readable tracks of incomplete albums</label><span class="st" id="ipst"></span><button id="ipgo" class="go" disabled>import</button><button id="ipclose">close</button></div></div></div>
 <div id="ck"><div id="ckbox"><h2>missing tags</h2><div class="sub" id="cksub"></div><div id="cktabs"></div><div id="ckres"></div><button id="ckclose">close</button></div></div>
 <div id="mm"><div id="mmbox"><h2>match to a file in your library</h2><div class="sub" id="mmsub"></div><input id="mmq" type="search" placeholder="search your library"><div id="mmres"></div><button id="mmclose">cancel</button></div></div>
@@ -505,17 +505,18 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && ge) closeG
 $('ge').onclick = e => { if (e.target === $('ge')) closeGe(); };
 $('chkbtn').onclick = async () => { $('ck').classList.add('show'); $('cksub').textContent = 'checking…'; ckData = await (await fetch('/api/check/metadata')).json(); drawCheck(); };
 // cleanup scans (#69 duplicates, #70 albums, #71 album artists): read-only worklists; fixes via `rune tags` / cleanup.json
-const CL = {duplicates: 'duplicate tracks', albums: 'duplicate & split albums', albumartists: 'album artists'}; let clKind = 'duplicates', clData = {};
+const CL = {duplicates: 'duplicate tracks', albums: 'duplicate & split albums', albumartists: 'album artists', titles: 'titles & albums', tracknumbers: 'track numbers', names: 'file & folder names', rules: 'stale rules'}; let clKind = 'duplicates', clData = {};
 function drawCl() {
   const d = clData[clKind], el = $('clres'), tabs = $('cltabs'); tabs.textContent = '';
-  for (const k in CL) { const a = document.createElement('a'); const c = (clData[k] || {}).counts; a.textContent = CL[k] + (c ? ' ' + (k === 'albums' ? c.edition_variants + c.split_albums + c.mixed_folders : k === 'duplicates' ? c.songs_duplicated : c.albums) : ''); a.className = k === clKind ? 'on' : ''; a.onclick = () => { clKind = k; loadCl(); }; tabs.append(a); }
+  for (const k in CL) { const a = document.createElement('a'); const c = (clData[k] || {}).counts; a.textContent = CL[k] + (c ? ' ' + (k === 'albums' ? c.edition_variants + c.split_albums + c.mixed_folders : k === 'duplicates' ? c.songs_duplicated : k === 'albumartists' ? c.albums : c.items) : ''); a.className = k === clKind ? 'on' : ''; a.onclick = () => { clKind = k; loadCl(); }; tabs.append(a); }
   if (!d) { el.textContent = 'checking…'; return; }
-  $('clsub').textContent = 'suggestions only: nothing is hidden, moved or retagged. Fix with  rune tags <file> --album/--albumartist … (dry run) or a cleanup.json rule';
+  $('clsub').textContent = 'suggestions only: nothing is hidden, moved, renamed or retagged. Fix with  rune tags <file> … (dry run, journalled) or a cleanup.json rule; every check in one go: rune check all';
   let h = '';
   if (clKind === 'duplicates') h = d.groups.slice(0, 300).map(g => `<div class="d"><b>${esc(g.title)}</b> <small>${esc(g.artist)} · ${g.copies.length} copies · ${esc(g.kind)}</small>` + g.copies.map(c => `<br><span class="${c.suggested ? 'best' : ''}">${c.suggested ? '★ ' : '&nbsp;&nbsp;'}${esc(c.album || '(no album)')}</span> <small>${c.year || '?'} · ${c.album_tracks} tracks · ${esc(c.format)} · ${esc(c.folder)}</small>`).join('') + '</div>').join('');
   else if (clKind === 'albums') h = `<div class="d"><b>one album, several tags (${d.editions.length})</b></div>` + d.editions.slice(0, 200).map(e => `<div class="d">${esc(e.artist)} — ${e.variants.map(v => esc(v.album) + ' <small>(' + v.tracks + ')</small>').join(' | ')}<br><small>${esc(e.suggest)}</small></div>`).join('') +
     `<div class="d"><b>one album, several folders (${d.split.length})</b></div>` + d.split.slice(0, 200).map(e => `<div class="d">${esc(e.artist)} — ${esc(e.album)} <small>${e.folders.map(f => esc(f.folder) + ' (' + f.tracks + ')').join('; ')}</small></div>`).join('') +
     `<div class="d"><b>folders mixing albums (${d.mixed.length})</b></div>` + d.mixed.slice(0, 200).map(m => `<div class="d">${esc(m.folder)} <small>${m.tracks} tracks · ${m.albums} albums · ${m.kind}</small>` + m.groups.slice(0, 12).map(g => `<br><small>${esc(g.artist)} — ${esc(g.album)} (${g.tracks}) → ${esc(g.target)}</small>`).join('') + '</div>').join('');
+  else if (d.items) h = d.items.slice(0, 400).map(i => `<div class="d"><small>${esc(i.kind)}</small> <b>${esc(i.where)}</b><br>${esc(i.what)}<br><small>→ ${esc(i.suggest)}</small>${i.fix ? `<br><small><code>${esc(i.fix)}</code></small>` : ''}</div>`).join('') + (d.items.length > 400 ? `<div class="d"><small>${d.items.length - 400} more: use  rune check ${clKind} --all</small></div>` : '');
   else h = d.albums.slice(0, 300).map(a => `<div class="d"><b>${esc(a.album)}</b> <small>${esc(a.folder)} · ${a.tracks} tracks · ${a.kind}</small><br>suggest album artist: <b>${esc(a.suggested || '?')}</b> <small>${esc(a.problems.join('; '))}</small></div>`).join('');
   el.innerHTML = h || '<div class="empty">nothing found</div>';
 }

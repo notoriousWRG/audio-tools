@@ -1155,7 +1155,7 @@ def main():
     ap.add_argument("--tracks", action="store_true", help="with --check-metadata: list every track, not just folders")
     ap.add_argument("--all", action="store_true", help="with --check-metadata: do not cut the folder lists short")
     ap.add_argument("--json", action="store_true", help="with --check-metadata: machine-readable output")
-    ap.add_argument("--check", choices=sorted(scans.KINDS), help="read-only cleanup report (duplicates #69, albums #70, albumartists #71; takes --json --all --tracks), then exit")
+    ap.add_argument("--check", choices=sorted(scans.KINDS) + ["all"], help="read-only cleanup report (duplicates, albums, albumartists, titles, tracknumbers, names, rules; 'all' runs every one; takes --json --all --tracks), then exit")
     ap.add_argument("--artists-no-genre", action="store_true", help="with --check-metadata: artists with no genre on any track")
     ap.add_argument("--genres", action="store_true", help="genre normaliser (#77): survey of the tags and what they map to, then exit")
     ap.add_argument("--genres-worklist", nargs="?", const="", metavar="FILE", help="with --genres: artists without a genre entry + suggestions (to FILE as editable JSON)")
