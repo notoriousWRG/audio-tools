@@ -1052,7 +1052,7 @@ class H(BaseHTTPRequestHandler):
                 if act == "play":
                     player.play(data["files"], int(data.get("start", 0)))
                 elif act == "enqueue":
-                    player.enqueue(data["files"])
+                    player.enqueue(data["files"], bool(data.get("next")))
                 else:
                     player.action(act, data.get("v"))
                 return self.send("{}")

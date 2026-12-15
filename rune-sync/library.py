@@ -3,7 +3,7 @@
 runesync.py owns the index (rel path -> info incl. tags); this module turns it into a browsable
 library, finds album art, and drives mpv over its JSON IPC socket.
 """
-import hashlib, json, os, re, unicodedata, shutil, socket, subprocess, tempfile, threading, time
+import hashlib, json, os, random, re, unicodedata, shutil, socket, subprocess, tempfile, threading, time
 from pathlib import Path
 
 import cleanup, genres
@@ -166,6 +166,9 @@ class Player:
         self.rid = 0
         self.lock = threading.RLock()
         self.queue = []
+        self.seq = []            # parallel to queue: original order, so shuffle can be switched off again
+        self.nseq = 0
+        self.shuffle = False
         self.qver = 0
 
     # -- process / ipc
@@ -243,26 +246,81 @@ class Player:
         if not paths:
             return
         with self.lock:
+            order = list(range(len(rels)))
+            if self.shuffle:                               # the picked track plays first, the rest in random order
+                rest = [i for i in order if i != start]
+                random.shuffle(rest)
+                order, start = [start] + rest, 0
             self.cmd("playlist-clear")
-            self.cmd("loadfile", paths[0], "replace")
-            for p in paths[1:]:
-                self.cmd("loadfile", p, "append")
+            self.cmd("loadfile", paths[order[0]], "replace")
+            for i in order[1:]:
+                self.cmd("loadfile", paths[i], "append")
             self.cmd("set_property", "pause", False)
             if start:
                 self.cmd("playlist-play-index", start)
-            self.queue = list(rels)
+            self.queue = [rels[i] for i in order]
+            self.seq = [float(i) for i in order]
+            self.nseq = float(len(rels))
             self.qver += 1
 
-    def enqueue(self, rels):
+    def enqueue(self, rels, nxt=False):
+        """Add to the end of the queue, or (nxt) right after the track that is playing."""
         paths = [self._abs(r) for r in rels]
         with self.lock:
-            idle = not self.queue or self.cmd("get_property", "playlist-pos") in (None, -1)
-            if idle:
+            pos = self.cmd("get_property", "playlist-pos")
+            if not self.queue or pos in (None, -1):
                 return self.play(rels)
-            for p in paths:
+            at = pos + 1 if nxt else len(self.queue)
+            for k, p in enumerate(paths):
                 self.cmd("loadfile", p, "append")
-            self.queue += rels
+                if nxt:
+                    self.cmd("playlist-move", len(self.queue) + k, at + k)
+            self.queue[at:at] = list(rels)
+            base = self.seq[pos] if nxt else self.nseq
+            if not nxt:
+                self.nseq += len(rels)
+            self.seq[at:at] = [base + 0.001 * (k + 1) if nxt else base + k for k in range(len(rels))]
             self.qver += 1
+
+    def remove(self, i):
+        with self.lock:
+            if not 0 <= i < len(self.queue):
+                raise ValueError("no such queue entry")
+            self.cmd("playlist-remove", i)                 # removing the playing entry makes mpv move on
+            del self.queue[i], self.seq[i]
+            self.qver += 1
+
+    def move(self, i, j):
+        """Move entry i so it ends up at index j."""
+        with self.lock:
+            n = len(self.queue)
+            if not (0 <= i < n and 0 <= j < n):
+                raise ValueError("no such queue entry")
+            if i == j:
+                return
+            self.cmd("playlist-move", i, j if j < i else j + 1)     # mpv: move to *before* this index
+            self.queue.insert(j, self.queue.pop(i)); self.seq.insert(j, self.seq.pop(i))
+            self.qver += 1
+
+    def set_shuffle(self, on):
+        """On: mix up what is still to come (the playing track stays). Off: put it back in its original order."""
+        with self.lock:
+            self.shuffle = bool(on)
+            pos = self.cmd("get_property", "playlist-pos")
+            if self.queue and pos not in (None, -1) and len(self.queue) > pos + 1:
+                up = list(range(pos + 1, len(self.queue)))
+                order = random.sample(up, len(up)) if self.shuffle else sorted(up, key=lambda k: self.seq[k])
+                self._reorder_tail(pos, order)
+            self.qver += 1
+
+    def _reorder_tail(self, pos, order):
+        """Rebuild the entries after `pos` in the given order (indexes into the current queue)."""
+        tail_q = [self.queue[k] for k in order]; tail_s = [self.seq[k] for k in order]
+        for _ in range(len(order)):
+            self.cmd("playlist-remove", pos + 1)
+        for r in tail_q:
+            self.cmd("loadfile", self._abs(r), "append")
+        self.queue[pos + 1:] = tail_q; self.seq[pos + 1:] = tail_s
 
     def action(self, a, v=None):
         if a == "toggle":
@@ -278,22 +336,28 @@ class Player:
             self.cmd("seek", float(v), "absolute")
         elif a == "volume":
             self.cmd("set_property", "volume", max(0, min(130, float(v))))
+        elif a == "remove":
+            self.remove(int(v))
+        elif a == "move":
+            self.move(int(v[0]), int(v[1]))
+        elif a == "shuffle":
+            self.set_shuffle(bool(v))
         elif a == "jump":
             self.cmd("playlist-play-index", int(v))
             self.cmd("set_property", "pause", False)
         elif a == "clear":
             self.cmd("playlist-clear")
             self.cmd("stop")
-            self.queue = []
+            self.queue, self.seq = [], []
             self.qver += 1
 
     def status(self):
         if not (self.proc and self.proc.poll() is None):
-            return {"idle": True, "qver": self.qver, "pos": -1, "vol": 100}
+            return {"idle": True, "qver": self.qver, "pos": -1, "vol": 100, "shuffle": self.shuffle}
         with self.lock:
             g = lambda p: self.cmd("get_property", p)
             pos = g("playlist-pos")
             return {"idle": pos is None or pos < 0, "pos": -1 if pos is None else pos,
                     "time": g("time-pos") or 0, "dur": g("duration") or 0,
                     "pause": bool(g("pause")), "vol": g("volume") or 100,
-                    "qver": self.qver, "qlen": len(self.queue)}
+                    "qver": self.qver, "qlen": len(self.queue), "shuffle": self.shuffle}

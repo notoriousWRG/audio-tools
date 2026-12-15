@@ -43,15 +43,25 @@
   #meta .tt { font-size: 18px; } #meta .ar { color: var(--muted); }
   .ctl { display: flex; align-items: center; gap: 6px; }
   .ctl button { background: none; border: 2px solid var(--fg); color: var(--fg); border-radius: 50%; width: 38px; height: 38px;
-                font-size: 15px; cursor: pointer; padding: 0; }
+                cursor: pointer; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+  .ctl button svg { width: 20px; height: 20px; }
   .ctl button:hover { border-color: var(--accent2); color: var(--accent2); }
-  .ctl button.big { width: 48px; height: 48px; font-size: 19px; }
+  .ctl button.big { width: 48px; height: 48px; } .ctl button.big svg { width: 26px; height: 26px; }
+  .ctl button.tog { border-color: transparent; color: var(--muted); width: 32px; height: 32px; } .ctl button.tog svg { width: 18px; height: 18px; }
+  .ctl button.tog.on { color: var(--accent2); } .ctl button.tog:hover { border-color: transparent; color: var(--accent2); }
   .seek { flex: 1; display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 13px; min-width: 0; }
-  input[type=range] { -webkit-appearance: none; appearance: none; background: #fff3; height: 4px; flex: 1; cursor: pointer; }
-  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; background: var(--accent2); border-radius: 50%; }
+  /* the input itself is a tall transparent hit area (clicks within ~14px of the bar seek); only the 4px track is drawn */
+  input[type=range] { -webkit-appearance: none; appearance: none; background: transparent; height: 32px; margin: 0; flex: 1; cursor: pointer; }
+  input[type=range]::-webkit-slider-runnable-track { height: 4px; background: #fff3; }
+  input[type=range]::-moz-range-track { height: 4px; background: #fff3; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; margin-top: -4px; background: var(--accent2); border-radius: 50%; }
   input[type=range]::-moz-range-thumb { width: 12px; height: 12px; background: var(--accent2); border: 0; border-radius: 50%; }
   #vol { width: 90px; flex: none; }
-  #qbtn { background: none; border: 0; color: var(--muted); font: inherit; font-size: 16px; cursor: pointer; }
+  #qbtn { background: none; border: 0; color: var(--muted); font: inherit; font-size: 16px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+  #qbtn svg { width: 20px; height: 20px; }
+  #qlist .it .rmq { visibility: hidden; border: 0; background: none; color: var(--muted); width: 22px; height: 22px; cursor: pointer; padding: 2px; flex: none; }
+  #qlist .it .rmq svg { width: 100%; height: 100%; } #qlist .it:hover .rmq { visibility: visible; } #qlist .it .rmq:hover { color: #f55; }
+  #qlist .it.dragging { opacity: .4; } #qlist .it.over { box-shadow: inset 0 2px 0 var(--accent2); } #qlist .it[draggable=true] { cursor: grab; }
   #qbtn:hover, #qbtn.on { color: var(--accent2); }
   #queue { position: fixed; right: 28px; bottom: 100px; width: 380px; max-height: 60vh; display: none; flex-direction: column;
            background: #000e; border: 1px solid #fff3; }
@@ -224,13 +234,14 @@
   <button class="hb" id="nowheart" title="favorite">♥</button>
   <div id="meta"><div class="tt" id="ntitle">nothing playing</div><div class="ar" id="nartist"></div></div>
   <div class="ctl">
-    <button id="prev" title="previous">⏮</button>
-    <button id="pp" class="big" title="play / pause">▶</button>
-    <button id="next" title="next">⏭</button>
+    <button id="shuf" class="tog" title="shuffle what plays next"></button>
+    <button id="prev" title="previous"></button>
+    <button id="pp" class="big" title="play / pause"></button>
+    <button id="next" title="next"></button>
   </div>
   <div class="seek"><span id="cur">0:00</span><input type="range" id="seek" min="0" max="1" step="0.1" value="0"><span id="dur">0:00</span></div>
   <input type="range" id="vol" min="0" max="130" value="100" title="volume">
-  <button id="qbtn">queue</button>
+  <button id="qbtn" title="show the play queue"></button>
 </div>
 <script>
 const $ = id => document.getElementById(id);
@@ -657,7 +668,7 @@ function addToPlaylist(name, list) {
 function menu(e, list, editable) {
   const m = $('menu'); m.textContent = '';
   const item = (label, fn, cls) => { const d = document.createElement('div'); d.textContent = label; if (cls) d.className = cls; if (fn) d.onclick = () => { m.style.display = 'none'; fn(); }; m.append(d); };
-  item('play', () => playList(list)); item('add to queue', () => addList(list));
+  item('play', () => playList(list)); item('play next', () => nextList(list)); item('add to queue', () => addList(list));
   if (canSend()) item('send to ' + devLabel(), () => sendFiles(list.map(t => t.id)));
   if (editable) item('edit genres…', () => openGenreEditor({mode: 'tracks', tracks: list}));
   item('add to playlist', null, 'sep');
@@ -896,6 +907,7 @@ function paintPicks() {
   }, 250);
 }
 const playList = (list, i) => post('/api/player/play', {files: list.map(t => t.id), start: i || 0}).then(poll);
+const nextList = list => post('/api/player/enqueue', {files: list.map(t => t.id), next: true}).then(poll);
 const addList = list => post('/api/player/enqueue', {files: list.map(t => t.id)}).then(poll);
 
 function draw() { view === 'playlists' ? drawPlaylists() : drawColl(); }
@@ -970,12 +982,14 @@ function mark() {   // highlight the currently playing track
 }
 
 // ---- player
+const IC = {play: '<path fill="currentColor" d="M7,4L19.5,12L7,20Z"/>', pause: '<path fill="currentColor" d="M5.5,4H10V20H5.5ZM14,4H18.5V20H14Z"/>', next: '<path fill="currentColor" d="M5,5L16,12L5,19Z"/><path fill="currentColor" d="M17.5,5H20.5V19H17.5Z"/>', prev: '<path fill="currentColor" d="M19,5L8,12L19,19Z"/><path fill="currentColor" d="M3.5,5H6.5V19H3.5Z"/>', shuffle: '<path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="miter" stroke-miterlimit="10" d="M2.5,6.5H6.5L16,17.5H19"/><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="miter" stroke-miterlimit="10" d="M2.5,17.5H6.5L9,14.6"/><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="miter" stroke-miterlimit="10" d="M12.3,10.2L16,6.5H19"/><path fill="currentColor" d="M17.5,2.5L22,6.5L17.5,10.5Z"/><path fill="currentColor" d="M17.5,13.5L22,17.5L17.5,21.5Z"/>', queue: '<path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="miter" stroke-miterlimit="10" d="M3,6H14"/><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="miter" stroke-miterlimit="10" d="M3,12H14"/><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="miter" stroke-miterlimit="10" d="M3,18H9"/><path fill="currentColor" d="M15,12.5L21.5,17L15,21.5Z"/>', close: '<path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="miter" stroke-miterlimit="10" d="M5.5,5.5L18.5,18.5"/><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="miter" stroke-miterlimit="10" d="M18.5,5.5L5.5,18.5"/>'};
+const icon = n => `<svg viewBox="0 0 24 24">${IC[n]}</svg>`;
 function setArt(el, t) { el.style.backgroundImage = t ? `url('/art?dir=${encodeURIComponent(t.dir)}')` : ''; }
 function renderNow() {
   const t = byId[queue[st.pos]], idle = st.idle || !t;
   $('ntitle').textContent = idle ? 'nothing playing' : t.title;
   $('nartist').textContent = idle ? '' : `${t.by} — ${t.album}`;
-  $('pp').textContent = !idle && !st.pause ? '⏸' : '▶';
+  $('pp').innerHTML = icon(!idle && !st.pause ? 'pause' : 'play'); $('shuf').classList.toggle('on', !!st.shuffle);
   setArt($('nart'), idle ? null : t); syncHearts();
   $('dur').textContent = mmss(idle ? 0 : st.dur); $('cur').textContent = mmss(idle ? 0 : st.time);
   if (!seeking) { $('seek').max = st.dur || 1; $('seek').value = idle ? 0 : st.time; }
@@ -988,7 +1002,15 @@ function renderQueue() {
   queue.forEach((id, i) => {
     const t = byId[id]; if (!t) return;
     const d = row('', `<span class="t">${esc(t.title)}<br><small>${esc(t.by)}</small></span><small>${mmss(t.t)}</small>`, () => post('/api/player/jump', {v: i}).then(poll));
-    d.dataset.id = id; d.dataset.q = i; el.append(d);
+    d.dataset.id = id; d.dataset.q = i; d.draggable = true;
+    const x = document.createElement('button'); x.className = 'rmq'; x.title = 'remove from queue'; x.innerHTML = icon('close');
+    x.onclick = e => { e.stopPropagation(); post('/api/player/remove', {v: i}).then(poll); }; x.ondblclick = e => e.stopPropagation(); d.append(x);
+    d.ondragstart = e => { e.dataTransfer.setData('text/plain', String(i)); e.dataTransfer.effectAllowed = 'move'; d.classList.add('dragging'); };
+    d.ondragend = () => { d.classList.remove('dragging'); document.querySelectorAll('#qlist .over').forEach(o => o.classList.remove('over')); };
+    d.ondragover = e => { e.preventDefault(); d.classList.add('over'); }; d.ondragleave = () => d.classList.remove('over');
+    d.ondrop = e => { e.preventDefault(); d.classList.remove('over'); const from = +e.dataTransfer.getData('text/plain');
+      if (!isNaN(from) && from !== i) post('/api/player/move', {v: [from, i]}).then(poll); };
+    el.append(d);
   });
   mark();
 }
@@ -1000,6 +1022,9 @@ async function poll() {
   } catch (e) {}
 }
 setInterval(poll, 1000);
+$('prev').innerHTML = icon('prev'); $('next').innerHTML = icon('next'); $('pp').innerHTML = icon('play'); $('shuf').innerHTML = icon('shuffle');
+$('qbtn').innerHTML = icon('queue') + 'queue';
+$('shuf').onclick = () => post('/api/player/shuffle', {v: !st.shuffle}).then(poll);
 $('pp').onclick = () => post('/api/player/toggle').then(poll);
 $('next').onclick = () => post('/api/player/next').then(poll);
 $('prev').onclick = () => post('/api/player/prev').then(poll);
