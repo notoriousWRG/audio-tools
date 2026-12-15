@@ -304,7 +304,7 @@ function row(cls, html, onclick, ondbl, onadd, tl) {
     d.insertBefore(b, d.querySelector('.add')); } }
   return d;
 }
-let plSp = null, view = 'collection', pls = {lists: [], favs: new Set()}, selPl = null, plEntries = [];
+let plSp = null, view = 'collection', pls = {lists: [], favs: new Set()}, selPl = null, plEntries = [], psel = new Set(), panchor = 0;
 const FAV = 'Favorites';
 const devTitle = {none: 'not on phone — click to copy playlist + tracks to the card', current: 'on phone and up to date — click to remove from phone (tracks stay)',
   stale: 'on phone but out of date — click to update', gap: 'on phone, but some tracks are not on the card yet — click to update'};
@@ -659,7 +659,7 @@ function drawPlaylists() {
     el.append(b);
   }
   if (!plEntries.length) { el.insertAdjacentHTML('beforeend', '<div class="empty">empty — right-click songs, albums or artists to add them here</div>'); return; }
-  const good = plEntries.filter(e => e.id && e.inList !== false).map(e => byId[e.id]).filter(Boolean);
+  const good = plGood(); psel = new Set([...psel].filter(id => good.some(t => t.id === id)));
   plEntries.forEach(e => {
     const t = e.id && byId[e.id];
     let d;
@@ -672,7 +672,7 @@ function drawPlaylists() {
     if (t) {
       const i = good.indexOf(t);
       d = row('s', `<span class="num"></span><span class="t">${esc(t.title)} <small>${esc(t.by)}</small></span><small>${mmss(t.t)}</small>`,
-        () => { el.querySelectorAll('.it.sel').forEach(x => x.classList.remove('sel')); d.classList.add('sel'); }, () => playList(good, i), () => addList([t]), [t]);
+        ev => pickPl(ev, i), () => playList(good, i), () => addList([t]), [t]);
       d.insertBefore(heartBtn(t), d.querySelector('.ph')); d.dataset.id = t.id;
     } else d = row('missing', `<span class="num">!</span><span class="t" title="file not found in the library">${esc(e.raw)}</span>`);
     const x = document.createElement('button'); x.className = 'x'; x.textContent = '×'; x.title = 'remove from playlist';
@@ -685,7 +685,20 @@ function drawPlaylists() {
     if (e.inList === false) d.classList.add('gone');
     el.append(d);
   });
-  mark();
+  mark(); paintPlSel();
+}
+// multi-select in a playlist (same keys as the songs pane); the tray then offers send / add to disc, in playlist order
+const plGood = () => plEntries.filter(e => e.id && e.inList !== false).map(e => byId[e.id]).filter(Boolean);
+function pickPl(e, i) {
+  const g = plGood(), id = g[i].id;
+  if (e.shiftKey) { const a = Math.min(panchor, i), b = Math.max(panchor, i); if (!(e.ctrlKey || e.metaKey)) psel = new Set(); for (let k = a; k <= b; k++) psel.add(g[k].id); }
+  else if (e.ctrlKey || e.metaKey) { psel.has(id) ? psel.delete(id) : psel.add(id); panchor = i; }
+  else { psel = new Set([id]); panchor = i; }
+  paintPlSel();
+}
+function paintPlSel() {
+  document.querySelectorAll('#songs .it[data-id]').forEach(d => d.classList.toggle('sel', psel.has(d.dataset.id)));
+  paintPicks();
 }
 const sn = x => x.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/['’`]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
 function openMatch(e) {
@@ -1010,10 +1023,10 @@ function pickedTracks() {
 function paintPicks() {
   document.querySelectorAll('#artists .it[data-a]').forEach(d => d.classList.toggle('picked', asel.has(d.dataset.a)));
   document.querySelectorAll('#albums .it[data-d]').forEach(d => d.classList.toggle('picked', bsel.has(d.dataset.d)));
-  const tray = $('tray'), multi = asel.size || bsel.size || msel.size > 1;
-  if (!multi || view !== 'collection') { tray.classList.remove('show'); return; }
-  const tl = pickedTracks(), ids = tl.map(t => t.id);
-  const parts = [asel.size && `${asel.size} artist${asel.size > 1 ? 's' : ''}`, bsel.size && `${bsel.size} album${bsel.size > 1 ? 's' : ''}`, msel.size > 1 && `${msel.size} songs`].filter(Boolean);
+  const tray = $('tray'), pv = view === 'playlists', multi = pv ? psel.size : asel.size || bsel.size || msel.size > 1;
+  if (!multi || (view !== 'collection' && !pv)) { tray.classList.remove('show'); return; }
+  const tl = pv ? plGood().filter(t => psel.has(t.id)) : pickedTracks(), ids = tl.map(t => t.id);
+  const parts = pv ? [`${tl.length} song${tl.length > 1 ? 's' : ''}`] : [asel.size && `${asel.size} artist${asel.size > 1 ? 's' : ''}`, bsel.size && `${bsel.size} album${bsel.size > 1 ? 's' : ''}`, msel.size > 1 && `${msel.size} songs`].filter(Boolean);
   const sendable = devs.filter(d => d.can_send);
   tray.innerHTML = `<b>${parts.join(' + ')}</b><span class="sum" id="trsum">${tl.length} songs…</span>` +
     (sendable.length > 1 ? `<select id="trdev">${sendable.map(d => `<option value="${esc(d.id)}" ${d.id === active ? 'selected' : ''}>${esc(d.label)}</option>`).join('')}</select>` : '') +
@@ -1078,7 +1091,7 @@ function paintSel() {
   paintPicks();
 }
 function clearSel() { msel = new Set(); paintSel(); }
-function clearPicks() { asel = new Set(); bsel = new Set(); msel = new Set(); paintSel(); }
+function clearPicks() { asel = new Set(); bsel = new Set(); msel = new Set(); psel = new Set(); paintSel(); if (view === 'playlists') paintPlSel(); }
 function pickSong(e, i) {
   const id = shown[i].id;
   if (e.shiftKey) { const a = Math.min(manchor, i), b = Math.max(manchor, i); if (!(e.ctrlKey || e.metaKey)) msel = new Set(); for (let k = a; k <= b; k++) msel.add(shown[k].id); }
@@ -1170,8 +1183,9 @@ $('qclear').onclick = () => post('/api/player/clear').then(poll);
 $('q').oninput = e => { filter = e.target.value.trim(); group(); draw(); };
 document.addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT' && e.target.type === 'search') return;
-  if (e.key === 'Escape' && (msel.size || asel.size || bsel.size)) return clearPicks();
+  if (e.key === 'Escape' && (msel.size || asel.size || bsel.size || psel.size)) return clearPicks();
   if (e.key === 'Escape' && devOpen) return closeDev();
+  if ((e.ctrlKey || e.metaKey) && e.key === 'a' && view === 'playlists' && plGood().length && !/INPUT|TEXTAREA|SELECT/.test((e.target || {}).tagName || '')) { e.preventDefault(); psel = new Set(plGood().map(t => t.id)); return paintPlSel(); }
   if ((e.ctrlKey || e.metaKey) && e.key === 'a' && view === 'collection' && shown.length) { e.preventDefault(); msel = new Set(shown.map(t => t.id)); return paintSel(); }
   if (e.code === 'Space') { e.preventDefault(); $('pp').click(); }
 });
