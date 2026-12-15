@@ -303,24 +303,35 @@ class Player:
             self.qver += 1
 
     def set_shuffle(self, on):
-        """On: mix up what is still to come (the playing track stays). Off: put it back in its original order."""
+        """On: mix the whole queue, the playing track moves to the top and keeps playing.
+        Off: put the whole queue back in its original order (the playing track keeps playing, wherever that lands)."""
         with self.lock:
             self.shuffle = bool(on)
             pos = self.cmd("get_property", "playlist-pos")
-            if self.queue and pos not in (None, -1) and len(self.queue) > pos + 1:
-                up = list(range(pos + 1, len(self.queue)))
-                order = random.sample(up, len(up)) if self.shuffle else sorted(up, key=lambda k: self.seq[k])
-                self._reorder_tail(pos, order)
+            if len(self.queue) > 1 and pos not in (None, -1):
+                rest = [k for k in range(len(self.queue)) if k != pos]
+                if self.shuffle:
+                    random.shuffle(rest)
+                    self._rebuild(pos, rest, 0)
+                else:
+                    order = sorted(range(len(self.queue)), key=lambda k: self.seq[k])
+                    self._rebuild(pos, [k for k in order if k != pos], order.index(pos))
             self.qver += 1
 
-    def _reorder_tail(self, pos, order):
-        """Rebuild the entries after `pos` in the given order (indexes into the current queue)."""
-        tail_q = [self.queue[k] for k in order]; tail_s = [self.seq[k] for k in order]
-        for _ in range(len(order)):
-            self.cmd("playlist-remove", pos + 1)
-        for r in tail_q:
-            self.cmd("loadfile", self._abs(r), "append")
-        self.queue[pos + 1:] = tail_q; self.seq[pos + 1:] = tail_s
+    def _rebuild(self, pos, rest, at):
+        """Re-lay the mpv playlist: `rest` (old indexes, without the playing one) in that order, the playing entry
+        ending up at index `at`. The playing entry is never removed, so playback carries on."""
+        q, sq, n = list(self.queue), list(self.seq), len(self.queue)
+        for _ in range(pos):                               # drop what is before it ...
+            self.cmd("playlist-remove", 0)
+        for _ in range(n - pos - 1):                       # ... and after it; only the playing entry is left
+            self.cmd("playlist-remove", 1)
+        for k in rest:
+            self.cmd("loadfile", self._abs(q[k]), "append")
+        if at:
+            self.cmd("playlist-move", 0, at + 1)           # mpv: move to *before* this index
+        order = rest[:at] + [pos] + rest[at:]
+        self.queue, self.seq = [q[k] for k in order], [sq[k] for k in order]
 
     def action(self, a, v=None):
         if a == "toggle":

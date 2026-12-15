@@ -39,18 +39,21 @@ def test_mpv_and_queue_agree_through_every_operation(pl):
         pl.remove(9)
 
 
-def test_shuffle_mixes_what_is_to_come_and_off_restores_it(pl):
-    pl.play(pl.rels)
-    first = pl.queue[0]
+def playing(p):
+    return next(Path(e["filename"]).name for e in p.cmd("get_property", "playlist") if e.get("current"))
+
+
+def test_shuffle_mixes_the_whole_queue_playing_track_first_and_off_restores_it(pl):
+    pl.play(pl.rels, start=3)                # picked mid-list: the tracks above it must join the shuffle too
+    assert playing(pl) == pl.rels[3]
     for _ in range(5):                       # a shuffle can land on the original order: try a few times
         pl.set_shuffle(True)
-        if pl.queue[1:] != pl.rels[1:]:
+        if pl.queue[1:] != [r for r in pl.rels if r != pl.rels[3]]:
             break
-    assert pl.queue[0] == first and sorted(pl.queue) == sorted(pl.rels) and pl.queue == mpv_names(pl)
-    assert pl.queue[1:] != pl.rels[1:]
+    assert pl.queue[0] == pl.rels[3] == playing(pl) and sorted(pl.queue) == sorted(pl.rels) and pl.queue == mpv_names(pl)
     assert pl.status()["shuffle"] is True
     pl.set_shuffle(False)
-    assert pl.queue == pl.rels == mpv_names(pl) and pl.status()["shuffle"] is False
+    assert pl.queue == pl.rels == mpv_names(pl) and playing(pl) == pl.rels[3] and pl.status()["shuffle"] is False
 
 
 def test_play_while_shuffled_starts_on_the_picked_track(pl):

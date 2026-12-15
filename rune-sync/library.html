@@ -240,7 +240,7 @@
   <button class="hb" id="nowheart" title="favorite">♥</button>
   <div id="meta"><div class="tt" id="ntitle">nothing playing</div><div class="ar" id="nartist"></div></div>
   <div class="ctl">
-    <button id="shuf" class="tog" title="shuffle what plays next"></button>
+    <button id="shuf" class="tog" title="shuffle the whole queue (the playing track stays first)"></button>
     <button id="prev" title="previous"></button>
     <button id="pp" class="big" title="play / pause"></button>
     <button id="next" title="next"></button>
@@ -1009,7 +1009,7 @@ function renderQueue() {
   const pos = st.idle ? 0 : Math.max(0, st.pos ?? 0);     // what already played is folded into one line; the playing track is the top row
   if (pos > 0) {
     const hd = document.createElement('div'); hd.className = 'hist';
-    hd.textContent = `${qhist ? '▾' : '▸'} ${pos} already played`; hd.onclick = () => { qhist = !qhist; renderQueue(); }; el.append(hd);
+    hd.textContent = `${qhist ? '▾' : '▸'} ${pos} earlier in the queue`; hd.onclick = () => { qhist = !qhist; renderQueue(); }; el.append(hd);
   }
   queue.forEach((id, i) => {
     const t = byId[id]; if (!t || (i < pos && !qhist)) return;
