@@ -108,6 +108,8 @@
   .dcard.act { border-color: var(--accent2); background: #8a7cf51a; } .dcard b { font-weight: 600; } .dcard small, #devbody small, .dsum { color: var(--muted); }
   .dcard .st { float: right; color: var(--muted); } .dcard.ok .st { color: #7dd87d; }
   #devbody { overflow-x: hidden; } .dsum { word-break: break-all; } #dev button { border: 0; }
+  .brow { display: flex; align-items: center; gap: 4px; } .brow small { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .brow button { padding: 0 6px; }
+  .dsum input { background: #000a; border: 1px solid #fff3; color: var(--fg); padding: 3px 6px; font: inherit; width: 45%; }
   .dsum div { padding: 1px 0; } .dsum b { color: var(--fg); font-weight: 400; }
   .dact { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
   .dban { padding: 8px 10px; margin: 8px 0; background: #fff1; border-radius: 6px; } .dban button { margin-left: 6px; }
@@ -745,6 +747,7 @@ document.addEventListener('scroll', e => { if (e.target !== $('menu')) $('menu')
 const PHONE = '<svg viewBox="0 0 14 20"><rect x="1.5" y="1" width="11" height="18" rx="2"/><line x1="5" y1="16" x2="9" y2="16"/></svg>';
 // ---- devices (#88): the pane, the selection tray, and sending
 let devSig = '', devs = [], active = 'card', dd = null, onSet = new Set(), sending = false, devOpen = false, reveal = null, devq = '', dsel = new Set(), lastRes = null, prog = null;
+let burnQ = [], burnPlan = null, burnJob = null, burnTitle = '', burnPerf = '';
 let asel = new Set(), bsel = new Set(), aAnchor = null, planTimer = 0, plan = null, planTok = 0, mounted = {};
 const gb = b => b == null ? '?' : b >= 1e9 ? (b/1e9).toFixed(1) + ' GB' : (b/1e6).toFixed(0) + ' MB';
 const actDev = () => devs.find(d => d.id === active);
@@ -820,7 +823,23 @@ function renderDev() {
     btn('open folder', () => run('open'), !d.mounted);
   }
   btn('eject', () => run('eject'), !d.mounted || sending);
-  if (d.kind === 'disc') { add(`<small>${d.state === 'blank' ? 'blank disc: burning arrives with the disc work (#83)' : d.state === 'no disc' ? 'no disc in the drive' : 'contents and ripping arrive with the disc work (#83)'}</small>`); return; }
+  if (d.kind === 'disc') {
+    if (d.state === 'blank') renderBurn(add);
+    else if (d.state === 'no disc') add('<small>no disc in the drive</small>');
+    else if (d.state === 'audio cd' || d.state === 'mixed disc') {
+      const box = add('<small>reading the disc…</small>', 'dsum'), id = active;
+      fetch('/api/device/disc?id=' + encodeURIComponent(id)).then(r => r.json()).then(j => {
+        if (active !== id) return;
+        if (j.error) { box.innerHTML = `<small>${esc(j.error)}</small>`; return; }
+        const t = s => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`, lib = j.in_library || [];
+        box.innerHTML = `<div><b>${esc(j.title || 'untitled disc')}</b>${j.performer.trim() ? ' · ' + esc(j.performer) : ''}</div>` +
+          `<div>${lib.length ? '✓ in your library: ' + lib.map(a => esc(a.artist + ' — ' + a.album)).join('; ') : 'not in your library (no album with these track lengths); ripping arrives with #83'}</div>` +
+          `<div><small>${j.tracks.length} tracks · ${t(j.total)}</small></div>` +
+          j.tracks.map(k => `<div><small>${k.n}. ${esc(k.title || 'track ' + k.n)} · ${t(k.secs)}</small></div>`).join('');
+      }).catch(() => { box.innerHTML = '<small>could not read the disc</small>'; });
+    } else add('<small>data disc: contents are not shown</small>');
+    return;
+  }
   if (dd && dd.legacy) {
     const b = add(`${dd.legacy} songs in your old wanted list. <button class="go">send them</button><button class="plain">discard</button>`, 'dban');
     const go = act => async () => { const r = await fetch('/api/device/legacy', {method: 'POST', body: JSON.stringify({id: active, act})}); if (!r.ok) return alert((await r.json()).error); if (act === 'send') { sending = true; watchSend(); } loadDetail(); };
@@ -887,6 +906,55 @@ function syncCbs() {
   };
 }
 
+// ---- burning an audio CD (#83): a queue built from the library, then burn (or simulate) with live status
+async function burnRefresh() {
+  if (!burnQ.length) { burnPlan = null; return; }
+  try { burnPlan = await (await fetch('/api/device/burn/plan', {method: 'POST', body: JSON.stringify({files: burnQ})})).json(); } catch (e) { burnPlan = null; }
+}
+async function burnAdd(ids) {
+  for (const id of ids) burnQ.push(id);
+  const t = byId[burnQ[0]]; if (t && !burnTitle) { burnTitle = t.album || ''; burnPerf = t.albumartist || t.artist || ''; }
+  await burnRefresh(); openDev(); renderDev();
+}
+function renderBurn(add) {
+  const busy = burnJob && burnJob.state === 'running', p = burnPlan, el = add('', 'dsum');
+  const rows = burnQ.map((id, i) => { const t = byId[id] || {}, pt = p && p.tracks && p.tracks[i];
+    return `<div class="brow"><small>${i + 1}. ${esc(t.title || id)} · ${pt ? mmss(pt.secs) : ''}</small> <button class="plain" data-up="${i}" ${i && !busy ? '' : 'disabled'}>▲</button><button class="plain" data-dn="${i}" ${i < burnQ.length - 1 && !busy ? '' : 'disabled'}>▼</button><button class="plain" data-rm="${i}" ${busy ? 'disabled' : ''}>✕</button></div>`; }).join('');
+  el.innerHTML = '<div><b>blank disc ready</b></div>' + (burnQ.length ? '' : '<div><small>select songs or albums in the library, then “add to disc” in the tray</small></div>') +
+    (p && burnQ.length ? `<div class="pbar"><i style="width:${Math.min(100, Math.round(100 * p.sectors / p.capacity))}%"></i></div><div>${mmss(p.secs)} of ${mmss(p.capacity / 75)} · ` +
+      (p.fits ? `${mmss(p.spare)} spare` : `<span class="loss">${mmss(-p.spare)} too long</span>`) + `</div><div><small>${esc(p.note)}</small></div>` : '') + rows +
+    (burnQ.length ? `<div><input id="btitle" placeholder="disc title" value="${esc(burnTitle)}" ${busy ? 'disabled' : ''}> <input id="bperf" placeholder="artist" value="${esc(burnPerf)}" ${busy ? 'disabled' : ''}></div>` +
+      `<div><button class="go" id="bgo" ${busy || !p || !p.fits ? 'disabled' : ''}>burn…</button> <button class="plain" id="bsim" ${busy || !p || !p.fits ? 'disabled' : ''}>test run (nothing written)</button> <button class="plain" id="bclr" ${busy ? 'disabled' : ''}>clear</button></div>` : '') +
+    '<div id="bstat"></div>';
+  const q = (a, f) => el.querySelectorAll(`[${a}]`).forEach(b => b.onclick = () => { f(+b.getAttribute(a)); burnRefresh().then(renderDev); });
+  q('data-up', i => [burnQ[i - 1], burnQ[i]] = [burnQ[i], burnQ[i - 1]]);
+  q('data-dn', i => [burnQ[i + 1], burnQ[i]] = [burnQ[i], burnQ[i + 1]]);
+  q('data-rm', i => burnQ.splice(i, 1));
+  if ($('btitle')) { $('btitle').oninput = e => burnTitle = e.target.value; $('bperf').oninput = e => burnPerf = e.target.value; }
+  if ($('bclr')) $('bclr').onclick = () => { burnQ = []; burnPlan = null; burnTitle = burnPerf = ''; renderDev(); };
+  const start = async simulate => {
+    if (!simulate && !confirm(`Burn ${burnQ.length} tracks (${mmss(p.secs)}) to the blank CD in the drive?\n\n“${burnTitle || 'untitled'}”\nThis cannot be undone.`)) return;
+    const r = await fetch('/api/device/burn/start', {method: 'POST', body: JSON.stringify({id: active, files: burnQ, title: burnTitle, performer: burnPerf, simulate, confirm: !simulate})});
+    const j = await r.json(); if (!r.ok) return alert(j.error);
+    watchBurn();
+  };
+  if ($('bgo')) $('bgo').onclick = () => start(false);
+  if ($('bsim')) $('bsim').onclick = () => start(true);
+  paintBurn();
+}
+function paintBurn() {
+  const el = $('bstat'), j = burnJob; if (!el || !j || j.state === 'idle') return;
+  const what = j.simulate ? 'test run' : 'burn';
+  el.innerHTML = j.state === 'running' ? `${what}: ${esc(j.phase)}${j.total ? ` · track ${Math.min(j.done + 1, j.total)}/${j.total}` : ''}${j.of ? ` · ${j.mb}/${j.of} MB` : ''}${j.current ? `<br><small>${esc(j.current)}</small>` : ''}`
+    : j.state === 'done' ? `<span class="gain">✓ ${what} finished${j.simulate ? '' : ' and checked'}</span>` : `<span class="loss">✗ ${what} failed: ${esc(j.error)}</span>`;
+}
+async function watchBurn() {
+  try { burnJob = await (await fetch('/api/device/burn')).json(); } catch (e) { return; }
+  paintBurn();
+  if (burnJob.state === 'running') return setTimeout(watchBurn, 1000);
+  loadDevs(true);
+}
+
 // ---- sending
 async function sendFiles(ids) {
   if (!ids.length) return;
@@ -949,11 +1017,13 @@ function paintPicks() {
   const sendable = devs.filter(d => d.can_send);
   tray.innerHTML = `<b>${parts.join(' + ')}</b><span class="sum" id="trsum">${tl.length} songs…</span>` +
     (sendable.length > 1 ? `<select id="trdev">${sendable.map(d => `<option value="${esc(d.id)}" ${d.id === active ? 'selected' : ''}>${esc(d.label)}</option>`).join('')}</select>` : '') +
-    `<button id="trsend" disabled>${sendable.length ? 'send to ' + esc(devLabel()) : 'no device'}</button><button class="plain" id="trclr">clear</button>`;
+    `<button id="trsend" disabled>${sendable.length ? 'send to ' + esc(devLabel()) : 'no device'}</button>` +
+    (devs.some(d => d.kind === 'disc' && d.state === 'blank') ? '<button class="plain" id="trburn">add to disc</button>' : '') + `<button class="plain" id="trclr">clear</button>`;
   tray.classList.add('show');
   $('trclr').onclick = clearPicks;
   if ($('trdev')) $('trdev').onchange = e => { active = e.target.value; dd = null; loadDetail(); };
   $('trsend').onclick = () => sendFiles(ids);
+  if ($('trburn')) $('trburn').onclick = () => { burnAdd(tl.map(t => t.id)); clearPicks(); };
   clearTimeout(planTimer); const tok = ++planTok;
   if (!canSend()) { $('trsum').textContent = `${tl.length} songs` + (sending ? ' — a send is running' : ''); return; }
   planTimer = setTimeout(async () => {

@@ -69,6 +69,17 @@ def test_optical_drives_from_commands():
     assert [x["id"] for x in d] == ["disc:sr0"] and d[0]["state"] == "blank" and not d[0]["can_send"]
 
 
+def test_toc_summary_and_library_match():
+    toc = devices._cdtext().parse_toc((Path(__file__).parent / "fixtures" / "action-bible-disc1.toc").read_text(encoding="latin-1"))
+    info = devices.toc_summary(toc)
+    assert info["tracks"] and info["total"] == pytest.approx(sum(t["secs"] for t in info["tracks"]))
+    secs = [t["secs"] for t in info["tracks"]]
+    albums = [{"artist": "x", "album": "same", "durs": [s + 1 for s in secs]},
+              {"artist": "x", "album": "short", "durs": secs[:-1]},
+              {"artist": "x", "album": "off", "durs": [s + 30 for s in secs]}]
+    assert [a["album"] for a in devices.match_albums(secs, albums)] == ["same"]
+
+
 # ---------- the real engine ----------
 pytestmark_engine = pytest.mark.skipif(not shutil.which("ffmpeg"), reason="needs ffmpeg")
 
