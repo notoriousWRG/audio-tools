@@ -14,6 +14,7 @@ from pathlib import Path
 
 import cleanup
 import scanutil as su
+import titlecheck
 
 NUM = re.compile(r"^(?:(?:cd|disc|disk)\s*\d+\s*[-._ ]\s*)?(\d{1,3})\s*(?:[-._)]|\s)\s*\S", re.I)
 
@@ -38,7 +39,7 @@ def report(index, canon=None):
         missing = [(r, i) for r, i in tr if not ((i.get("tags") or {}).get("track") or 0)]
         if not missing or any(cleanup.track_no(r) for r, _ in missing):
             continue
-        named = {r: from_name(r) for r, _ in missing}
+        named = {r: from_name(r) or titlecheck.prefix_num(su.tagged(i, "title")) for r, i in missing}      # file name first, then a '03 - ' left in the title tag
         have = [(i.get("tags") or {}).get("track") or 0 for _, i in tr if (i.get("tags") or {}).get("track")]
         if all(named.values()) and len(set(named.values())) == len(named) and not (set(named.values()) & set(have)):
             kind, nums = ("filename" if len(missing) == len(tr) else "partial"), named

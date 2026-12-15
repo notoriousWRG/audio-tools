@@ -153,3 +153,21 @@ def test_remove_stale_rule_keeps_json_layout(tmp_path):
 def test_the_committed_cleanup_json_layout_is_what_we_write():
     p = cleanup.RULES.read_text()
     assert p == json.dumps(json.loads(p), indent=2, ensure_ascii=False) + "\n"
+
+
+def test_numprefix_title_apply_keeps_number_in_track_tag(tmp_path, monkeypatch):
+    root = tmp_path / "lib"
+    mk(root, "A/Alb/x.mp3", title="03 - Foo", artist="A", album="Alb")                  # no track tag, no number in the name
+    mk(root, "A/Alb/y.mp3", title="04 - Bar", artist="A", album="Alb", track="9")       # has a track tag: left alone
+    monkeypatch.setattr(cleanapply, "DISMISSED", tmp_path / "dismissed.json")
+    index, canon = build(root)
+    assert [i.get("track") for i in scans.report("titles", index, canon)["items"]] == [3, None]
+    nums = scans.report("tracknumbers", index, canon)["items"]                          # the number is read from the title prefix too
+    assert nums and nums[0]["kind"] == "partial" and nums[0]["changes"] == [{"file": "A/Alb/x.mp3", "track": 3}]
+    ks = [{"key": scans.item_key(i)} for i in scans.report("titles", index, canon)["items"]]
+    r = cleanapply.apply_titles(ks, index, canon, root, journal=tmp_path / "j.jsonl")
+    assert not r["problems"]
+    x, y = tagwrite.read_tags(root / "A/Alb/x.mp3"), tagwrite.read_tags(root / "A/Alb/y.mp3")
+    assert (x["title"][0], x["track"][0]) == ("Foo", "3") and (y["title"][0], y["track"][0]) == ("Bar", "9")
+    cleanapply.undo(r["batch"], root, journal=tmp_path / "j.jsonl")
+    assert tagwrite.read_tags(root / "A/Alb/x.mp3")["title"][0] == "03 - Foo"

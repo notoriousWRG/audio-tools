@@ -103,6 +103,9 @@ def apply_titles(items, index, canon, root, journal=tagwrite.JOURNAL, **kw):
         for f in s["files"]:
             changes.append({"file": f, s["field"]: value})
             expect[(f, s["field"])] = [s["old"]]
+            if s.get("track") and s["field"] == "title":        # '03 - Foo' -> 'Foo': keep the 3 as the track tag (never overwrite one)
+                changes.append({"file": f, "track": s["track"]})
+                expect[(f, "track")] = []
     if not changes:
         raise ApplyError("none of those suggestions is current any more: rescan")
     batch = _batch_id()

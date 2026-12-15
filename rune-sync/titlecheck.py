@@ -26,6 +26,12 @@ ALBUM_JUNK = JUNK[1:3]                       # an album's (Remastered)/(Deluxe) 
 FEAT = re.compile(r"\s*[\(\[]?\s*\b(?:feat\.?|ft\.?|featuring)\s+([^\)\]]+?)\s*[\)\]]?\s*$", I)
 FEAT_MID = re.compile(r"\s*[\(\[]\s*(?:feat\.?|ft\.?|featuring)\s+([^\)\]]+?)\s*[\)\]]", I)
 NUMPREFIX = re.compile(r"^\d{1,3}\s*[-.–]\s+(?=\S)")
+
+
+def prefix_num(title):
+    """The track number a '01 - Title' prefix spells out, or 0."""
+    m = NUMPREFIX.match(title or "")
+    return int(re.match(r"\d+", m.group()).group()) if m else 0
 SMALL = {"a", "an", "the", "and", "but", "or", "for", "nor", "on", "at", "to", "from", "by", "of", "in", "with", "vs", "vs."}
 
 
@@ -99,9 +105,13 @@ def report(index, canon=None):
             if len(tr) >= 4 and major == "mixed" and cc in ("upper", "lower") and odd <= max(1, len(tr) // 10) and len(title.split()) >= 2 and not styled(title):
                 new, why = title_case(new), why + ["casing"]
             if new and new != title:
-                items.append({"kind": why[0], "reasons": why, "where": rel, "what": f"title '{title}'", "suggest": f"'{new}'",
-                              "fix": su.tags_cmd([rel], title=new),
-                              "field": "title", "old": title, "new": new, "files": [rel]})
+                item = {"kind": why[0], "reasons": why, "where": rel, "what": f"title '{title}'", "suggest": f"'{new}'",
+                        "fix": su.tags_cmd([rel], title=new),
+                        "field": "title", "old": title, "new": new, "files": [rel]}
+                n = prefix_num(title) if "numprefix" in why else 0
+                if n and not (info.get("tags") or {}).get("track"):
+                    item["track"] = n          # the number leaves the title: apply keeps it in the track tag
+                items.append(item)
         by_name = defaultdict(list)
         for rel, info in tr:
             if su.tagged(info, "album"):
