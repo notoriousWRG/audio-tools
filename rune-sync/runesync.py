@@ -6,8 +6,8 @@ Stdlib only. Needs ffmpeg + ffprobe.
     python3 rune-sync/runesync.py            # opens the music page on http://127.0.0.1:8765
     python3 rune-sync/runesync.py --src DIR --dest DIR --bitrate 128
 
-Selection is saved to selection.json next to this script, so re-runs remember it.
-Files already on the card are skipped, so adding artists later is quick.
+Pick artists/albums/songs in the page and send them to a device (the phone card today). Files already on
+the device are skipped, files whose tags or cover changed are updated, and one bad file never stops a send.
 """
 import argparse, json, os, posixpath, re, shutil, subprocess, sys, threading, time, unicodedata, webbrowser
 from urllib.parse import parse_qs, unquote, urlparse
@@ -15,7 +15,7 @@ from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-import cleanup, genres, library, metacheck, playlists, plays, scans, spotify
+import cleanup, devices, genres, importer, library, metacheck, playlists, plays, scans, spotify
 
 HERE = Path(__file__).resolve().parent
 DEFAULT_SRC = "/media/wr/Green Media/server/data/media/music"
@@ -24,7 +24,9 @@ AUDIO = {".flac", ".m4a", ".mp3", ".wav", ".ogg", ".opus", ".aac", ".wma"}
 COVERS = {"cover", "folder", "front", "albumart", "album"}
 IMG = {".jpg", ".jpeg", ".png"}
 CACHE = Path.home() / ".cache" / "rune-sync" / "index.json"
-SEL = HERE / "selection.json"
+SEL = HERE / "selection.json"                                    # retired wanted list (#88): moved to LEGACY once, offered as a one-time send
+LEGACY = Path.home() / ".cache" / "rune-sync" / "selection.legacy.json"
+LASTSEND = Path.home() / ".cache" / "rune-sync" / "last-send.json"
 HEARTS_FILE = "Phone Hearts.m3u"          # written by the Android app; never touched by the desktop copies
 HEARTS_SEEN = Path.home() / ".cache" / "rune-sync" / "phone-hearts-seen.json"
 COVERCACHE = Path.home() / ".cache" / "rune-sync" / "mtp-covers.json"   # album dir -> cover file name ("" = none)
@@ -38,8 +40,10 @@ canon = {}        # rel -> best-quality twin (same track as FLAC + ALAC etc.); i
 player = None
 pl = None
 tracker = None
-job = {"state": "idle", "done": 0, "total": 0, "current": "", "errors": [], "copied": 0, "encoded": 0, "skipped": 0, "removed": 0, "hearts": None, "plays": None}
+job = {"state": "idle", "done": 0, "total": 0, "current": "", "errors": [], "failed": [], "copied": 0, "encoded": 0, "skipped": 0,
+       "updated": 0, "removed": 0, "already": 0, "hearts": None, "plays": None, "device": "card"}
 lock = threading.Lock()
+imp = {"state": "idle", "done": 0, "total": 0, "current": "", "result": None}      # import job (#84)
 
 
 # ---------- indexing ----------
@@ -126,20 +130,32 @@ def build_index():
 
 # ---------- selection ----------
 def load_sel():
+    """The retired wanted list, kept only so it can be sent once. First call moves selection.json out of the repo."""
+    if SEL.exists() and not LEGACY.exists():
+        try:
+            LEGACY.parent.mkdir(parents=True, exist_ok=True)
+            shutil.move(str(SEL), str(LEGACY))
+        except OSError:
+            pass
     try:
-        return json.loads(SEL.read_text())
+        return json.loads(LEGACY.read_text())
     except Exception:
         return []
 
 
 def selected_files(sel):
-    sel = [s.rstrip("/") for s in sel]
+    """Library files under any of the given paths (files or folders)."""
+    sel = [x.rstrip("/") for x in sel]
     out = []
     for rel in index:
-        for s in sel:
-            if rel == s or rel.startswith(s + "/"):
+        for x in sel:
+            if rel == x or rel.startswith(x + "/"):
                 out.append(rel)
                 break
+    return _dedupe(out)
+
+
+def _dedupe(out):
     # the same track can exist as both .flac and .m4a; they'd collide on one .opus output
     groups = {}
     for rel in sorted(out):
@@ -251,7 +267,8 @@ def put_on_card(local, dst):
         card_cache["mtp"][key] = size
 
 
-def convert_one(rel):
+def convert_one(rel, force=False):
+    """Make the device's copy of one track. force = rewrite even if it is already there (tags/cover changed)."""
     src = Path(cfg["src"]) / rel
     info = index[rel]
     if should_copy(info):
@@ -260,9 +277,9 @@ def convert_one(rel):
     else:
         dst = (Path(cfg["dest"]) / rel).with_suffix(".opus")
         kind = "enc"
-    if is_mtp() and str(dst.relative_to(cfg["dest"])) in mtp_inventory():
+    if not force and is_mtp() and str(dst.relative_to(cfg["dest"])) in mtp_inventory():
         return "skip"
-    if not is_mtp() and dst.exists() and dst.stat().st_size > 0:
+    if not force and not is_mtp() and dst.exists() and dst.stat().st_size > 0:
         return "skip"
     if is_mtp():
         part = STAGE / (str(dst.relative_to(cfg["dest"])) + ".part")
@@ -275,8 +292,11 @@ def convert_one(rel):
         return kind
     dst.parent.mkdir(parents=True, exist_ok=True)
     part = dst.with_name(dst.name + ".part")
-    produce(src, part, kind)
-    part.rename(dst)
+    try:
+        produce(src, part, kind)
+        part.replace(dst)
+    finally:
+        part.unlink(missing_ok=True)
     return kind
 
 
@@ -319,13 +339,17 @@ def phase(name):
         job["current"] = name + "…"
 
 
-def run_job(files, removes=(), after=None):
+def run_job(files, removes=(), after=None, rewrite=(), hearts=True, already=0):
+    """Send `files` (track ids) to the card. `rewrite` = card paths to overwrite because the source changed.
+    Per-file failures are collected in job['failed'] / job['errors'] and never stop the batch."""
+    rewrite = set(rewrite)
     with lock:
-        job.update(state="running", done=0, total=len(files), current="", errors=[], copied=0, encoded=0,
-                   skipped=0, removed=0, hearts=None, plays=None)
+        job.update(state="running", done=0, total=len(files), current="", errors=[], failed=[], copied=0, encoded=0,
+                   skipped=0, updated=0, removed=0, hearts=None, plays=None, device="card", already=already)
     if not Path(cfg["dest"]).is_dir():
         with lock:
             job["errors"].append(f"{cfg['dest']} is not mounted (phone locked or unplugged?)")
+            job["failed"].extend(files)
             job.update(state="done", current="")
         return
     if is_mtp():
@@ -339,14 +363,21 @@ def run_job(files, removes=(), after=None):
 
     def work(rel):
         try:
-            k = convert_one(rel)
+            cp = card_path(rel)
+            k = convert_one(rel, force=cp in rewrite)
+            if k != "skip" or cp not in devices.load_sent():     # remember what we wrote (or found) so later edits are noticed
+                devices.record_sent({cp: fp_of(rel)})
             with lock:
                 job["done"] += 1
                 job["current"] = rel
-                job[{"copy": "copied", "enc": "encoded", "skip": "skipped"}[k]] += 1
+                if cp in rewrite and k != "skip":
+                    job["updated"] += 1
+                else:
+                    job[{"copy": "copied", "enc": "encoded", "skip": "skipped"}[k]] += 1
         except Exception as e:
             with lock:
                 job["done"] += 1
+                job["failed"].append(rel)
                 job["errors"].append(f"{rel}: {e}")
 
     with ThreadPoolExecutor(max(2, (os.cpu_count() or 4) - 1)) as ex:
@@ -356,7 +387,7 @@ def run_job(files, removes=(), after=None):
     card_cache["t"] = 0
     phase("merging hearts")
     try:
-        h = sync_hearts()
+        h = sync_hearts() if hearts else None
         with lock:
             job["hearts"] = h
     except Exception as e:
@@ -384,6 +415,10 @@ def run_job(files, removes=(), after=None):
             with lock:
                 job["errors"].append(f"playlist: {e}")
     subprocess.run(["sync"])
+    try:
+        LASTSEND.write_text(json.dumps({"card": devices.now()}))
+    except OSError:
+        pass
     with lock:
         job.update(state="done", current="")
 
@@ -457,21 +492,15 @@ def library_doc(tracks, covers):
             "features": ["genres"], "tracks": tracks, "covers": covers}
 
 
-def write_card_library():
-    """Write <card>/library.json: real tags + cover names for what is on the card, for the
-    Android app (so it needn't scan or guess names from folders). Paths are relative to the card root."""
+def card_track_rows():
+    """The library.json track rows for what is on the card right now, from the current library data (tags, rules, genres)."""
     card_cache["t"] = 0
     cleanup.refresh(index)
     onsrc, rel_of = {}, {}
     for rel, info in index.items():
         onsrc.setdefault(card_path(rel), info)
         rel_of.setdefault(card_path(rel), rel)
-    tracks, covers = [], {}
-    dest = Path(cfg["dest"])
-    try:
-        seen = json.loads(COVERCACHE.read_text()) if is_mtp() else {}
-    except Exception:
-        seen = {}
+    tracks = []
     for cp in sorted(card_files()):
         info = onsrc.get(cp)
         t = dict((info or {}).get("tags") or {})
@@ -487,6 +516,46 @@ def write_card_library():
         g = genres.resolve(rel_of[cp], info) if info else []      # additive: older apps ignore it; absent = no genre
         if g:
             tracks[-1]["genres"] = g
+    return tracks
+
+
+DRIFT_FIELDS = ("title", "artist", "albumartist", "album", "track", "disc", "year", "genres")
+
+
+def library_drift():
+    """Songs whose info on the phone (its library.json) differs from the library now: edited tags, album fixes,
+    genre changes. Read-only; no audio is involved. Run 'rescan' first if files were retagged on disk."""
+    try:
+        old = {t["path"]: t for t in json.loads((Path(cfg["dest"]) / "library.json").read_text()).get("tracks", [])}
+    except Exception:
+        return {"n": 0, "missing": True, "albums": []}
+    albums, n = {}, 0
+    for t in card_track_rows():
+        o = old.get(t["path"])
+        if o is None:
+            continue
+        f = [k for k in DRIFT_FIELDS if (t.get(k) or ([] if k == "genres" else "")) != (o.get(k) or ([] if k == "genres" else ""))]
+        if f:
+            n += 1
+            e = albums.setdefault(str(Path(t["path"]).parent), {"artist": t["artist"], "album": t["album"], "n": 0, "fields": set()})
+            if e["artist"] != t["artist"]:
+                e["artist"] = "various artists"
+            e["n"] += 1
+            e["fields"].update(f)
+    out = sorted(({**e, "fields": sorted(e["fields"])} for e in albums.values()), key=lambda e: (e["artist"].lower(), e["album"].lower()))
+    return {"n": n, "missing": False, "albums": out}
+
+
+def write_card_library():
+    """Write <card>/library.json: real tags + cover names for what is on the card, for the
+    Android app (so it needn't scan or guess names from folders). Paths are relative to the card root."""
+    tracks, covers = card_track_rows(), {}
+    dest = Path(cfg["dest"])
+    try:
+        seen = json.loads(COVERCACHE.read_text()) if is_mtp() else {}
+    except Exception:
+        seen = {}
+    for cp in sorted(card_files()):
         d = str(Path(cp).parent)
         if d not in covers:
             if d in seen:                       # file transfer: listing a folder costs a round trip, so remember it
@@ -599,84 +668,136 @@ def sync_hearts():
     return {"to_pc": len(h["to_pc_add"]) + len(h["to_pc_rm"]), "to_phone": to_phone, "unmatched": h["unmatched"]}
 
 
-def want_set():
-    """Every track the saved selection covers (no FLAC/ALAC dedupe here)."""
-    sel = {s.rstrip("/") for s in load_sel()}
-    out = set()
-    for rel in index:
-        r = rel
-        while True:
-            if r in sel:
-                out.add(rel)
-                break
-            if "/" not in r:
-                break
-            r = r.rsplit("/", 1)[0]
+# ---------- devices and sending (#88) ----------
+_cov = {}                  # album dir -> cover token, for fingerprints (cleared per plan)
+scanning = {"on": False}   # a slow MTP rescan is running in the background
+
+
+def cover_token(d):
+    if d not in _cov:
+        tok = ""
+        try:
+            f = cleanup.art_file(d)
+            if not f:
+                for x in sorted((Path(cfg["src"]) / d).iterdir()):
+                    if x.suffix.lower() in IMG and x.stem.lower() in COVERS:
+                        f = x
+                        break
+            if f:
+                tok = f"{f.name}:{f.stat().st_size}"
+        except OSError:
+            pass
+        _cov[d] = tok
+    return _cov[d]
+
+
+def fp_of(rel):
+    """Fingerprint of a track's source tags + its album cover (see devices.fingerprint)."""
+    return devices.fingerprint(index[rel].get("tags"), cover_token(str(Path(rel).parent)))
+
+
+def pick_files(rels):
+    """Track ids the page sent -> the library files to send, one per card file (FLAC/ALAC twins collapse)."""
+    return _dedupe(sorted({r for r in rels if r in index}))
+
+
+def paths_of(rels):
+    return {card_path(r) for r in rels if r in index}
+
+
+def send_plan(rels):
+    """What sending these would do on the card: new / changed / already there, net bytes, whether it fits."""
+    _cov.clear()
+    files = pick_files(rels)
+    cf = card_files() if Path(cfg["dest"]).is_dir() else {}
+    p = devices.plan_send(files, card_path, cf, fp_of, devices.load_sent(), lambda r: est_size(index[canon.get(r, r)]))
+    free = free_space()
+    return {**p, "free": free, "fits": free is None or p["bytes"] <= free}
+
+
+def start_send(rels, after=None):
+    """Plan + start a send. Returns (http code, body). Already-there tracks are skipped, never an error."""
+    find_card()
+    if job["state"] == "running":
+        return 409, {"error": "a send is already running"}
+    if not Path(cfg["dest"]).is_dir():
+        return 400, {"error": f"{cfg['dest']} is not mounted (phone locked or unplugged?)"}
+    p = send_plan(rels)
+    if not p["fits"]:
+        return 400, {"error": f"not enough room on the card: need {p['bytes'] // 10**6} MB, {p['free'] // 10**6} MB free"}
+    todo = p["new"] + p["changed"]
+    with lock:
+        job["already"] = len(p["same"])
+    if not todo and not after:
+        with lock:
+            job.update(state="done", done=0, total=0, current="", errors=[], failed=[], copied=0, encoded=0, skipped=0,
+                       updated=0, removed=0, hearts=None, plays=None, device="card", already=len(p["same"]))
+        return 200, {"total": 0, "already": len(p["same"])}
+    threading.Thread(target=run_job, args=(todo, (), after, p["rewrite"], True, len(p["same"])), daemon=True).start()
+    return 200, {"total": len(todo), "new": len(p["new"]), "changed": len(p["changed"]), "already": len(p["same"])}
+
+
+def fs_type(path):
+    try:
+        return subprocess.run(["findmnt", "-no", "FSTYPE", "-T", str(path)], capture_output=True, text=True, timeout=3).stdout.strip()
+    except Exception:
+        return ""
+
+
+def card_device():
+    find_card()
+    dest = cfg["dest"]
+    ok = Path(dest).is_dir()
+    mtp = is_mtp()
+    cf = card_files() if ok and not scanning["on"] else {}
+    total, free = fs_info() if ok else (None, None)
+    used = total - free if total and free is not None else None
+    m = re.search(r"mtp:host=([^/]+)", dest)
+    label = m.group(1).rsplit("_", 1)[0].replace("_", " ") if m else (Path(dest).name or dest)
+    try:
+        last = json.loads(LASTSEND.read_text()).get("card")
+    except Exception:
+        last = None
+    state = "scanning" if scanning["on"] else "ready" if ok else "not found"
+    return {"id": "card", "kind": "mtp" if mtp else "card", "label": label, "state": state, "mounted": ok, "path": dest,
+            "fs": "mtp (file transfer)" if mtp else (fs_type(dest) if ok else ""),
+            "capacity": {"total": total, "free": free, "used": used} if ok else None,
+            "tracks": len(cf), "albums": len({str(Path(k).parent) for k in cf}), "can_send": ok and not scanning["on"],
+            "last_send": last, "slow": mtp,
+            "note": "file-transfer mode is slow: files go one at a time" if mtp else "",
+            "rev": f"{state}:{len(cf)}:{free}"}
+
+
+def device_list():
+    out = [card_device()] + devices.optical_drives()
+    for d in out:
+        d.setdefault("rev", d["state"])
     return out
 
 
-def twins(rels):
-    """The given tracks plus their duplicate twins (so a heart/phone click covers both files)."""
-    best = {canon.get(r, r) for r in rels}
-    return {r for r in index if canon.get(r, r) in best}
+def device_detail(did):
+    """The pane's full view of one device: summary + what is on it + pending extras."""
+    d = next((x for x in device_list() if x["id"] == did), None)
+    if d is None:
+        return None
+    if did != "card":
+        return {**d, "on": [], "contents": []}
+    cf = card_files() if d["mounted"] and not scanning["on"] else {}
+    by_cp = {}
+    for r in index:
+        by_cp.setdefault(card_path(r), r)
+    contents = [{"p": cp, "b": (sz if sz > 1 else est_size(index[by_cp[cp]]) if cp in by_cp else 0), "r": by_cp.get(cp)} for cp, sz in sorted(cf.items())]
+    legacy = len(pick_files(selected_files(load_sel()))) if (SEL.exists() or LEGACY.exists()) else 0
+    drift = library_drift() if d["mounted"] and not job["state"] == "running" else {"n": 0, "albums": []}
+    return {**d, "on": [r for r in index if card_path(r) in cf], "contents": contents, "drift": drift,
+            "hearts": hearts_pending() if d["mounted"] else 0, "art": art_pending() if d["mounted"] else 0, "legacy": legacy}
 
 
-def set_want(rels, on):
-    w = want_set()
-    (w.update if on else w.difference_update)(twins(r for r in rels if r in index))
-    SEL.write_text(json.dumps(compact(w), indent=1))
-
-
-def compact(want):
-    """Collapse fully-wanted folders to one entry so selection.json stays short and readable."""
-    tot, got = {}, {}
-    for rel in index:
-        d = rel
-        while "/" in d:
-            d = d.rsplit("/", 1)[0]
-            tot[d] = tot.get(d, 0) + 1
-            if rel in want:
-                got[d] = got.get(d, 0) + 1
-    out = []
-    for rel in sorted(index):
-        if rel not in want:
-            continue
-        top = None                      # highest fully-wanted ancestor
-        d = rel
-        while "/" in d:
-            d = d.rsplit("/", 1)[0]
-            if got.get(d) == tot[d]:
-                top = d
-        out.append(top or rel)
-    return sorted(set(out))
-
-
-def card_state():
-    find_card()
-    dest_ok = Path(cfg["dest"]).is_dir()
-    cf = card_files() if dest_ok else {}
-    want = want_set()
-    want_paths = {card_path(r) for r in want}
-    on = [r for r in index if card_path(r) in cf]
-    add = {card_path(r): est_size(index[canon.get(r, r)]) for r in want if card_path(r) not in cf}   # twins share one card file
-    # card copies of tracks that are no longer wanted (a FLAC/ALAC pair shares one card file)
-    rm = {r: cf[card_path(r)] for r in index if card_path(r) in cf and card_path(r) not in want_paths}
-    return {"mounted": dest_ok, "free": free_space(), "dest": cfg["dest"], "want": sorted(want), "on": on,
-            "hearts": hearts_pending() if dest_ok else 0,
-            "art": art_pending() if dest_ok else 0,
-            "addBytes": sum(add.values()), "rmBytes": sum({card_path(r): v for r, v in rm.items()}.values()),
-            "add": len(add), "rm": len({card_path(r) for r in rm})}
-
-
-def remove_from_card(rels):
+def remove_from_card(paths):
     """Delete card copies only (never the source). Cleans up folders left with no audio."""
     dest = Path(cfg["dest"]).resolve()
-    want_paths = {card_path(r) for r in want_set()}
-    dirs = set()
-    for rel in rels:
-        cp = card_path(rel)
-        if cp in want_paths:
-            continue
+    dirs, gone = set(), []
+    for cp in paths:
         f = (dest / cp).resolve()
         if dest not in f.parents or not f.is_file():
             continue
@@ -684,12 +805,14 @@ def remove_from_card(rels):
             f.unlink()
             if card_cache.get("mtp") is not None:
                 card_cache["mtp"].pop(cp, None)
+            gone.append(cp)
             dirs.add(f.parent)
             with lock:
                 job["removed"] += 1
         except OSError as e:
             with lock:
                 job["errors"].append(f"{cp}: {e}")
+    devices.record_sent({}, drop=gone)
     for d in dirs:
         try:
             left = [x for x in d.iterdir() if x.suffix.lower() in AUDIO]
@@ -705,21 +828,70 @@ def remove_from_card(rels):
     card_cache["t"] = 0
 
 
+def device_rescan():
+    """Real card scan in the background (minutes over MTP); the pane shows 'scanning' meanwhile."""
+    def go():
+        try:
+            card_cache["t"] = 0
+            card_cache["mtp"] = None
+            COVERCACHE.unlink(missing_ok=True)
+            card_files()
+        finally:
+            scanning["on"] = False
+    scanning["on"] = True
+    threading.Thread(target=go, daemon=True).start()
+
+
+def device_action(did, act):
+    if did == "card":
+        if act == "hearts":
+            if not Path(cfg["dest"]).is_dir():
+                raise ValueError("card is not mounted")
+            return {"hearts": sync_hearts()}
+        if act == "rescan":
+            device_rescan()
+            return {}
+        if act == "library":                       # push newer tags/genres to the phone's library.json; no audio is sent
+            if not Path(cfg["dest"]).is_dir():
+                raise ValueError("card is not mounted")
+            return {"songs": write_card_library()}
+        if act == "eject":
+            r = subprocess.run(["gio", "mount", "-e", cfg["dest"]], capture_output=True, text=True, timeout=60)
+            if r.returncode:
+                raise ValueError((r.stderr or r.stdout).strip() or "could not eject")
+            return {}
+        if act == "open":
+            subprocess.Popen(["xdg-open", cfg["dest"]], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            return {}
+    elif did.startswith("disc:") and re.fullmatch(r"disc:[a-z0-9]+", did):
+        if act == "eject":
+            r = subprocess.run(["eject", "/dev/" + did[5:]], capture_output=True, text=True, timeout=30)
+            if r.returncode:
+                raise ValueError((r.stderr or r.stdout).strip() or "could not eject")
+            return {}
+    raise ValueError(f"unknown action: {act}")
+
+
 # ---------- web ----------
-def free_space():
+def fs_info():
+    """(total, free) bytes of the device, or None for what is unknown."""
     try:
         u = shutil.disk_usage(cfg["dest"])
         if u.total > 0:
-            return u.free
+            return u.total, u.free
     except OSError:
         pass
     try:                                    # gvfs/MTP mounts don't report statvfs; ask gio
-        out = subprocess.run(["gio", "info", "-a", "filesystem::free", cfg["dest"]],
+        out = subprocess.run(["gio", "info", "-a", "filesystem::free,filesystem::size", cfg["dest"]],
                              capture_output=True, text=True, timeout=15).stdout
-        m = re.search(r"filesystem::free: (\d+)", out)
-        return int(m.group(1)) if m else None
+        f, t = re.search(r"filesystem::free: (\d+)", out), re.search(r"filesystem::size: (\d+)", out)
+        return (int(t.group(1)) if t else None), (int(f.group(1)) if f else None)
     except Exception:
-        return None
+        return None, None
+
+
+def free_space():
+    return fs_info()[1]
 
 
 class H(BaseHTTPRequestHandler):
@@ -728,11 +900,14 @@ class H(BaseHTTPRequestHandler):
 
     def send(self, body, ctype="application/json", code=200):
         b = body if isinstance(body, bytes) else body.encode()
-        self.send_response(code)
-        self.send_header("Content-Type", ctype)
-        self.send_header("Content-Length", str(len(b)))
-        self.end_headers()
-        self.wfile.write(b)
+        try:
+            self.send_response(code)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Length", str(len(b)))
+            self.end_headers()
+            self.wfile.write(b)
+        except (BrokenPipeError, ConnectionResetError):
+            pass                                # the page reloaded or gave up waiting; nothing to tell it
 
     def do_GET(self):
         u = urlparse(self.path)
@@ -763,8 +938,13 @@ class H(BaseHTTPRequestHandler):
                 self.send(json.dumps(pl.view(q.get("name", ""))))
             except ValueError as e:
                 self.send(json.dumps({"error": str(e)}), code=400)
-        elif u.path == "/api/card":
-            self.send(json.dumps(card_state()))
+        elif u.path == "/api/devices":       # light list for polling; ?refresh=1 (the pane's button) re-detects first
+            if q.get("refresh"):
+                card_cache["t"] = 0
+            self.send(json.dumps({"devices": device_list(), "busy": job["state"] == "running"}))
+        elif u.path == "/api/device":        # the pane's full view of one device
+            d = device_detail(q.get("id", ""))
+            self.send(json.dumps(d if d else {"error": "no such device"}), code=200 if d else 404)
         elif u.path == "/api/player":
             try:
                 self.send(json.dumps(player.status()))
@@ -801,6 +981,8 @@ class H(BaseHTTPRequestHandler):
                 w = 300 if "light" in f.name.lower() else 700 if "bold" in f.name.lower() else 400
                 css += f"@font-face{{font-family:Selawik;font-weight:{w};src:url(/fonts/{f.name})}}\n"
             self.send(css, "text/css")
+        elif u.path == "/api/import/progress":
+            self.send(json.dumps(imp))
         elif self.path == "/api/progress":
             with lock:
                 self.send(json.dumps(job))
@@ -810,6 +992,42 @@ class H(BaseHTTPRequestHandler):
     def do_POST(self):
         n = int(self.headers.get("Content-Length") or 0)
         data = json.loads(self.rfile.read(n) or b"{}")
+        if self.path.startswith("/api/import/"):              # import new music (#84): scan = read-only; apply rescans, then copies/moves
+            act = self.path.rsplit("/", 1)[1]
+            raw = str(data.get("path") or "").strip().strip("\"'")
+            src = os.path.expandvars(os.path.expanduser(raw)) if raw else ""     # the page sends the text as typed: ~ and $HOME need expanding here
+            if not src or not Path(src).exists():
+                return self.send(json.dumps({"error": f"not found: {src or '(no path given)'}" + (f" (typed {raw})" if raw and raw != src else "")}), code=400)
+            if Path(src).resolve() == Path(cfg["src"]).resolve() or Path(cfg["src"]).resolve() in Path(src).resolve().parents:
+                return self.send(json.dumps({"error": "that folder is already inside the library"}), code=400)
+            if act == "scan":
+                return self.send(json.dumps(importer.scan(src, importer.Known(index, canon, cfg["src"]))))
+            if act == "apply":
+                with lock:
+                    if imp["state"] == "running":
+                        return self.send(json.dumps({"error": "an import is already running"}), code=409)
+                    imp.update(state="running", done=0, total=0, current="", result=None)
+                plan = importer.scan(src, importer.Known(index, canon, cfg["src"]))
+                keys = set(data.get("albums") or []) or None
+                skip = data.get("skip") or {}                      # {album key: [src paths to leave out]}
+                for a in plan["albums"]:
+                    for t in a["tracks"]:
+                        if t["src"] in (skip.get(a["key"]) or []):
+                            t["status"] = "left out"
+
+                def run():
+                    def prog(n, tot, d):
+                        imp.update(done=n, total=tot, current=d)
+                    try:
+                        r = importer.apply(plan, cfg["src"], albums=keys, move=bool(data.get("move", True)), allow_partial=bool(data.get("allow_partial")), progress=prog)
+                        if r["done"]:
+                            build_index()
+                        imp.update(state="done", result=r)
+                    except Exception as e:
+                        imp.update(state="done", result={"batch": "", "done": 0, "skipped": 0, "errors": [{"src": src, "dest": "", "error": str(e)}]})
+                threading.Thread(target=run, daemon=True).start()
+                return self.send(json.dumps({"started": True}))
+            return self.send(json.dumps({"error": "unknown"}), code=404)
         if self.path.startswith("/api/genres/"):              # genre editor (#81); all of it writes only data/genres.json
             try:
                 act = self.path.rsplit("/", 1)[1]
@@ -863,10 +1081,9 @@ class H(BaseHTTPRequestHandler):
                             return self.send(json.dumps({"error": "a sync is already running"}), code=409)
                         if not Path(cfg["dest"]).is_dir():
                             return self.send(json.dumps({"error": f"{cfg['dest']} is not mounted"}), code=400)
-                        tracks = pl.tracks_of(name)
-                        set_want(tracks, True)                  # pulls in anything not yet ticked
-                        files = selected_files(tracks)          # convert only this playlist's tracks
-                        threading.Thread(target=run_job, args=(files, (), lambda: pl.write_card(name)), daemon=True).start()
+                        code, body = start_send(pl.tracks_of(name), after=lambda: pl.write_card(name))
+                        if code != 200:
+                            return self.send(json.dumps(body), code=code)
                 else:
                     return self.send("not found", "text/plain", 404)
                 return self.send("{}")
@@ -888,25 +1105,39 @@ class H(BaseHTTPRequestHandler):
             return self.send("{}")
         if self.path == "/api/rescan":     # pick up newly bought files, then recheck the Spotify lists
             build_index()
-            card_cache["t"] = 0
-            card_cache["mtp"] = None            # next card read does a real scan (slow over file transfer)
-            COVERCACHE.unlink(missing_ok=True)
-            tracker.refresh(force=True)
+            tracker.refresh(force=True)           # the library only; a device rescan is in the device pane
             return self.send("{}")
-        if self.path == "/api/card/want":
-            set_want(data.get("files", []), bool(data.get("on")))
-            return self.send("{}")
-        if self.path == "/api/card/apply":
-            find_card()
-            if job["state"] == "running":
-                return self.send(json.dumps({"error": "already running"}), code=409)
-            if not Path(cfg["dest"]).is_dir():
-                return self.send(json.dumps({"error": f"{cfg['dest']} is not mounted"}), code=400)
-            st = card_state()
-            files = selected_files(st["want"])
-            rm = [r for r in index if card_path(r) in card_files()] if data.get("remove") else []
-            threading.Thread(target=run_job, args=(files, rm), daemon=True).start()
-            return self.send(json.dumps({"total": len(files)}))
+        if self.path.startswith("/api/device/"):             # send / plan / remove / action / legacy (#88)
+            act = self.path.rsplit("/", 1)[1]
+            did = data.get("id", "card")
+            try:
+                if did != "card" and act in ("send", "plan", "remove", "legacy"):
+                    return self.send(json.dumps({"error": "this device can't be sent to yet"}), code=400)
+                if act == "plan":
+                    return self.send(json.dumps(send_plan(data.get("files", []))))
+                if act == "send":
+                    code, body = start_send(data.get("files", []))
+                    return self.send(json.dumps(body), code=code)
+                if act == "remove":
+                    find_card()
+                    if job["state"] == "running":
+                        return self.send(json.dumps({"error": "a send is already running"}), code=409)
+                    if not Path(cfg["dest"]).is_dir():
+                        return self.send(json.dumps({"error": f"{cfg['dest']} is not mounted"}), code=400)
+                    paths = sorted(set(data.get("paths", [])) | paths_of(data.get("files", [])))
+                    threading.Thread(target=run_job, args=([], paths, None, (), False), daemon=True).start()
+                    return self.send(json.dumps({"total": len(paths)}))
+                if act == "legacy":                          # the retired wanted list: send it once, or drop it
+                    files = selected_files(load_sel())
+                    if data.get("act") == "send":
+                        code, body = start_send(files)
+                        if code != 200:
+                            return self.send(json.dumps(body), code=code)
+                    LEGACY.unlink(missing_ok=True)
+                    return self.send("{}")
+                return self.send(json.dumps(device_action(did, data.get("action", act))))
+            except ValueError as e:
+                return self.send(json.dumps({"error": str(e)}), code=400)
         self.send("not found", "text/plain", 404)
 
 
@@ -917,7 +1148,6 @@ def main():
     ap.add_argument("--bitrate", type=int, default=128, help="Opus kbps (default 128)")
     ap.add_argument("--port", type=int, default=8765)
     ap.add_argument("--no-browser", action="store_true")
-    ap.add_argument("--run-saved", action="store_true", help="skip the UI: convert saved selection and exit")
     ap.add_argument("--write-library", action="store_true", help="only (re)write <card>/library.json and exit")
     ap.add_argument("--cleanup-report", action="store_true", help="list artist spellings that get merged, then exit")
     ap.add_argument("--check-metadata", action="store_true", help="list tracks missing title/artist/album/album artist/track/year/genre/cover, then exit")
@@ -973,12 +1203,6 @@ def main():
     if a.write_library:
         print(f"wrote {a.dest}/library.json ({write_card_library()} tracks)")
         subprocess.run(["sync"])
-        return
-    if a.run_saved:
-        files = selected_files(load_sel())
-        print(f"converting {len(files)} tracks -> {a.dest}")
-        run_job(files)
-        print(job)
         return
     srv = ThreadingHTTPServer(("127.0.0.1", a.port), H)
     url = f"http://127.0.0.1:{a.port}"
