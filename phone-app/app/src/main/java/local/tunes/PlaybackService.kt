@@ -15,11 +15,27 @@ import androidx.media3.session.SessionResult
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import androidx.media3.session.DefaultMediaNotificationProvider
-import androidx.media3.session.MediaSessionService
+import androidx.media3.session.MediaLibraryService
+import androidx.media3.session.MediaLibraryService.LibraryParams
+import androidx.media3.session.MediaLibraryService.MediaLibrarySession
+import androidx.media3.session.LibraryResult
+import androidx.media3.common.MediaItem
+import com.google.common.collect.ImmutableList
+import com.google.common.util.concurrent.SettableFuture
+import androidx.core.content.ContextCompat
+import java.util.concurrent.Executors
 
 /** Owns the ExoPlayer so music keeps playing with the screen off / app closed. */
-class PlaybackService : MediaSessionService() {
-    private var session: MediaSession? = null
+class PlaybackService : MediaLibraryService() {
+    private var session: MediaLibrarySession? = null
+    private var browse: Browse? = null
+    private val io = Executors.newSingleThreadExecutor()
+
+    private fun <T> async(f: () -> T): ListenableFuture<T> {
+        val out = SettableFuture.create<T>()
+        io.execute { try { out.set(f()) } catch (e: Exception) { out.setException(e) } }
+        return out
+    }
     private var store: PlaybackStore? = null
     private var armed = false
     private var plays: PlayTracker? = null
@@ -47,9 +63,10 @@ class PlaybackService : MediaSessionService() {
         })
         plays = PlayTracker(this, player).also { player.addListener(it) }
         store = PlaybackStore(this, player).also { it.restore(); it.start() }
-        session = MediaSession.Builder(this, player).setCallback(object : MediaSession.Callback {
+        val br = Browse(this).also { browse = it }
+        session = MediaLibrarySession.Builder(this, player, object : MediaLibrarySession.Callback {
             override fun onConnect(s: MediaSession, c: MediaSession.ControllerInfo): MediaSession.ConnectionResult {
-                val cmds = MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS.buildUpon()
+                val cmds = MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS.buildUpon()
                     .add(SessionCommand(SHUFFLE_FROM_CURRENT, Bundle.EMPTY))
                     .add(SessionCommand(ADD_ITEMS, Bundle.EMPTY))
                     .add(SessionCommand(MOVE_ITEM, Bundle.EMPTY)).build()
@@ -72,6 +89,50 @@ class PlaybackService : MediaSessionService() {
                     if (args.getBoolean(ARM, false)) armed = true else shuffleFromCurrent(player)
                 }
                 return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+            }
+
+            override fun onGetLibraryRoot(
+                s: MediaLibrarySession, c: MediaSession.ControllerInfo, params: LibraryParams?,
+            ): ListenableFuture<LibraryResult<MediaItem>> =
+                Futures.immediateFuture(LibraryResult.ofItem(br.root(), params))
+
+            override fun onGetItem(
+                s: MediaLibrarySession, c: MediaSession.ControllerInfo, mediaId: String,
+            ): ListenableFuture<LibraryResult<MediaItem>> = Futures.transform(
+                async { br.item(mediaId) },
+                { it?.let { m -> LibraryResult.ofItem(m, null) } ?: LibraryResult.ofError<MediaItem>(LibraryResult.RESULT_ERROR_BAD_VALUE) },
+                ContextCompat.getMainExecutor(this@PlaybackService),
+            )
+
+            override fun onGetChildren(
+                s: MediaLibrarySession, c: MediaSession.ControllerInfo, parentId: String, page: Int, pageSize: Int,
+                params: LibraryParams?,
+            ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> = Futures.transform(
+                async { br.children(parentId, page, pageSize) },
+                { it?.let { l -> LibraryResult.ofItemList(ImmutableList.copyOf(l), params) }
+                    ?: LibraryResult.ofError<ImmutableList<MediaItem>>(LibraryResult.RESULT_ERROR_UNKNOWN) },
+                ContextCompat.getMainExecutor(this@PlaybackService),
+            )
+
+            // A song tapped in the car (or a voice request) arrives as a bare id: turn it into the whole album /
+            // playlist as the queue. Items the phone app sends already carry their uri and pass straight through.
+            override fun onSetMediaItems(
+                s: MediaSession, c: MediaSession.ControllerInfo, mediaItems: List<MediaItem>, startIndex: Int, startPositionMs: Long,
+            ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
+                val one = mediaItems.singleOrNull()
+                if (one == null || one.localConfiguration != null) return super.onSetMediaItems(s, c, mediaItems, startIndex, startPositionMs)
+                return Futures.transform(
+                    async { br.resolve(one) },
+                    { play ->
+                        if (play == null || play.tracks.isEmpty()) MediaSession.MediaItemsWithStartPosition(emptyList(), C.INDEX_UNSET, C.TIME_UNSET)
+                        else {
+                            if (play.shuffle) armed = true
+                            player.shuffleModeEnabled = play.shuffle
+                            MediaSession.MediaItemsWithStartPosition(play.tracks.map(br::playable), play.start, 0L)
+                        }
+                    },
+                    ContextCompat.getMainExecutor(this@PlaybackService),
+                )
             }
         }).build()
         // top-left glyph of the media notification: the Rune logo (alpha-only, tinted by the system)
@@ -154,7 +215,7 @@ class PlaybackService : MediaSessionService() {
         }
     }
 
-    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = session
+    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession? = session
 
     override fun onTaskRemoved(rootIntent: Intent?) {
         val p = session?.player

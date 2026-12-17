@@ -90,7 +90,7 @@ class PlayTracker(ctx: Context, private val player: Player) : Player.Listener {
         val m = item ?: return
         if (since != 0L) { heardMs += SystemClock.elapsedRealtime() - since; since = 0 }
         val md = m.mediaMetadata
-        emit(startTs, m.mediaId, songKey(md.artist?.toString() ?: "", md.albumTitle?.toString() ?: "", md.title?.toString() ?: ""),
+        emit(startTs, m.mediaId, songKey((md.albumArtist ?: md.artist)?.toString() ?: "", md.albumTitle?.toString() ?: "", md.title?.toString() ?: ""),
             heardMs, durMs, posMs)
         item = null; heardMs = 0
         prefs.edit().clear().apply()
@@ -108,7 +108,7 @@ class PlayTracker(ctx: Context, private val player: Player) : Player.Listener {
         val m = item ?: return
         val md = m.mediaMetadata
         prefs.edit().putString("live", JSONObject().put("ts", startTs).put("path", m.mediaId)
-            .put("key", songKey(md.artist?.toString() ?: "", md.albumTitle?.toString() ?: "", md.title?.toString() ?: ""))
+            .put("key", songKey((md.albumArtist ?: md.artist)?.toString() ?: "", md.albumTitle?.toString() ?: "", md.title?.toString() ?: ""))
             .put("heard", heardNow()).put("dur", durMs).put("pos", player.currentPosition.coerceAtLeast(0)).toString()).apply()
     }
 

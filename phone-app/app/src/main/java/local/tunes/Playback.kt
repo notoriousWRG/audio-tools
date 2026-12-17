@@ -65,7 +65,8 @@ object Playback {
         .setMediaMetadata(
             MediaMetadata.Builder()
                 .setTitle(t.title)
-                .setArtist(t.artist)
+                .setArtist(t.shownArtist)
+                .setAlbumArtist(t.artist)
                 .setAlbumTitle(t.album)
                 .setArtworkUri(t.cover)
                 .build()
