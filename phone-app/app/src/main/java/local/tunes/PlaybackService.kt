@@ -53,7 +53,10 @@ class PlaybackService : MediaSessionService() {
                     .add(SessionCommand(SHUFFLE_FROM_CURRENT, Bundle.EMPTY))
                     .add(SessionCommand(ADD_ITEMS, Bundle.EMPTY))
                     .add(SessionCommand(MOVE_ITEM, Bundle.EMPTY)).build()
-                return MediaSession.ConnectionResult.accept(cmds, MediaSession.ConnectionResult.DEFAULT_PLAYER_COMMANDS)
+                // no "back/forward 10 s" buttons: without them Android Auto (and the notification) show previous / next
+                val players = MediaSession.ConnectionResult.DEFAULT_PLAYER_COMMANDS.buildUpon()
+                    .remove(Player.COMMAND_SEEK_BACK).remove(Player.COMMAND_SEEK_FORWARD).build()
+                return MediaSession.ConnectionResult.accept(cmds, players)
             }
 
             override fun onCustomCommand(
