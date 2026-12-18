@@ -5,3 +5,7 @@ phone-app/fonts/compare.html
 rune-sync/data/plays.jsonl
 rune-sync/data/tag-journal.jsonl
 rune-sync/data/import-journal.jsonl
+rune-sync/data/check-dismissed.json
+
+# Sonos speakers for rune-sync (room names + LAN IPs are local to this network)
+rune-sync/data/speakers.json

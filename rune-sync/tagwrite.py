@@ -20,7 +20,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 JOURNAL = HERE / "data" / "tag-journal.jsonl"
-DEFAULT_SRC = "/media/wr/Green Media/server/data/media/music"
+DEFAULT_SRC = "/mnt/greenmedia/music"   # fstab mount of the Green Media drive (see /mnt/gm)
 
 # field -> mutagen "easy" key
 FIELDS = {"title": "title", "artist": "artist", "album": "album", "albumartist": "albumartist",
