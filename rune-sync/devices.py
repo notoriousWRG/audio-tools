@@ -121,5 +121,48 @@ def optical_drives(run=subprocess.run):
     return found
 
 
+# ---------- disc contents and "is it in the library?" (#83) ----------
+def _cdtext():
+    """discrip's CD-Text parser (stdlib-only module); rune-sync lives beside the discrip package."""
+    import sys
+    root = str(Path(__file__).resolve().parent.parent)
+    if root not in sys.path:
+        sys.path.append(root)
+    from discrip.metadata import cdtext
+    return cdtext
+
+
+def toc_summary(toc):
+    """Audio tracks of a parsed cdrdao TOC as plain dicts: {n, secs, title}, plus disc title/performer/total. Pure."""
+    tracks = [{"n": t.number, "secs": round(t.length / 75, 2), "title": t.text.get("TITLE", "")} for t in toc.audio_tracks]
+    return {"tracks": tracks, "total": round(sum(t["secs"] for t in tracks), 2),
+            "title": toc.text.get("TITLE", ""), "performer": toc.text.get("PERFORMER", "")}
+
+
+def read_disc(name, run=subprocess.run):
+    """Table of contents of the audio disc in /dev/<name> (cdrdao read-toc, read only). Raises ValueError."""
+    import tempfile
+    with tempfile.TemporaryDirectory() as tmp:
+        out = Path(tmp) / "disc.toc"
+        r = run(["cdrdao", "read-toc", "--fast-toc", "--device", f"/dev/{name}", str(out)], capture_output=True, text=True, timeout=120)
+        if r.returncode or not out.exists():
+            raise ValueError((r.stderr or r.stdout or "could not read the disc").strip().splitlines()[-1])
+        return toc_summary(_cdtext().parse_toc(out.read_text(encoding="latin-1")))
+
+
+def match_albums(secs, albums, tol=2.0):
+    """Library albums that look like this disc: same track count, every track within `tol` seconds. Pure.
+
+    secs    track lengths in seconds, in disc order
+    albums  [{artist, album, durs: [seconds in track order]}]
+    Returns the matching albums, closest total length first."""
+    hits = []
+    for a in albums:
+        d = a["durs"]
+        if len(d) == len(secs) and all(abs(x - y) <= tol for x, y in zip(secs, d)):
+            hits.append((sum(abs(x - y) for x, y in zip(secs, d)), a))
+    return [a for _, a in sorted(hits, key=lambda h: h[0])]
+
+
 def now():
     return int(time.time())

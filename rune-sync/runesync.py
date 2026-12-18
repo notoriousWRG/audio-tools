@@ -15,7 +15,7 @@ from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-import cleanapply, cleanup, devices, genres, importer, library, loudness, metacheck, outputs, playlists, plays, scans, sonos, spotify
+import burn, cleanapply, cleanup, devices, genres, importer, library, loudness, metacheck, outputs, playlists, plays, scans, sonos, spotify
 
 HERE = Path(__file__).resolve().parent
 DEFAULT_SRC = "/mnt/greenmedia/music"   # fstab mount of the Green Media drive (see /mnt/gm)
@@ -778,6 +778,91 @@ def device_list():
     return out
 
 
+def library_albums():
+    """Every library folder as {artist, album, dir, durs}: what a disc's track lengths are compared against."""
+    by = {}
+    for rel in sorted(index):
+        by.setdefault(str(Path(rel).parent), []).append(rel)
+    out = []
+    for d, rels in by.items():
+        t = index[rels[0]].get("tags") or {}
+        out.append({"artist": t.get("albumartist") or t.get("artist") or "", "album": t.get("album") or Path(d).name, "dir": d,
+                    "durs": [float(index[r].get("dur") or 0) for r in rels]})
+    return out
+
+
+def disc_contents(name):
+    """Track list of the audio disc in /dev/<name>, with the library albums it matches (by lengths)."""
+    d = next((x for x in devices.optical_drives() if x["id"] == "disc:" + name), None)
+    if d is None:
+        raise ValueError("no such drive")
+    if d["state"] not in ("audio cd", "mixed disc"):
+        raise ValueError(f"nothing to read: {d['state']}")
+    info = devices.read_disc(name)
+    info["in_library"] = [{k: a[k] for k in ("artist", "album", "dir")}
+                          for a in devices.match_albums([t["secs"] for t in info["tracks"]], library_albums())]
+    return info
+
+
+burn_job = {"state": "idle", "phase": "", "current": "", "done": 0, "total": 0, "mb": 0, "of": 0, "error": "", "simulate": False}
+
+
+def burn_tracks(rels):
+    """Page's ordered track ids -> [{id, title, secs, path}] (unknown ids dropped, order and repeats kept)."""
+    out = []
+    for r in rels:
+        i = index.get(r)
+        if i:
+            out.append({"id": r, "title": (i.get("tags") or {}).get("title") or Path(r).stem, "secs": float(i.get("dur") or 0),
+                        "path": str(Path(cfg["src"]) / r)})
+    return out
+
+
+def burn_plan(rels):
+    p = burn.plan([{k: t[k] for k in ("id", "title", "secs")} for t in burn_tracks(rels)])
+    p["note"] = "assumes an 80-minute disc; the drive's real size is checked when the burn starts"
+    return p
+
+
+def start_burn(data):
+    """Start a burn on a blank disc. Needs confirm=true (a burn can't be undone, though a simulation can)."""
+    did = data.get("id", "")
+    if not re.fullmatch(r"disc:[a-z0-9]+", did):
+        raise ValueError("no such drive")
+    d = next((x for x in devices.optical_drives() if x["id"] == did), None)
+    if d is None or d["state"] != "blank":
+        raise ValueError("put a blank CD-R in the drive first")
+    simulate = bool(data.get("simulate"))
+    if not simulate and data.get("confirm") is not True:
+        raise ValueError("a real burn needs confirmation")
+    tr = burn_tracks(data.get("files", []))
+    if not tr:
+        raise ValueError("no tracks to burn")
+    p = burn.plan([{k: t[k] for k in ("id", "title", "secs")} for t in tr])
+    if not p["fits"]:
+        raise ValueError(f"{p['secs'] / 60:.0f} minutes does not fit on an 80-minute disc")
+    for key in ("ffmpeg", "cdrdao"):
+        if not shutil.which(key):
+            raise ValueError(f"{key} is not installed")
+    with lock:
+        if burn_job["state"] == "running":
+            raise ValueError("a burn is already running")
+        burn_job.update(state="running", phase="preparing", current="", done=0, total=len(tr), mb=0, of=0, error="", simulate=simulate)
+
+    def report(**kw):
+        with lock:
+            burn_job.update(kw)
+
+    def work():
+        try:
+            burn.run_burn(d["path"], tr, data.get("title") or "", data.get("performer") or "", simulate, report)
+            report(state="done")
+        except Exception as e:
+            report(state="error", error=str(e))
+    threading.Thread(target=work, daemon=True).start()
+    return {"total": len(tr), "simulate": simulate}
+
+
 def device_detail(did):
     """The pane's full view of one device: summary + what is on it + pending extras."""
     d = next((x for x in device_list() if x["id"] == did), None)
@@ -959,6 +1044,17 @@ class H(BaseHTTPRequestHandler):
             self.send(json.dumps(d if d else {"error": "no such device"}), code=200 if d else 404)
         elif u.path == "/api/outputs":
             self.send(json.dumps(outs.listing()))
+        elif u.path == "/api/device/burn":    # live burn status (#83)
+            with lock:
+                self.send(json.dumps(dict(burn_job)))
+        elif u.path == "/api/device/disc":   # audio disc in a drive: track list + whether the library already has it (#83)
+            did = q.get("id", "")
+            if not re.fullmatch(r"disc:[a-z0-9]+", did):
+                return self.send(json.dumps({"error": "no such drive"}), code=404)
+            try:
+                self.send(json.dumps(disc_contents(did[5:])))
+            except ValueError as e:
+                self.send(json.dumps({"error": str(e)}), code=400)
         elif u.path == "/api/player":
             try:
                 self.send(json.dumps({**outs.current.status(), "out": outs.active, "volmax": outs.volmax()}))
@@ -1155,6 +1251,13 @@ class H(BaseHTTPRequestHandler):
             build_index()
             tracker.refresh(force=True)           # the library only; a device rescan is in the device pane
             return self.send("{}")
+        if self.path in ("/api/device/burn/plan", "/api/device/burn/start"):      # burn pane (#83)
+            try:
+                if self.path.endswith("plan"):
+                    return self.send(json.dumps(burn_plan(data.get("files", []))))
+                return self.send(json.dumps(start_burn(data)))
+            except ValueError as e:
+                return self.send(json.dumps({"error": str(e)}), code=400)
         if self.path.startswith("/api/device/"):             # send / plan / remove / action / legacy (#88)
             act = self.path.rsplit("/", 1)[1]
             did = data.get("id", "card")

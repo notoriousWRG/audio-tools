@@ -11,7 +11,12 @@ data class Track(
     val title: String, val number: Int, val uri: Uri, val path: String,
     val artist: String, val album: String, val cover: Uri?, val dur: Int, val disc: Int = 0,
     val genres: List<String> = emptyList(),
-)
+    /** The track's own artist tag; differs from [artist] (the album artist) on compilations. */
+    val trackArtist: String = "",
+) {
+    /** What to show next to the title: the track's own artist when it says more than "Various Artists". */
+    val shownArtist: String get() = trackArtist.ifBlank { artist }
+}
 
 data class Album(val artist: String, val name: String, val cover: Uri?, val tracks: List<Track>)
 data class Artist(val name: String, val albums: List<Album>)
@@ -252,6 +257,7 @@ object Library {
         class Row(
             val path: String, val title: String, val artist: String, val album: String,
             val disc: Int, val number: Int, val dur: Int, val genres: List<String>,
+            val trackArtist: String = "",
         )
         // One album = first two path parts (Artist folder / Album folder); deeper folders are discs.
         val groups = LinkedHashMap<String, MutableList<Row>>()
@@ -268,6 +274,7 @@ object Library {
                 o.optInt("track"), o.optInt("dur"),
                 o.optJSONArray("genres")?.let { g -> (0 until g.length()).map { g.optString(it).trim() }.filter { it.isNotEmpty() }.distinct() }
                     ?: emptyList(),
+                o.optString("artist"),
             )
         }
         fun top(rows: List<Row>, sel: (Row) -> String) = rows.map(sel).filter { it.isNotBlank() }
@@ -297,7 +304,7 @@ object Library {
             val tracks = rows.sortedWith(
                 compareBy<Row> { it.disc }.thenBy { if (it.number == 0) Int.MAX_VALUE else it.number }
                     .thenBy { it.title.lowercase() }
-            ).map { Track(it.title, it.number, fs.uri(it.path), it.path, artist, album, cover, it.dur, it.disc, it.genres) }
+            ).map { Track(it.title, it.number, fs.uri(it.path), it.path, artist, album, cover, it.dur, it.disc, it.genres, it.trackArtist) }
             byArtist.getOrPut(artist) { ArrayList() } += Album(artist, album, cover, tracks)
         }
         byArtist.map { (name, albums) -> Artist(name, albums.sortedBy { it.name.lowercase() }) }

@@ -98,6 +98,7 @@ class PlaybackStore(ctx: Context, private val player: ExoPlayer) {
             .put("uri", m.localConfiguration?.uri?.toString() ?: "")
             .put("title", md.title?.toString() ?: "")
             .put("artist", md.artist?.toString() ?: "")
+            .put("albumartist", md.albumArtist?.toString() ?: "")
             .put("album", md.albumTitle?.toString() ?: "")
             .put("art", md.artworkUri?.toString() ?: "")
     }
@@ -106,6 +107,7 @@ class PlaybackStore(ctx: Context, private val player: ExoPlayer) {
         val md = MediaMetadata.Builder()
             .setTitle(o.optString("title"))
             .setArtist(o.optString("artist"))
+            .setAlbumArtist(o.optString("albumartist").ifBlank { o.optString("artist") })
             .setAlbumTitle(o.optString("album"))
         o.optString("art").takeIf { it.isNotEmpty() }?.let { md.setArtworkUri(Uri.parse(it)) }
         return MediaItem.Builder()
