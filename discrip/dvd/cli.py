@@ -101,7 +101,9 @@ def cmd_build(args) -> int:
         dest = work / "disc"
         xml = work / "disc.xml"
         xml.write_text(author.authoring_xml(
-            [(mpgs[n], items[n - 1].duration) for n in mpgs], dest, std, aspect, args.chapter_min))
+            [(mpgs[n], items[n - 1].duration) for n in mpgs], dest, std, aspect, args.chapter_min,
+            loop=args.loop,
+            marks=author.parse_marks(args.chapters) if args.chapters else None))
         console.print("Authoring VIDEO_TS...")
         author.author(xml, dest, std)
         (dest / "AUDIO_TS").mkdir(exist_ok=True)
@@ -192,6 +194,10 @@ def add_parser(sub):
     b.add_argument("--disc", type=int, default=1)
     b.add_argument("--out", default=".", help="where to put disc-NN.iso")
     b.add_argument("--chapter-min", type=int, default=5, help="chapter every N minutes (0 = none)")
+    b.add_argument("--chapters", help="exact chapter times for a single-title disc, e.g. 0,6,36.3,1:52 "
+                                      "(seconds or m:ss; overrides --chapter-min)")
+    b.add_argument("--loop", action="store_true",
+                   help="play the disc over and over: the last title jumps back to the first")
     b.add_argument("--label", help="ISO volume label")
     b.add_argument("--keep-temp", action="store_true")
     b.add_argument("--burn", action="store_true", help="burn the ISO once it is built")
