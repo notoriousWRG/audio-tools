@@ -262,3 +262,24 @@ The "library checks" box can now act on three checks (titles & albums, track num
   if the tag or the suggested value changes (the key changes). Reuse for the other checks: add the kind to `scans.DISMISSABLE` and an apply handler.
 - Endpoints: `POST /api/check/{apply/titles,apply/tracknumbers,apply/rules,dismiss,restore,undo}`. Tests: `tests/test_cleanapply.py` (real mp3s via ffmpeg).
 - Not done: applying covers/loudness/integrity fixes, WAV tags (tagwrite can't write them), editing track order before applying, file renames (#72).
+
+## Update 2026-12-18: play on Sonos speakers (`sonos.py`, `castserve.py`, `outputs.py`)
+Local control over the LAN, no cloud account: SoCo (UPnP, port 1400) drives the speaker, and the speaker *pulls* each track over HTTP.
+Checked on three Play:1s (Living Room .112, Sun Room .111, Den .132; firmware 86.11/86.12).
+- `castserve.py`: a second, audio-only HTTP server bound to the LAN address (the main server stays on 127.0.0.1: it has tag-write/
+  import/delete endpoints and no auth). Routes `/m/<token>/<path>` (audio under the music root; Range + HEAD, because Sonos probes,
+  hangs up and fetches again, and seeking needs Range) and `/a/<token>/<dir>` (album art). Token + port are kept in
+  `~/.cache/rune-sync/cast-<speaker>.json` so URLs a speaker has queued still work after a restart.
+- `sonos.py` `SonosPlayer`: same interface as `library.Player` (mpv), so the transport bar and queue panel are unchanged. Our `queue`
+  stays in lockstep with the speaker's queue (index i here = item i+1 there). Shuffle is done here, the speaker stays on NORMAL.
+  Volume slider is capped at `max_volume` (default 70). `adopt()` reads the speaker's queue back (after a restart, or when its size
+  changes behind our back); a queue that holds anything not ours (Spotify...) is left alone and shown as idle. URLs from an older run
+  are laid again, keeping track and position.
+- `outputs.py` + `data/speakers.json` (gitignored; copy `speakers.example.json`): `{"speakers": [{"name", "ip"}], "max_volume": 70}`.
+  Page: a picker next to the volume slider (hidden when no speakers are configured); `/api/outputs`, `POST /api/output {id}`.
+  Switching pauses the old output, then adopts whatever the new speaker already has queued.
+- soco is not a project dependency: it is imported lazily from `~/.cache/rune-sync/pylib`
+  (`uv pip install --target ~/.cache/rune-sync/pylib soco`); without it rune-sync runs as before and only the speakers say what to install.
+- Known gaps: reorders made from another controller are not noticed until the queue size changes or the output is re-picked; no
+  grouping / "everywhere" yet; speaker IPs are static config (SSDP discovery missed a freshly booted speaker, so it is not used);
+  24-bit/hi-res FLAC and gapless between files not yet checked on real library tracks (the library drive was not mounted).

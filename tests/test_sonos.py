@@ -34,6 +34,12 @@ class FakeZone:
         self.volume, self.play_mode, self.avTransport = 12, "REPEAT_ALL", FakeAV(self)
         self.calls = []
 
+    @property
+    def queue_size(self): return len(self.q)
+
+    def get_queue(self, start=0, max_items=100):
+        return [type("Q", (), {"resources": [type("R", (), {"uri": u})()]})() for u in self.q[start:start + max_items]]
+
     def clear_queue(self): self.q, self.cur = [], None
     def add_multiple_to_queue(self, items): self.q += [i.resources[0].uri for i in items]
     def add_to_queue(self, item, position=0): self.q.insert(position - 1 if position else len(self.q), item.resources[0].uri)
@@ -66,7 +72,8 @@ class FakeZone:
 
 
 class FakeCast:
-    def url(self, rel): return f"http://h:1/m/t/{rel}"
+    base = "http://h:1/m/t/"
+    def url(self, rel): return f"{self.base}{rel}"
     def art_url(self, d): return f"http://h:1/a/t/{d}"
     def resolve_audio(self, rel): return Path(rel) if rel.endswith(".flac") else None
     def stop(self): self.stopped = True
@@ -200,3 +207,66 @@ def test_stop_pauses_and_stops_listener(pl):
 def test_time_helpers():
     assert sonos.hms(3725) == "1:02:05" and sonos.hms(None) == "0:00:00"
     assert sonos.secs("0:03:20") == 200 and sonos.secs("NOT_IMPLEMENTED") == 0 and sonos.secs(None) == 0
+
+
+# ---------- taking over the speaker's queue ----------
+def test_restart_adopts_queue_with_same_urls(pl):
+    pl.play(R, 2)
+    fresh = sonos.SonosPlayer("/m", "1.2.3.4", zone=pl.z, cast=FakeCast(), meta=pl.meta)        # rune-sync restarted
+    assert fresh.queue == []
+    s = fresh.status()                                     # the first poll notices the queue size differs and adopts
+    assert fresh.queue == R and (s["pos"], s["idle"], s["qlen"]) == (2, False, 5)
+    lockstep(fresh)
+    fresh.set_shuffle(True)                                # and it is fully usable
+    lockstep(fresh)
+
+
+def test_adopt_with_old_token_relays_and_keeps_place(pl):
+    pl.play(R, 3)
+    old = FakeCast(); old.base = "http://h:1/m/OLD/"
+    pl.z.q = [old.url(r) for r in R]
+    pl.z.cur = pl.z.q[3]; pl.z.pos = "0:01:10"
+    fresh = sonos.SonosPlayer("/m", "1.2.3.4", zone=pl.z, cast=FakeCast(), meta=pl.meta)
+    assert fresh.adopt() is True
+    assert fresh.queue == R and all(u.startswith("http://h:1/m/t/") for u in pl.z.q)      # laid again with live URLs
+    assert pl.z.cur.endswith("04.flac") and ("seek", "0:01:10") in pl.z.calls
+    lockstep(fresh)
+
+
+def test_relay_of_a_paused_speaker_stays_paused(pl):
+    pl.play(R, 1)
+    old = FakeCast(); old.base = "http://h:1/m/OLD/"
+    pl.z.q = [old.url(r) for r in R]; pl.z.cur = pl.z.q[1]; pl.z.state = "PAUSED_PLAYBACK"
+    fresh = sonos.SonosPlayer("/m", "1.2.3.4", zone=pl.z, cast=FakeCast(), meta=pl.meta)
+    fresh.adopt()
+    assert pl.z.state == "PAUSED_PLAYBACK" and pl.z.cur.endswith("02.flac")
+
+
+def test_someone_elses_queue_is_left_alone(pl):
+    pl.z.q = ["x-sonos-spotify:track1", "x-sonos-spotify:track2"]
+    pl.z.cur = pl.z.q[0]
+    assert pl.adopt() is False and pl.queue == [] and pl.z.q == ["x-sonos-spotify:track1", "x-sonos-spotify:track2"]
+    calls = []
+    orig = pl.adopt
+    pl.adopt = lambda: calls.append(1) or orig()
+    pl.status(); pl.status()
+    assert calls == []                                     # same foreign size: not re-read every poll
+    pl.z.q.append("x-sonos-spotify:track3")
+    pl.status()
+    assert calls == [1]
+
+
+def test_queue_changed_elsewhere_is_picked_up(pl):
+    pl.play(R[:3])
+    pl.z.q.append(pl.cast.url(R[4]))                       # added from another controller
+    pl.status()
+    assert pl.queue == R[:3] + [R[4]]
+    pl.z.q.append("x-sonos-spotify:zzz")                   # now it is mixed with something not ours
+    s = pl.status()
+    assert pl.queue == [] and s["idle"] is True
+
+
+def test_adopt_reads_long_queues_in_pages(pl):
+    many = [f"A/B/{i:04d}.flac" for i in range(450)]
+    pl.z.q = [pl.cast.url(r) for r in many]
+    assert pl.adopt() and pl.queue == many

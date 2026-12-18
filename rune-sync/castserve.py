@@ -10,7 +10,7 @@ only when a speaker is picked. It has two read-only routes and nothing else:
 
 <token> is random per run: weak, but enough to keep other devices on a home LAN from browsing the library.
 """
-import hmac, re, secrets, socket, threading
+import hmac, json, random, re, secrets, socket, threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import quote, unquote, urlparse
@@ -52,11 +52,30 @@ def parse_range(header, size):
     return first, last
 
 
+def identity(path):
+    """(token, port) kept in a small json file so the URLs a speaker has queued still work after rune-sync restarts
+    (same token, same port, and the same LAN address as long as DHCP hands the same one out). Made on first use."""
+    try:
+        d = json.loads(Path(path).read_text())
+        if isinstance(d.get("token"), str) and isinstance(d.get("port"), int):
+            return d["token"], d["port"]
+    except (OSError, ValueError, AttributeError):
+        pass
+    d = {"token": secrets.token_urlsafe(12), "port": random.randint(49200, 49900)}
+    try:
+        Path(path).parent.mkdir(parents=True, exist_ok=True)
+        Path(path).write_text(json.dumps(d))
+    except OSError:
+        pass
+    return d["token"], d["port"]
+
+
 class CastServer:
-    def __init__(self, src, host, port=0, art=None):
-        """src: music root. host: LAN address to bind. port 0 = pick a free one. art: callable(rel_dir) -> Path|None."""
+    def __init__(self, src, host, port=0, art=None, token=None):
+        """src: music root. host: LAN address to bind. port 0 = pick a free one (a taken fixed port falls back to that).
+        art: callable(rel_dir) -> Path|None. token: the URL secret (random per run when not given)."""
         self.src = Path(src).resolve()
-        self.token = secrets.token_urlsafe(12)
+        self.token = token or secrets.token_urlsafe(12)
         self.art = art
         self.srv = None
         self.host = host
@@ -72,7 +91,12 @@ class CastServer:
         class Handler(_Handler):
             server_ctx = outer
 
-        self.srv = ThreadingHTTPServer((self.host, self._port), Handler)
+        try:
+            self.srv = ThreadingHTTPServer((self.host, self._port), Handler)
+        except OSError:
+            if not self._port:
+                raise
+            self.srv = ThreadingHTTPServer((self.host, 0), Handler)       # the fixed port is taken; queued URLs go stale
         self.srv.daemon_threads = True
         self.thread = threading.Thread(target=self.srv.serve_forever, daemon=True)
         self.thread.start()

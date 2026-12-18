@@ -129,3 +129,25 @@ def test_parse_range_unit():
 
 def test_lan_ip_for_loopback():
     assert castserve.lan_ip_for("127.0.0.1") == "127.0.0.1"
+
+
+def test_identity_is_stable_and_survives_garbage(tmp_path):
+    f = tmp_path / "sub" / "cast.json"
+    a = castserve.identity(f)
+    assert a == castserve.identity(f) and 49200 <= a[1] <= 49900
+    f.write_text("not json")
+    b = castserve.identity(f)
+    assert b != a and b == castserve.identity(f)
+
+
+def test_fixed_token_and_taken_port_falls_back(tmp_path):
+    import socket
+    (tmp_path / "x.flac").write_bytes(b"1")
+    blocker = socket.socket(); blocker.bind(("127.0.0.1", 0)); blocker.listen()
+    taken = blocker.getsockname()[1]
+    c = castserve.CastServer(tmp_path, "127.0.0.1", port=taken, token="fixed").start()
+    try:
+        assert c.port != taken and "/m/fixed/" in c.url("x.flac")
+        assert get(c, "/" + c.url("x.flac").split("/", 3)[3])[0].status == 200
+    finally:
+        c.stop(); blocker.close()

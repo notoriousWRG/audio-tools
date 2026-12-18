@@ -9,10 +9,14 @@ Sonos's play mode, so the page shows the real order; the speaker is kept on NORM
 
 soco is imported lazily: rune-sync starts without it and only the speaker features say "install soco".
 """
-import random, threading
+import random, sys, threading
 from pathlib import Path
+from urllib.parse import unquote, urlparse
 
 import castserve
+
+# rune-sync runs on the system python3, which has no pip: `uv pip install --target ~/.cache/rune-sync/pylib soco`
+PYLIB = Path.home() / ".cache" / "rune-sync" / "pylib"
 
 PLAYING = ("PLAYING", "TRANSITIONING")
 
@@ -31,16 +35,32 @@ def secs(s):
         return 0
 
 
+def import_soco():
+    try:
+        import soco
+    except ImportError:
+        if PYLIB.is_dir() and str(PYLIB) not in sys.path:
+            sys.path.append(str(PYLIB))
+        try:
+            import soco
+        except ImportError:
+            raise RuntimeError(f"speaker support needs the soco package: uv pip install --target {PYLIB} soco")
+    return soco
+
+
 class SonosPlayer:
-    def __init__(self, src, ip, art=None, meta=None, max_volume=70, zone=None, cast=None):
+    def __init__(self, src, ip, art=None, meta=None, max_volume=70, zone=None, cast=None, cast_state=None):
         """src: music root. ip: the speaker. art: callable(rel_dir) -> Path|None. meta: callable(rel) -> dict with
         title/artist/album/dur/n. max_volume: the page's volume slider never sets the speaker above this (the page's
-        slider goes to 130 for mpv). zone / cast: injected by tests."""
+        slider goes to 130 for mpv). cast_state: json file holding the URL token and port, so a restart keeps the URLs the
+        speaker has queued working. zone / cast: injected by tests."""
         self.src = Path(src)
         self.ip = ip
         self.art = art
         self.meta = meta
         self.max_volume = max_volume
+        self.cast_state = cast_state
+        self._foreign = None     # queue size we declined to adopt (someone else's queue), so we don't re-read it every poll
         self._z = zone
         self._cast = cast
         self.lock = threading.RLock()
@@ -54,17 +74,14 @@ class SonosPlayer:
     @property
     def z(self):
         if self._z is None:
-            try:
-                import soco
-            except ImportError:
-                raise RuntimeError("speaker support needs the soco package (uv pip install soco)")
-            self._z = soco.SoCo(self.ip)
+            self._z = import_soco().SoCo(self.ip)
         return self._z
 
     @property
     def cast(self):
         if self._cast is None:
-            self._cast = castserve.CastServer(self.src, castserve.lan_ip_for(self.ip), art=self.art).start()
+            token, port = castserve.identity(self.cast_state) if self.cast_state else (None, 0)
+            self._cast = castserve.CastServer(self.src, castserve.lan_ip_for(self.ip), port, art=self.art, token=token).start()
         return self._cast
 
     def _item(self, rel):
@@ -100,6 +117,71 @@ class SonosPlayer:
         except (KeyError, ValueError):
             return None
         return i if 0 <= i < len(self.queue) else None
+
+    def probe(self):
+        """Raise if the speaker cannot be reached; returns its room name."""
+        return self.z.player_name
+
+    # -- taking over a queue the speaker already has (after a restart, or when it changed behind our back)
+    def _rel_of(self, uri):
+        """Library id from one of our cast URLs (/m/<token>/<path>), whatever the token/host/port: None if it is not ours."""
+        parts = urlparse(uri or "").path.split("/", 3)
+        if len(parts) < 4 or parts[1] != "m":
+            return None
+        rel = unquote(parts[3])
+        return rel if self.cast.resolve_audio(rel) else None
+
+    def _speaker_queue(self):
+        out, n = [], self.z.queue_size
+        while len(out) < n:
+            page = self.z.get_queue(start=len(out), max_items=200)
+            if not page:
+                break
+            out += list(page)
+        return out
+
+    def adopt(self):
+        """Read the speaker's queue and make it ours, if every item in it is one of our tracks (otherwise it is someone
+        else's, Spotify say, and we leave it alone and show idle). URLs from an older run of rune-sync (different
+        token/port/address) no longer point at us, so those are laid again, keeping the track and place playing.
+        True when the queue was adopted."""
+        with self.lock:
+            items = self._speaker_queue()
+            uris = [(i.resources[0].uri if i.resources else "") for i in items]
+            rels = [self._rel_of(u) for u in uris]
+            if None in rels:
+                self._foreign = len(items)
+                if self.queue:
+                    self.queue, self.seq, self.nseq = [], [], 0
+                    self.qver += 1
+                return False
+            self._foreign = None
+            if any(not u.startswith(self.cast.url("")) for u in uris):
+                self._relay(items, rels)
+            self.queue = list(rels)
+            self.seq = [float(i) for i in range(len(rels))]
+            self.nseq = float(len(rels))
+            self.qver += 1
+            return True
+
+    def _relay(self, items, rels):
+        z = self.z
+        st = z.get_current_transport_info()["current_transport_state"]
+        ti = z.get_current_track_info()
+        try:
+            idx = int(ti["playlist_position"]) - 1
+        except (KeyError, ValueError):
+            idx = -1
+        at = secs(ti.get("position"))
+        self._normal_mode()
+        z.clear_queue()
+        z.add_multiple_to_queue([self._item(r) for r in rels])
+        if 0 <= idx < len(rels):
+            z.play_from_queue(idx)
+            if at > 2:
+                z.seek(hms(at))
+            if st not in PLAYING:
+                z.pause()
 
     # -- queue
     def play(self, rels, start=0):
@@ -244,6 +326,9 @@ class SonosPlayer:
     def status(self):
         with self.lock:
             z = self.z
+            n = z.queue_size                               # the speaker's queue changed behind our back (or we just started)
+            if n != len(self.queue) and n != self._foreign:
+                self.adopt()
             st = z.get_current_transport_info()["current_transport_state"]
             ti = z.get_current_track_info()
             pos = self._cur()

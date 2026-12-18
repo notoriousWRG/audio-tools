@@ -15,7 +15,7 @@ from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-import cleanapply, cleanup, devices, genres, importer, library, loudness, metacheck, playlists, plays, scans, spotify
+import cleanapply, cleanup, devices, genres, importer, library, loudness, metacheck, outputs, playlists, plays, scans, sonos, spotify
 
 HERE = Path(__file__).resolve().parent
 DEFAULT_SRC = "/media/wr/Green Media/server/data/media/music"
@@ -37,7 +37,7 @@ card_io = threading.Lock()                                       # MTP is one pi
 cfg = {}          # src, dest, bitrate
 index = {}        # rel path -> {size, dur, codec, br, sr, bits, tags}
 canon = {}        # rel -> best-quality twin (same track as FLAC + ALAC etc.); itself when unique
-player = None
+outs = None       # outputs.Outputs: this computer (mpv) or a Sonos speaker; outs.current is the player the page drives
 pl = None
 tracker = None
 job = {"state": "idle", "done": 0, "total": 0, "current": "", "errors": [], "failed": [], "copied": 0, "encoded": 0, "skipped": 0,
@@ -876,6 +876,13 @@ def device_action(did, act):
 
 
 # ---------- web ----------
+def track_meta(rel):
+    """What a speaker shows for a track (title/artist/album/length), from the index."""
+    i = index.get(rel) or {}
+    t = i.get("tags") or {}
+    return {"title": t.get("title"), "artist": t.get("artist") or t.get("albumartist"), "album": t.get("album"), "dur": i.get("dur")}
+
+
 def fs_info():
     """(total, free) bytes of the device, or None for what is unknown."""
     try:
@@ -950,13 +957,16 @@ class H(BaseHTTPRequestHandler):
         elif u.path == "/api/device":        # the pane's full view of one device
             d = device_detail(q.get("id", ""))
             self.send(json.dumps(d if d else {"error": "no such device"}), code=200 if d else 404)
+        elif u.path == "/api/outputs":
+            self.send(json.dumps(outs.listing()))
         elif u.path == "/api/player":
             try:
-                self.send(json.dumps(player.status()))
+                self.send(json.dumps({**outs.current.status(), "out": outs.active, "volmax": outs.volmax()}))
             except Exception as e:
                 self.send(json.dumps({"error": str(e)}), code=500)
         elif u.path == "/api/queue":
-            self.send(json.dumps({"qver": player.qver, "queue": player.queue}))
+            p = outs.current
+            self.send(json.dumps({"qver": p.qver, "queue": p.queue}))
         elif u.path == "/api/theme":
             name = q.get("name", "default")
             t = HERE / "themes" / Path(name).name / "theme.json"
@@ -1075,8 +1085,17 @@ class H(BaseHTTPRequestHandler):
             except (ValueError, KeyError, TypeError) as e:
                 return self.send(json.dumps({"ok": False, "error": str(e)}), code=400)
             return self.send(json.dumps({"error": "unknown"}), code=404)
+        if self.path == "/api/output":                      # pick where the sound comes out: this computer or a speaker
+            try:
+                outs.select(str(data.get("id", "")))
+                return self.send(json.dumps(outs.listing()))
+            except ValueError as e:
+                return self.send(json.dumps({"error": str(e)}), code=400)
+            except Exception as e:
+                return self.send(json.dumps({"error": f"could not reach that speaker: {e}"}), code=502)
         if self.path.startswith("/api/player/"):
             try:
+                player = outs.current
                 act = self.path.rsplit("/", 1)[1]
                 if act == "play":
                     player.play(data["files"], int(data.get("start", 0)))
@@ -1197,10 +1216,16 @@ def main():
     ap.add_argument("--sync-plays", action="store_true", help="only pull the phone's play log (Rune/plays.jsonl) into the desktop store, then exit")
     ap.add_argument("--sync-hearts", action="store_true", help="only merge hearts between the PC Favorites and the phone, then exit")
     a = ap.parse_args()
-    global player, pl, tracker
+    global outs, pl, tracker
     cfg.update(src=a.src, dest=a.dest, dest0=a.dest, auto=(a.dest == DEFAULT_DEST), bitrate=a.bitrate)
     playlists.direct = is_mtp
-    player = library.Player(a.src)
+    speakers, max_vol = outputs.load_speakers(HERE / "data" / "speakers.json")
+    local = library.Player(a.src)
+
+    def make_speaker(spk):
+        return sonos.SonosPlayer(a.src, spk["ip"], max_volume=max_vol, cast_state=CACHE.parent / f"cast-{spk['id']}.json",
+                                 art=lambda d: library.find_art(cfg["src"], d), meta=track_meta)
+    outs = outputs.Outputs(local, speakers, make_speaker, max_vol)
     if not Path(a.src).is_dir():
         sys.exit(f"source not found: {a.src} (is Green Media mounted?)")
     build_index()
@@ -1251,7 +1276,7 @@ def main():
     except KeyboardInterrupt:
         pass
     finally:
-        player.stop()
+        outs.stop()
 
 
 if __name__ == "__main__":
