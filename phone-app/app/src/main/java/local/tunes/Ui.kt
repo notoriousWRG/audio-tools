@@ -197,7 +197,7 @@ fun TrackRow(
                 t.title, style = TextStyle(if (playing) Accent else Color.White, 17.sp),
                 maxLines = 2, overflow = TextOverflow.Ellipsis,
             )
-            if (showArtist) BasicText(t.artist, style = TextStyle(Dim, 12.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (showArtist) BasicText(t.shownArtist, style = TextStyle(Dim, 12.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         if (hearted) BasicText("♥\uFE0E", Modifier.padding(start = 6.dp), style = TextStyle(Heart, 14.sp))
     }

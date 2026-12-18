@@ -242,7 +242,7 @@ private fun SongsPage(app: AppState, lib: Lib) {
         if (!searching) lib.tracks else {
             val words = q.lowercase().split(' ').filter { it.isNotEmpty() }
             lib.tracks.filter { t ->
-                val hay = "${t.title} ${t.artist} ${t.album}".lowercase()
+                val hay = "${t.title} ${t.artist} ${t.trackArtist} ${t.album}".lowercase()
                 words.all { it in hay }
             }
         }
@@ -414,7 +414,8 @@ private fun DetailScreen(app: AppState, lib: Lib, d: Detail) {
                         )
                     }
                     TrackRow(
-                        t, false, t.path in app.heartSet, lead = if (t.number > 0) t.number.toString() else null,
+                        t, al.tracks.any { it.trackArtist.isNotBlank() && it.trackArtist != it.artist },
+                        t.path in app.heartSet, lead = if (t.number > 0) t.number.toString() else null,
                         onClick = { Playback.play(al.tracks, i) }, onLong = { app.songMenu(t) },
                     )
                 }
