@@ -138,7 +138,7 @@ def run_burn(device, srcs, title, performer, simulate, report, speed=None, run=s
         if not simulate:
             report(phase="verifying", current="")
             out = Path(work / "readback.toc")
-            r = run(["cdrdao", "read-toc", "--device", device, str(out)], capture_output=True, text=True, timeout=300)
+            r = run(["cdrdao", "read-toc", "--fast-toc", "--device", device, str(out)], capture_output=True, text=True, timeout=300)
             if r.returncode or not out.exists():
                 raise RuntimeError("burned, but the disc could not be read back to check it")
             import sys

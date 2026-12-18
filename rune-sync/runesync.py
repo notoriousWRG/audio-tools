@@ -18,7 +18,7 @@ from pathlib import Path
 import burn, cleanapply, cleanup, devices, genres, importer, library, loudness, metacheck, playlists, plays, scans, spotify
 
 HERE = Path(__file__).resolve().parent
-DEFAULT_SRC = "/media/wr/Green Media/server/data/media/music"
+DEFAULT_SRC = "/mnt/greenmedia/music"   # fstab mount of the Green Media drive (see /mnt/gm)
 DEFAULT_DEST = "/media/wr/MUSIC"
 AUDIO = {".flac", ".m4a", ".mp3", ".wav", ".ogg", ".opus", ".aac", ".wma"}
 COVERS = {"cover", "folder", "front", "albumart", "album"}
