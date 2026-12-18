@@ -1,0 +1,8 @@
+{
+  "speakers": [
+    {"name": "Living Room", "ip": "192.168.0.112"},
+    {"name": "Sun Room", "ip": "192.168.0.111"},
+    {"name": "Den", "ip": "192.168.0.132"}
+  ],
+  "max_volume": 70
+}

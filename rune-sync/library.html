@@ -38,7 +38,7 @@
   .alb { padding: 6px 14px; }
   #now { height: 92px; display: flex; align-items: center; gap: 16px; padding: 10px 28px; background: #000c; border-top: 1px solid #fff2; }
   #now .art { width: 72px; height: 72px; }
-  #meta { width: 260px; flex: none; overflow: hidden; }
+  #meta { width: 260px; flex: 0 1 260px; min-width: 110px; overflow: hidden; }
   #meta div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #meta .tt { font-size: 18px; } #meta .ar { color: var(--muted); }
   .ctl { display: flex; align-items: center; gap: 6px; }
@@ -49,7 +49,7 @@
   .ctl button.big { width: 48px; height: 48px; } .ctl button.big svg { width: 26px; height: 26px; }
   .ctl button.tog { border-color: transparent; color: var(--muted); width: 32px; height: 32px; } .ctl button.tog svg { width: 18px; height: 18px; }
   .ctl button.tog.on { color: var(--accent2); } .ctl button.tog:hover { border-color: transparent; color: var(--accent2); }
-  .seek { flex: 1; display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 13px; min-width: 0; }
+  .seek { flex: 1; display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 13px; min-width: 180px; }
   /* the input itself is a tall transparent hit area (clicks within ~14px of the bar seek); only the 4px track is drawn */
   input[type=range] { -webkit-appearance: none; appearance: none; background: transparent; height: 32px; margin: 0; flex: 1; cursor: pointer; }
   /* --p (set from JS) is how much of the track is filled; the fill uses the same gradient as the selection highlight */
@@ -57,7 +57,9 @@
   input[type=range]::-moz-range-track { height: 4px; background: linear-gradient(90deg, var(--accent), var(--accent2)) 0 / var(--p, 0%) 100% no-repeat #fff3; }
   input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; margin-top: -4px; background: var(--accent2); border-radius: 50%; }
   input[type=range]::-moz-range-thumb { width: 12px; height: 12px; background: var(--accent2); border: 0; border-radius: 50%; }
+  .seek input[type=range] { min-width: 0; }
   #vol { width: 90px; flex: none; }
+  #out { background: #000a; color: inherit; border: 1px solid #fff3; border-radius: 4px; padding: 5px 6px; font: inherit; font-size: 13px; width: 96px; flex: none; text-overflow: ellipsis; }
   #qbtn { background: none; border: 0; color: var(--muted); font: inherit; font-size: 16px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
   #qbtn svg { width: 20px; height: 20px; }
   #qlist .it .rmq { visibility: hidden; border: 0; background: none; color: var(--muted); width: 22px; height: 22px; cursor: pointer; padding: 2px; flex: none; }
@@ -249,6 +251,7 @@
   </div>
   <div class="seek"><span id="cur">0:00</span><input type="range" id="seek" min="0" max="1" step="0.1" value="0"><span id="dur">0:00</span></div>
   <input type="range" id="vol" min="0" max="130" value="100" title="volume">
+  <select id="out" hidden title="where the sound comes out"></select>
   <button id="qbtn" title="show the play queue"></button>
 </div>
 <script>
@@ -1134,6 +1137,8 @@ function renderNow() {
   setArt($('nart'), idle ? null : t); syncHearts();
   $('dur').textContent = mmss(idle ? 0 : st.dur); $('cur').textContent = mmss(idle ? 0 : st.time);
   if (!seeking) { $('seek').max = st.dur || 1; $('seek').value = idle ? 0 : st.time; fill($('seek')); }
+  $('vol').max = st.volmax || 130;                      // a speaker's slider stops at its cap
+  if (st.out && $('out').value !== st.out && document.activeElement !== $('out')) $('out').value = st.out;
   if (document.activeElement !== $('vol')) { $('vol').value = st.vol ?? 100; fill($('vol')); }
   document.title = idle ? 'Rune' : `${t.title} · ${t.by}`;
 }
@@ -1169,6 +1174,19 @@ async function poll() {
   } catch (e) {}
 }
 setInterval(poll, 1000);
+async function loadOutputs() {
+  try {
+    const d = await (await fetch('/api/outputs')).json();
+    $('out').innerHTML = d.outputs.map(o => `<option value="${esc(o.id)}">${esc(o.name)}</option>`).join('');
+    $('out').value = d.active; $('out').hidden = d.outputs.length < 2;      // no speakers configured: no picker
+  } catch (e) {}
+}
+$('out').onchange = async () => {
+  const r = await fetch('/api/output', {method: 'POST', body: JSON.stringify({id: $('out').value})});
+  if (!r.ok) alert((await r.json()).error || 'could not switch');
+  await loadOutputs(); poll();
+};
+loadOutputs();
 $('prev').innerHTML = icon('prev'); $('next').innerHTML = icon('next'); $('pp').innerHTML = icon('play'); $('shuf').innerHTML = icon('shuffle');
 $('qbtn').innerHTML = icon('queue') + 'queue';
 $('shuf').onclick = () => post('/api/player/shuffle', {v: !st.shuffle}).then(poll);
