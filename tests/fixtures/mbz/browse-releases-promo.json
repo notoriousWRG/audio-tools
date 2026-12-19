@@ -1,0 +1,36 @@
+{
+ "release-count": 2,
+ "release-offset": 0,
+ "releases": [
+  {
+   "id": "rel-pr-b",
+   "title": "Promo",
+   "status": "Promotion",
+   "country": "US",
+   "disambiguation": "",
+   "media": [
+    {
+     "format": "CD",
+     "position": 1,
+     "track-count": 3
+    }
+   ],
+   "date": "1999-01-01"
+  },
+  {
+   "id": "rel-pr-a",
+   "title": "Promo",
+   "status": "Promotion",
+   "country": "US",
+   "disambiguation": "",
+   "media": [
+    {
+     "format": "CD",
+     "position": 1,
+     "track-count": 3
+    }
+   ],
+   "date": "1998-05-01"
+  }
+ ]
+}

@@ -1,0 +1,64 @@
+{
+ "created": "2026-12-19T00:00:00Z",
+ "count": 3,
+ "offset": 0,
+ "artists": [
+  {
+   "id": "art-nirvana-uk",
+   "type": "Group",
+   "score": 84,
+   "name": "Nirvana",
+   "sort-name": "Nirvana",
+   "country": "GB",
+   "area": {
+    "id": "x",
+    "name": "United Kingdom",
+    "sort-name": "x"
+   },
+   "disambiguation": "60s UK psychedelic band",
+   "life-span": {
+    "begin": "1965",
+    "end": null,
+    "ended": false
+   }
+  },
+  {
+   "id": "art-nirvana-us",
+   "type": "Group",
+   "score": 100,
+   "name": "Nirvana",
+   "sort-name": "Nirvana",
+   "country": "US",
+   "area": {
+    "id": "x",
+    "name": "United States",
+    "sort-name": "x"
+   },
+   "disambiguation": "90s US grunge band",
+   "life-span": {
+    "begin": "1987",
+    "end": "1994",
+    "ended": true
+   }
+  },
+  {
+   "id": "art-nirvana-cover",
+   "type": "Group",
+   "score": 31,
+   "name": "Nirvana",
+   "sort-name": "Nirvana",
+   "country": "US",
+   "area": {
+    "id": "x",
+    "name": "United States",
+    "sort-name": "x"
+   },
+   "disambiguation": "",
+   "life-span": {
+    "begin": null,
+    "end": null,
+    "ended": false
+   }
+  }
+ ]
+}
