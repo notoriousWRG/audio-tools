@@ -91,12 +91,12 @@ def _get(path, **params):
     def fetch():
         _throttle()
         raw = None
-        for attempt in range(3):                       # 503 "busy" is common; back off and retry
+        for attempt in range(5):                       # 503 "busy" is common and can last a while; back off and retry (2+4+6+8 s)
             try:
                 raw = _http(url)
                 break
             except MbzError:
-                if attempt == 2:
+                if attempt == 4:
                     raise
                 _sleep(2 * (attempt + 1))
         return json.loads(raw) if raw else None

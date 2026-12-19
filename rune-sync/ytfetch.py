@@ -18,9 +18,13 @@ from pathlib import Path
 STAGING = Path(os.environ.get("RUNE_SYNC_CACHE", Path.home() / ".cache" / "rune-sync")) / "yt-staging"
 YTDLP = "yt-dlp"           # tests point these at a stub
 FFMPEG = "ffmpeg"
+JSRUNTIME = "deno"         # yt-dlp enables only deno by default; without a JS runtime YouTube file URLs answer 403
 OLD_AFTER_DAYS = 120       # yt-dlp older than this gets an update hint
 UPDATE_HINT = ("yt-dlp may be out of date (YouTube changes often). Update it with your package manager, "
                "`pip install -U yt-dlp`, or `yt-dlp -U` for a standalone install, then retry.")
+
+JS_HINT = ("YouTube downloads need a JavaScript runtime or they fail with HTTP 403. Install deno "
+           "(`uv tool install deno`, or https://deno.com) and make sure it is on your PATH, then retry.")
 
 Staged = namedtuple("Staged", "path info")
 
@@ -70,10 +74,14 @@ def check_deps(today=None):
         problems.append("yt-dlp is not installed"); hint = "Install yt-dlp (package manager or `pip install yt-dlp`)."
     elif old:
         problems.append(f"yt-dlp {yv} is old"); hint = UPDATE_HINT
+    jp = shutil.which(JSRUNTIME)
+    if not jp:
+        problems.append(f"no JavaScript runtime ({JSRUNTIME}) found: YouTube downloads will fail with HTTP 403")
+        hint = (hint + " " if hint else "") + JS_HINT
     if not fp:
         problems.append("ffmpeg is not installed")
         hint = (hint + " " if hint else "") + "Install ffmpeg (yt-dlp needs it for some audio formats)."
-    return {"ok": bool(yp and fp), "ytdlp": {"path": yp or "", "version": yv, "old": old},
+    return {"ok": bool(yp and fp and jp), "jsruntime": {"name": JSRUNTIME, "path": jp or ""}, "ytdlp": {"path": yp or "", "version": yv, "old": old},
             "ffmpeg": {"path": fp or "", "version": fv}, "problems": problems, "hint": hint}
 
 
@@ -217,7 +225,7 @@ class Job:
 
     def _note_failure(self, kind):
         if kind in SUSPECT_BROKEN:
-            self.data["hint"] = UPDATE_HINT
+            self.data["hint"] = UPDATE_HINT if shutil.which(JSRUNTIME) else JS_HINT
 
     def run(self):
         """Generator: list the URL if not yet listed, then download pending tracks one by one.

@@ -188,3 +188,15 @@ def test_yt_http_routes(stub, monkeypatch):
         assert "ytdlp" in json.load(urllib.request.urlopen(base + "/api/yt/deps"))
     finally:
         srv.shutdown()
+
+
+def test_check_deps_flags_missing_js_runtime(stub, monkeypatch):
+    real = ytfetch.shutil.which
+    monkeypatch.setattr(ytfetch, "_version", lambda cmd, args: "2026.12.12")
+    monkeypatch.setattr(ytfetch.shutil, "which", lambda c: None if c == ytfetch.JSRUNTIME else "/usr/bin/" + Path(c).name)
+    d = ytfetch.check_deps()
+    assert not d["ok"] and not d["jsruntime"]["path"]
+    assert any("JavaScript" in p for p in d["problems"]) and "deno" in d["hint"]
+    monkeypatch.setattr(ytfetch.shutil, "which", lambda c: "/usr/bin/" + Path(c).name)
+    d = ytfetch.check_deps()
+    assert d["ok"] and d["jsruntime"]["path"]
