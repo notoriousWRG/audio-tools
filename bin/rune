@@ -8,6 +8,7 @@
 #   rune import  FOLDER [--apply] [--copy] [--undo]   check tags, propose fixes, file new music into the library (rune-sync/importer.py)
 #   rune tags    write tag fixes into the music files; dry run unless --apply, --undo to revert (rune-sync/tagwrite.py)
 #   rune yt      URL --artist A --title T [--album AL] [--release MBID] [--set FIELD=VALUE] [--yes] [--dry-run]   import one song from YouTube, tagged from MusicBrainz/CSV (rune-sync/ytimport.py)
+#   rune yt-find --artist A --title T [--album AL] [--length SECONDS]  |  --artist A --album AL   suggest YouTube links, ranked with reasons; imports nothing (rune-sync/ytsearch.py)
 #   rune yt-album URL... --artist A --album AL [--release MBID] [--map VIDEO=TRACK ...] [--as album|various|songs] [--yes] [--dry-run]   import an album from a YouTube playlist, MusicBrainz track list as truth (rune-sync/ytalbum.py)
 # Extra args go to runesync.py, e.g.  rune --dest /media/wr/OTHERCARD
 here="$(dirname "$(readlink -f "$0")")"
@@ -16,6 +17,7 @@ if [ "$1" = plays ]; then shift; exec python3 "$here/../rune-sync/plays.py" "$@"
 if [ "$1" = import ]; then shift; exec python3 "$here/../rune-sync/importer.py" "$@"; fi
 if [ "$1" = yt ]; then shift; exec python3 "$here/../rune-sync/ytimport.py" "$@"; fi
 if [ "$1" = yt-album ]; then shift; exec python3 "$here/../rune-sync/ytalbum.py" "$@"; fi
+if [ "$1" = yt-find ]; then shift; exec python3 "$here/../rune-sync/ytsearch.py" "$@"; fi
 if [ "$1" = tags ]; then shift; exec python3 "$here/../rune-sync/tagwrite.py" "$@"; fi
 if [ "$1" = genres ]; then shift; exec python3 "$here/../rune-sync/runesync.py" --no-browser --genres "$@"; fi
 if [ "$1" = loudness ]; then shift; exec python3 "$here/../rune-sync/runesync.py" --no-browser --loudness-scan "$@"; fi
