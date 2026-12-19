@@ -13,6 +13,10 @@ Every change goes through ONE function, write_tags():
 Genre (and artist) are multi-value: genre=["Rock", "Pop"] writes two GENRE comments / a multi-value TCON / two
 ©gen atoms. Formats: FLAC, Ogg Opus/Vorbis, MP3 (ID3), M4A/ALAC/AAC. WAV carries no usable tags (use the overlay).
 
+Extra (non-standard) tags, e.g. SOURCE=youtube or MUSICBRAINZ_ALBUMID, are edited through the same path under the field
+name "x:NAME" (journalled and undoable like any field). They are Vorbis comments (FLAC/Opus/Ogg), TXXX frames (MP3) and
+"----:com.apple.iTunes:NAME" freeform atoms (M4A), i.e. the same places Picard and friends put them.
+
 Needs mutagen (a project dependency).
 """
 import argparse, json, os, shutil, sys, time, uuid
@@ -53,6 +57,75 @@ def _vals(f, key):
     except Exception:
         v = None
     return [str(x) for x in (v or [])]
+
+
+XPREFIX = "x:"
+
+
+def _is_x(field):
+    return field.startswith(XPREFIX) and len(field) > len(XPREFIX)
+
+
+def _raw(path):
+    import mutagen
+    try:
+        f = mutagen.File(str(path))
+    except Exception as e:
+        raise TagError(f"cannot read tags: {e}")
+    if f is None or not hasattr(f, "save"):
+        raise TagError("unsupported format")
+    if f.tags is None:
+        f.add_tags()
+    return f
+
+
+def _xkind(f):
+    n = type(f).__name__
+    if n == "MP4":
+        return "mp4"
+    if n == "MP3" or type(f.tags).__name__ == "ID3":
+        return "id3"
+    return "vorbis"
+
+
+def _xvals(f, name):
+    """Values of an extra tag from a non-easy mutagen file."""
+    k, tags = _xkind(f), f.tags
+    try:
+        if k == "mp4":
+            return [bytes(v).decode("utf-8", "replace") for v in tags.get("----:com.apple.iTunes:" + name, [])]
+        if k == "id3":
+            fr = tags.get("TXXX:" + name)
+            return [str(x) for x in fr.text] if fr is not None else []
+        return [str(x) for x in (tags.get(name) or [])]
+    except Exception:
+        return []
+
+
+def _xset(f, name, values):
+    k, tags = _xkind(f), f.tags
+    if k == "mp4":
+        from mutagen.mp4 import MP4FreeForm
+        key = "----:com.apple.iTunes:" + name
+        if values:
+            tags[key] = [MP4FreeForm(v.encode("utf-8")) for v in values]
+        else:
+            tags.pop(key, None)
+    elif k == "id3":
+        from mutagen.id3 import TXXX
+        tags.delall("TXXX:" + name)
+        if values:
+            tags.add(TXXX(encoding=3, desc=name, text=values))
+    else:
+        if values:
+            tags[name] = values
+        else:
+            tags.pop(name, None)
+
+
+def read_extra(path, name):
+    """Values of the extra tag `name` in a file ([] when absent)."""
+    return _xvals(_raw(path), name)
 
 
 def fingerprint(path):
@@ -121,8 +194,13 @@ def plan_edits(root, changes):
         p = Path(root) / rel
         fp = fingerprint(p)
         cur = read_tags(p)
+        raw = None
         for field, value in ch.items():
             if field == "file":
+                continue
+            if _is_x(field):
+                raw = raw or _raw(p)
+                edits.append({"file": rel, "field": field, "value": value, "expect_old": _xvals(raw, field[len(XPREFIX):]), "fp": fp})
                 continue
             if field not in FIELDS:
                 raise TagError(f"unknown field {field!r}")
@@ -152,12 +230,13 @@ def write_tags(root, edits, apply=False, journal=JOURNAL, batch=None, verify_aud
                 res.update(status="refused", reason="file changed since it was read")
                 continue
             f = _open(p)
+            xf = _raw(p) if any(_is_x(e["field"]) for e in group) else None
             changes = []
             for e in group:
                 field = e["field"]
-                if field not in FIELDS:
+                if not _is_x(field) and field not in FIELDS:
                     raise TagError(f"unknown field {field!r}")
-                old = _vals(f, FIELDS[field])
+                old = _xvals(xf, field[len(XPREFIX):]) if _is_x(field) else _vals(f, FIELDS[field])
                 if "expect_old" in e and e["expect_old"] is not None and not _same(field, old, list(e["expect_old"])):
                     res.update(status="refused", reason=f"{field} changed since it was read ({old!r} != {e['expect_old']!r})")
                     changes = None
@@ -184,11 +263,21 @@ def write_tags(root, edits, apply=False, journal=JOURNAL, batch=None, verify_aud
                                        "new": c["new"], "status": "pending", **({"undo_of": undo_of} if undo_of else {})}
                                       for c in changes])
             for c in changes:
+                if _is_x(c["field"]):
+                    continue
                 if c["new"]:
                     f[FIELDS[c["field"]]] = c["new"]
                 elif f.tags is not None and FIELDS[c["field"]] in f.tags:
                     del f[FIELDS[c["field"]]]
-            f.save()
+            if any(not _is_x(c["field"]) for c in changes):
+                f.save()
+            if xf is not None and any(_is_x(c["field"]) for c in changes):
+                if any(not _is_x(c["field"]) for c in changes):
+                    xf = _raw(p)               # re-read: the easy save above rewrote the file's tags
+                for c in changes:
+                    if _is_x(c["field"]):
+                        _xset(xf, c["field"][len(XPREFIX):], c["new"])
+                xf.save()
             if verify_audio and audio_hash(p) != audio_before:
                 raise TagError("AUDIO CHANGED after tag write - undo this batch immediately")
             _journal_append(journal, [{"batch": batch, "ts": now(), "file": rel, "status": "done", "fp": fingerprint(p)}])

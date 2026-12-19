@@ -125,3 +125,21 @@ def test_norm():
     assert mbz.norm("Sigur Rós – Ágatis byrjun (Deluxe Edition)") == "sigur ros agatis byrjun"
     assert mbz.norm("The Bends - Remastered 2009") == "bends"
     assert mbz.norm("Simon & Garfunkel") == "simon and garfunkel"
+
+
+def test_busy_server_is_retried_patiently(net, monkeypatch):
+    good = net
+    state = {"n": 0}
+
+    def flaky(url, accept="application/json", timeout=30):
+        state["n"] += 1
+        if state["n"] <= 4:
+            raise mbz.MbzError("HTTP 503")
+        return good(url, accept, timeout)
+    monkeypatch.setattr(mbz, "_http", flaky)
+    assert mbz.search_recordings("Radiohead", "Karma Police")
+    assert state["n"] == 5                                   # four 503s, then success on the fifth try
+    state["n"] = -100
+    monkeypatch.setattr(mbz, "_http", lambda *a, **k: (_ for _ in ()).throw(mbz.MbzError("HTTP 503")))
+    with pytest.raises(mbz.MbzError):
+        mbz.search_recordings("Other", "Song")               # still gives up after the last attempt
