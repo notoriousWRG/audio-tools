@@ -1,0 +1,18 @@
+{
+ "count": 1,
+ "releases": [
+  {
+   "id": "rel-okc",
+   "title": "OK Computer",
+   "status": "Official",
+   "date": "1997-06-16",
+   "country": "GB",
+   "release-group": {
+    "id": "rg-okc",
+    "title": "OK Computer",
+    "primary-type": "Album",
+    "secondary-types": []
+   }
+  }
+ ]
+}

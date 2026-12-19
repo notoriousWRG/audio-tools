@@ -1,0 +1,179 @@
+{
+ "id": "rel-okc",
+ "title": "OK Computer",
+ "status": "Official",
+ "date": "1997-06-16",
+ "country": "GB",
+ "release-group": {
+  "id": "rg-okc",
+  "title": "OK Computer",
+  "primary-type": "Album",
+  "secondary-types": []
+ },
+ "artist-credit": [
+  {
+   "name": "Radiohead",
+   "joinphrase": "",
+   "artist": {
+    "id": "a74b1b7f-71a5-4011-9441-d0b5e4122711",
+    "name": "Radiohead"
+   }
+  }
+ ],
+ "media": [
+  {
+   "position": 1,
+   "title": "",
+   "tracks": [
+    {
+     "position": 1,
+     "number": "1",
+     "id": "trk-1",
+     "title": "Airbag",
+     "length": 200000,
+     "recording": {
+      "id": "rec-1",
+      "title": "Airbag",
+      "length": 200000
+     }
+    },
+    {
+     "position": 2,
+     "number": "2",
+     "id": "trk-2",
+     "title": "Paranoid Android",
+     "length": 201000,
+     "recording": {
+      "id": "rec-2",
+      "title": "Paranoid Android",
+      "length": 201000
+     }
+    },
+    {
+     "position": 3,
+     "number": "3",
+     "id": "trk-3",
+     "title": "Subterranean Homesick Alien",
+     "length": 202000,
+     "recording": {
+      "id": "rec-3",
+      "title": "Subterranean Homesick Alien",
+      "length": 202000
+     }
+    },
+    {
+     "position": 4,
+     "number": "4",
+     "id": "trk-4",
+     "title": "Exit Music (For a Film)",
+     "length": 203000,
+     "recording": {
+      "id": "rec-4",
+      "title": "Exit Music (For a Film)",
+      "length": 203000
+     }
+    },
+    {
+     "position": 5,
+     "number": "5",
+     "id": "trk-5",
+     "title": "Let Down",
+     "length": 204000,
+     "recording": {
+      "id": "rec-5",
+      "title": "Let Down",
+      "length": 204000
+     }
+    },
+    {
+     "position": 6,
+     "number": "6",
+     "id": "trk-6",
+     "title": "Karma Police",
+     "length": 205000,
+     "recording": {
+      "id": "rec-karma-police",
+      "title": "Karma Police",
+      "length": 205000
+     }
+    },
+    {
+     "position": 7,
+     "number": "7",
+     "id": "trk-7",
+     "title": "Fitter Happier",
+     "length": 206000,
+     "recording": {
+      "id": "rec-7",
+      "title": "Fitter Happier",
+      "length": 206000
+     }
+    },
+    {
+     "position": 8,
+     "number": "8",
+     "id": "trk-8",
+     "title": "Electioneering",
+     "length": 207000,
+     "recording": {
+      "id": "rec-8",
+      "title": "Electioneering",
+      "length": 207000
+     }
+    },
+    {
+     "position": 9,
+     "number": "9",
+     "id": "trk-9",
+     "title": "Climbing Up the Walls",
+     "length": 208000,
+     "recording": {
+      "id": "rec-9",
+      "title": "Climbing Up the Walls",
+      "length": 208000
+     }
+    },
+    {
+     "position": 10,
+     "number": "10",
+     "id": "trk-10",
+     "title": "No Surprises",
+     "length": 209000,
+     "recording": {
+      "id": "rec-10",
+      "title": "No Surprises",
+      "length": 209000
+     }
+    },
+    {
+     "position": 11,
+     "number": "11",
+     "id": "trk-11",
+     "title": "Lucky",
+     "length": 210000,
+     "recording": {
+      "id": "rec-11",
+      "title": "Lucky",
+      "length": 210000
+     }
+    },
+    {
+     "position": 12,
+     "number": "12",
+     "id": "trk-12",
+     "title": "The Tourist",
+     "length": 211000,
+     "recording": {
+      "id": "rec-12",
+      "title": "The Tourist",
+      "length": 211000
+     }
+    }
+   ]
+  }
+ ],
+ "cover-art-archive": {
+  "front": true,
+  "count": 1
+ }
+}
