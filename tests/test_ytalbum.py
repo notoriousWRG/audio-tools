@@ -181,9 +181,9 @@ def test_explicit_mapping_overrides_order(net, tmp_path):
     ents = full()
     ents[2], ents[3] = ents[3], ents[2]                      # the playlist has tracks 3 and 4 swapped, with durations that point the right way
     ents[2]["duration"], ents[3]["duration"] = None, None    # ...but the listing has no duration for them
-    plan = ytalbum.prepare_album(PL, "Radiohead", "OK Computer", lister=lister(ents), mapping={"3": "4", "4": "3"})
+    plan = ytalbum.prepare_album(PL, "Radiohead", "OK Computer", lister=lister(ents))
     assert [r["video"]["id"] for r in plan["tracks"][2:4]] == ["v04", "v03"]          # order alone puts the swapped videos on the wrong tracks...
-    plan = ytalbum.prepare_album(PL, "Radiohead", "OK Computer", lister=lister(ents), mapping={"v04": "4", "v03": "3"})   # ...so the caller says which is which
+    plan = ytalbum.prepare_album(PL, "Radiohead", "OK Computer", lister=lister(ents), mapping={"3": "4", "v03": "3"})   # ...so the caller says which is which
     assert plan["tracks"][3]["video"]["id"] == "v04" and plan["tracks"][2]["video"]["id"] == "v03"
 
 
