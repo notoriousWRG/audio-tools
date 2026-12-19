@@ -1,0 +1,2 @@
+Hand-trimmed MusicBrainz web-service JSON (fmt=json), in the real response shape, with synthetic ids. The live server was refusing requests
+when these were made; replace with recorded responses when convenient. Tests serve them via mbz._http, never the network.

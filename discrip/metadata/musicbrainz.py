@@ -1,7 +1,7 @@
 """MusicBrainz lookup by disc ID and Cover Art Archive URLs."""
 import musicbrainzngs as mb
 
-USER_AGENT = ("discrip", "0.1", "wkgreen13@gmail.com")
+USER_AGENT = ("discrip", "0.1")
 
 
 class NoMatch(Exception):
