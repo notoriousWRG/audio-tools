@@ -49,6 +49,9 @@ imp = {"state": "idle", "done": 0, "total": 0, "current": "", "result": None}   
 
 
 # ---------- indexing ----------
+YT_CODECS = ("aac", "opus", "vorbis")   # what a YouTube import can be: index entries from before the "source" tag are re-probed once, only these (#106)
+
+
 def probe(path):
     try:
         out = subprocess.run(
@@ -103,7 +106,7 @@ def build_index():
     for rel, p in files:
         st = p.stat()
         o = old.get(rel)
-        if o and "bits" in o and "genre" in (o.get("tags") or {}) and "pic" in o and o.get("size") == st.st_size and o.get("mtime") == int(st.st_mtime):
+        if o and "bits" in o and "genre" in (o.get("tags") or {}) and "pic" in o and (o["tags"].get("source") is not None or o.get("codec") not in YT_CODECS) and o.get("size") == st.st_size and o.get("mtime") == int(st.st_mtime):
             res[rel] = o
         else:
             todo.append((rel, p, st))
