@@ -15,7 +15,7 @@ from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-import burn, cleanapply, cleanup, devices, genres, importer, library, loudness, metacheck, outputs, playlists, plays, scans, sonos, spotify
+import burn, cleanapply, cleanup, devices, genres, importer, library, loudness, metacheck, outputs, playlists, plays, scans, sonos, spotify, ytfetch
 
 HERE = Path(__file__).resolve().parent
 DEFAULT_SRC = "/mnt/greenmedia/music"   # fstab mount of the Green Media drive (see /mnt/gm)
@@ -44,6 +44,7 @@ job = {"state": "idle", "done": 0, "total": 0, "current": "", "errors": [], "fai
        "updated": 0, "removed": 0, "already": 0, "hearts": None, "plays": None, "device": "card"}
 lock = threading.Lock()
 check_lock = threading.Lock()      # one apply/undo from the checks box at a time (#92)
+yt = None        # ytfetch.Fetcher: YouTube downloads into the staging folder (#102); created at startup
 imp = {"state": "idle", "done": 0, "total": 0, "current": "", "result": None}      # import job (#84)
 
 
@@ -989,6 +990,35 @@ def free_space():
     return fs_info()[1]
 
 
+def yt_api(method, path, data=None):
+    """YouTube fetch endpoints (#102) -> (http code, json-able). GET /api/yt/status | /api/yt/deps;
+    POST /api/yt/start {url} | /api/yt/retry | /api/yt/cancel. Thin: ytfetch.Fetcher does the work."""
+    if yt is None:
+        return 503, {"error": "YouTube fetch is not available"}
+    try:
+        if method == "GET" and path == "/api/yt/status":
+            return 200, yt.status()
+        if method == "GET" and path == "/api/yt/deps":
+            return 200, ytfetch.check_deps()
+        if method == "POST" and path == "/api/yt/start":
+            url = str((data or {}).get("url") or "").strip()
+            if not re.match(r"https?://", url):
+                return 400, {"error": "give a full http(s) YouTube video or playlist URL"}
+            deps = ytfetch.check_deps()
+            if not deps["ok"]:
+                return 400, {"error": "; ".join(deps["problems"]), "hint": deps["hint"]}
+            return 200, {"id": yt.start(url), "deps": deps}
+        if method == "POST" and path == "/api/yt/retry":
+            yt.retry()
+            return 200, yt.status()
+        if method == "POST" and path == "/api/yt/cancel":
+            yt.cancel()
+            return 200, yt.status()
+    except RuntimeError as e:
+        return 409, {"error": str(e)}
+    return 404, {"error": "no such endpoint"}
+
+
 class H(BaseHTTPRequestHandler):
     def log_message(self, *a):
         pass
@@ -1042,6 +1072,9 @@ class H(BaseHTTPRequestHandler):
         elif u.path == "/api/device":        # the pane's full view of one device
             d = device_detail(q.get("id", ""))
             self.send(json.dumps(d if d else {"error": "no such device"}), code=200 if d else 404)
+        elif u.path in ("/api/yt/status", "/api/yt/deps"):
+            code, body = yt_api("GET", u.path)
+            self.send(json.dumps(body), code=code)
         elif u.path == "/api/outputs":
             self.send(json.dumps(outs.listing()))
         elif u.path == "/api/device/burn":    # live burn status (#83)
@@ -1247,6 +1280,9 @@ class H(BaseHTTPRequestHandler):
                     pl.create(name)
                 pl.add(name, [rel])
             return self.send("{}")
+        if self.path.startswith("/api/yt/"):
+            code, body = yt_api("POST", self.path, data)
+            return self.send(json.dumps(body), code=code)
         if self.path == "/api/rescan":     # pick up newly bought files, then recheck the Spotify lists
             build_index()
             tracker.refresh(force=True)           # the library only; a device rescan is in the device pane
@@ -1319,7 +1355,7 @@ def main():
     ap.add_argument("--sync-plays", action="store_true", help="only pull the phone's play log (Rune/plays.jsonl) into the desktop store, then exit")
     ap.add_argument("--sync-hearts", action="store_true", help="only merge hearts between the PC Favorites and the phone, then exit")
     a = ap.parse_args()
-    global outs, pl, tracker
+    global outs, pl, tracker, yt
     cfg.update(src=a.src, dest=a.dest, dest0=a.dest, auto=(a.dest == DEFAULT_DEST), bitrate=a.bitrate)
     playlists.direct = is_mtp
     speakers, max_vol = outputs.load_speakers(HERE / "data" / "speakers.json")
@@ -1332,6 +1368,11 @@ def main():
     if not Path(a.src).is_dir():
         sys.exit(f"source not found: {a.src} (is Green Media mounted?)")
     build_index()
+    yt = ytfetch.Fetcher()
+    try:
+        yt.resume()                       # an interrupted download carries on; no-op when there is nothing to resume
+    except RuntimeError:
+        pass
     tracker = spotify.Tracker(HERE / "data" / "spotify", index)
     pl = playlists.Playlists(cfg, index, card_path, card_files, tracker, lambda r: canon.get(r, r))
     threading.Thread(target=tracker.refresh, daemon=True).start()

@@ -134,3 +134,57 @@ def test_check_deps_old_ytdlp(stub, monkeypatch):
     assert d["ytdlp"]["old"] and "update" in d["hint"].lower() and d["ok"]
     monkeypatch.setattr(ytfetch.shutil, "which", lambda c: None)
     assert not ytfetch.check_deps()["ok"]
+
+
+# ---------- server endpoints (runesync.yt_api and the real HTTP handler) ----------
+def test_yt_api_start_status_retry_cancel(stub, monkeypatch):
+    import runesync as rs
+    monkeypatch.setattr(rs, "yt", ytfetch.Fetcher(stub / "st"))
+    monkeypatch.setattr(ytfetch, "check_deps", lambda today=None: {"ok": True, "problems": [], "hint": ""})
+    assert rs.yt_api("GET", "/api/yt/status")[1]["state"] == "idle"
+    assert rs.yt_api("POST", "/api/yt/start", {"url": "not a url"})[0] == 400
+    (stub / "fail-bbb").write_text("Video unavailable")
+    code, body = rs.yt_api("POST", "/api/yt/start", {"url": PL})
+    assert code == 200 and body["id"]
+    rs.yt.wait(30)
+    code, s = rs.yt_api("GET", "/api/yt/status")
+    assert (s["done"], s["total"], s["failed"][0]["kind"]) == (2, 3, "removed")
+    (stub / "fail-bbb").unlink()
+    code, s = rs.yt_api("POST", "/api/yt/retry")
+    rs.yt.wait(30)
+    assert rs.yt_api("GET", "/api/yt/status")[1]["done"] == 3
+    assert rs.yt_api("POST", "/api/yt/cancel")[0] == 200
+    assert rs.yt_api("GET", "/api/yt/nope")[0] == 404
+
+
+def test_yt_api_refuses_when_busy_or_missing_deps(stub, monkeypatch):
+    import runesync as rs
+    f = ytfetch.Fetcher(stub / "st")
+    monkeypatch.setattr(rs, "yt", f)
+    monkeypatch.setattr(ytfetch, "check_deps", lambda today=None: {"ok": False, "problems": ["ffmpeg is not installed"], "hint": "Install ffmpeg"})
+    code, body = rs.yt_api("POST", "/api/yt/start", {"url": PL})
+    assert code == 400 and "ffmpeg" in body["error"] and body["hint"]
+    monkeypatch.setattr(ytfetch, "check_deps", lambda today=None: {"ok": True, "problems": [], "hint": ""})
+    monkeypatch.setattr(f, "busy", lambda: True)
+    assert rs.yt_api("POST", "/api/yt/start", {"url": PL})[0] == 409
+    assert rs.yt_api("POST", "/api/yt/retry")[0] == 409
+
+
+def test_yt_http_routes(stub, monkeypatch):
+    import threading, urllib.request
+    from http.server import ThreadingHTTPServer
+    import runesync as rs
+    monkeypatch.setattr(rs, "yt", ytfetch.Fetcher(stub / "st"))
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), rs.H)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    base = f"http://127.0.0.1:{srv.server_address[1]}"
+    try:
+        req = urllib.request.Request(base + "/api/yt/start", json.dumps({"url": "https://www.youtube.com/watch?v=solo"}).encode(),
+                                     {"Content-Type": "application/json"})
+        assert json.load(urllib.request.urlopen(req))["id"]
+        rs.yt.wait(30)
+        s = json.load(urllib.request.urlopen(base + "/api/yt/status"))
+        assert s["state"] == "done" and s["done"] == 1
+        assert "ytdlp" in json.load(urllib.request.urlopen(base + "/api/yt/deps"))
+    finally:
+        srv.shutdown()
