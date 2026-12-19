@@ -255,7 +255,7 @@
   .cf { display: inline-block; font-size: 11.5px; padding: 0 7px; border: 1px solid #fff3; border-radius: 9px; } .cf.high { color: #7dd87d; border-color: #7dd87d88; } .cf.medium { color: #e8b04a; border-color: #e8b04a88; } .cf.low { color: #f77; border-color: #f7777788; }
   .ytprog { height: 8px; background: #fff2; margin: 8px 0; } .ytprog i { display: block; height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); transition: width .4s; }
   .ytrw { display: grid; grid-template-columns: 34px minmax(0, 1fr) 230px 60px; gap: 8px; align-items: center; padding: 3px 0; border-bottom: 1px solid #fff1; } .ytrw select { width: 100%; }
-  .ytrw .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ytrw.x { opacity: .6; } .off { color: #f77; }
+  .ytrw .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ytrw.xo { opacity: .6; } .off { color: #f77; }
   #ytpill { position: fixed; left: 28px; bottom: 104px; z-index: 12; background: #000e; border: 1px solid var(--accent2); padding: 6px 12px; display: none; gap: 10px; align-items: center; font-size: 14px; } #ytpill.show { display: flex; }
 </style></head><body>
 <header>
@@ -1462,7 +1462,7 @@ const trState = {pending: 'waiting', downloading: 'downloading', done: 'download
 function ytTrackLines(tr) {
   return '<div style="margin-top:10px">' + tr.filter(r => r.status === 'new' || r.state === 'failed').map(r => `<div class="ytrw" style="grid-template-columns:34px 1fr 140px"><small>${esc(r.ref)}</small><span class="nm">${esc(r.title)}</span><small class="${r.state === 'failed' ? 'off' : ''}">${esc(trState[r.state] || r.state)}${r.state === 'failed' ? ' (' + esc(r.kind) + ')' : ''}</small></div>`).join('') + '</div>';
 }
-function ytReasons(t) { const p = t.plan; return `<div class="ytban"><b>This one needs a look before it is filed</b><br>${(p.reasons || []).map(x => '• ' + esc(x)).join('<br>') || 'low-confidence match'}</div>`; }
+function ytReasons(t) { const p = t.plan; return (p.reasons || []).length ? `<div class="ytban"><b>This one needs a look before it is filed</b><br>${p.reasons.map(x => '• ' + esc(x)).join('<br>')}</div>` : `<div class="ytban" style="background:#7dd87d22;border-color:#7dd87d">Nothing left to check: this matches MusicBrainz cleanly now. Press the button to file it.</div>`; }
 function ytReview(t) {
   const p = t.plan, song = t.kind === 'song';
   const rels = (p.candidates || []).map(c => `<option value="${esc(c.mbid)}">${esc(relLabel(c))}</option>`).join('');
@@ -1491,7 +1491,7 @@ function ytReviewAlbum(t) {
   const kinds = [['album', 'one album'], ['various', 'a Various Artists compilation'], ['songs', 'individual songs (each on its own)']];
   YT.map = {...(p.mapping || {}), ...YT.map};
   const vrows = vids.map(v => { const cur = byPos[v.pos], ex = p.extras.find(e => e.pos === v.pos);
-    return `<div class="ytrw${ex && ex.left_out ? ' x' : ''}"><small>${v.pos}</small><span class="nm" title="${esc(v.title)}">${esc(v.title)} <small>${esc(v.uploader || '')} ${ytFmt(v.duration)}</small></span>
+    return `<div class="ytrw${ex && ex.left_out ? ' xo' : ''}"><small>${v.pos}</small><span class="nm" title="${esc(v.title)}">${esc(v.title)} <small>${esc(v.uploader || '')} ${ytFmt(v.duration)}</small></span>
       <select data-v="${v.pos}"><option value="">automatic: ${cur ? esc(cur.ref + ' ' + cur.title) : 'no track (extra)'}</option><option value="skip">leave this video out</option>${tr.map(r => `<option value="${esc(r.ref)}">${esc(r.ref + ' ' + r.title)}</option>`).join('')}</select>
       <small class="${cur && cur.diff != null && Math.abs(cur.diff) > 5 ? 'off' : ''}">${cur && cur.diff != null ? (cur.diff > 0 ? '+' : '') + cur.diff + ' s' : ''}</small></div>`; }).join('');
   $('ytbody').innerHTML = (p.matched ? ytReasons(t) : `<div class="ytban bad"><b>MusicBrainz has no such release</b><br>${(p.reasons || []).map(esc).join('<br>')}</div>`) +
@@ -1499,7 +1499,7 @@ function ytReviewAlbum(t) {
     (p.matched ? `<div class="ytf"><label>release</label><div><select id="ytrel2">${(p.candidates || []).map(c => `<option value="${esc(c.mbid)}">${esc(relLabel(c))}</option>`).join('')}</select></div></div>
     <div><b>${esc(p.album.title || '')}</b> <small>${esc(p.album.artist || '')} ${esc(p.album.year || '')} · ${p.counts.tracks} tracks: ${p.counts.new} to import, ${p.counts.owned} owned, ${p.counts.owned_youtube} YouTube copies, ${p.counts.missing} without a video</small></div>
     <div style="margin:8px 0 2px"><small>which video is which track (change a row to correct the mapping, then update the plan; nothing is downloaded until you file it)</small></div>${vrows}
-    ${tr.filter(r => r.status === 'no-video').map(r => `<div class="ytrw x" style="grid-template-columns:34px 1fr"><small>${esc(r.ref)}</small><span class="nm off">${esc(r.title)} — no video</span></div>`).join('')}` : '');
+    ${tr.filter(r => r.status === 'no-video').map(r => `<div class="ytrw xo" style="grid-template-columns:34px 1fr"><small>${esc(r.ref)}</small><span class="nm off">${esc(r.title)} — no video</span></div>`).join('')}` : '');
   if ($('ytrel2')) { $('ytrel2').value = p.release; $('ytrel2').onchange = () => ytReplan({release: $('ytrel2').value}); }
   $('ytbody').querySelectorAll('select[data-v]').forEach(s => { s.value = YT.map[s.dataset.v] || ''; s.onchange = () => { s.value ? YT.map[s.dataset.v] = s.value : delete YT.map[s.dataset.v]; YT.dirty = true; $('ytreplan').disabled = false; $('ytfile').disabled = true; }; });
   $('ytbody').querySelectorAll('input[name=ytkind]').forEach(r => r.onchange = () => ytReplan({kind: r.value}));
