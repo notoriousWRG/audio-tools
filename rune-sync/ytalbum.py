@@ -118,16 +118,32 @@ def _who(name):
     return n
 
 
-def detect_mix(videos):
-    """-> list of reasons why the playlist looks like a mix of artists (empty: looks like one album)."""
+def detect_mix(videos, artist=""):
+    """-> list of reasons why the playlist looks like a mix of artists (empty: looks like one album).
+    Titles are read as 'Artist - Song' or 'Song - Artist': the side that is the same on most videos (or that names the album's
+    artist) is the artist, so uploads of one album in either style are not a mix."""
     out = []
     ups = Counter(_who(v.get("uploader")) for v in videos if v.get("uploader"))
     ups.pop("", None)
     if len(ups) > 1 and max(ups.values()) / sum(ups.values()) < MIX_SHARE:
         out.append("different uploaders: " + ", ".join(f"{k} ({c})" for k, c in ups.most_common(4)))
-    pre = Counter(_who(m.group(1)) for v in videos for m in [re.match(r"^(.{2,60}?)\s+[-–]\s+\S", v.get("title") or "")] if m)
-    pre.pop("", None)
-    if len(pre) > 1 and sum(pre.values()) >= max(3, len(videos) // 2) and max(pre.values()) / sum(pre.values()) < MIX_SHARE:
+    parts = [m.groups() for v in videos for m in [re.match(r"^(.{2,60}?)\s+[-–]\s+(\S.*)$", v.get("title") or "")] if m]
+    if sum(1 for _ in parts) < max(3, len(videos) // 2):
+        return out
+    def side(x):                                            # 'Radiohead (Official Video)' and 'Radiohead [HD]' are the same artist
+        return _who(re.sub(r"\s*[\(\[][^)\]]*[\)\]]", "", x))
+    pre = Counter(side(l) for l, r in parts)
+    suf = Counter(side(r) for l, r in parts)
+    pre.pop("", None); suf.pop("", None)
+    a = _who(artist)
+
+    def one_artist(side, counts):                           # this side is the artist for most videos
+        if a and sum(1 for x in side if a in _who(x)) / len(side) >= MIX_SHARE:
+            return True
+        return bool(counts) and max(counts.values()) / sum(counts.values()) >= MIX_SHARE
+    if one_artist([l for l, r in parts], pre) or one_artist([r for l, r in parts], suf):
+        return out
+    if len(pre) > 1 and sum(pre.values()) >= max(3, len(videos) // 2):
         out.append("video titles name different artists: " + ", ".join(f"{k} ({c})" for k, c in pre.most_common(4)))
     return out
 
@@ -254,7 +270,7 @@ def prepare_album(urls, artist, album, release=None, mapping=None, kind=None, *,
             "kind_chosen": bool(kind), "videos": videos, "release": (rel or {}).get("mbid", ""), "candidates": cands, "matched": bool(rel),
             "mapping": dict(mapping or {}), "tracks": [], "extras": [], "cover": "", "rg_mbid": (rel or {}).get("rg_mbid", ""),
             "has_front": bool((rel or {}).get("has_front")), "staging": str(Path(staging or ytfetch.STAGING) / ("album-" + uuid.uuid4().hex[:8])),
-            "tolerance": tolerance, "mix": detect_mix(videos), "album": {}}
+            "tolerance": tolerance, "mix": detect_mix(videos, artist), "album": {}}
     if not rel:
         plan.update(confidence="unmatched", reasons=[f"MusicBrainz has no release {album!r} by {artist!r}: nothing to take the track list from "
                                                        "(give --release MBID); this import needs it"])

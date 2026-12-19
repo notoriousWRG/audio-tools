@@ -354,3 +354,19 @@ def test_find_release_falls_back_to_name_without_artist():
            "status": "Official", "track_total": 10, "tracks": []}
     best, cands = ytalbum.find_release("Family Force 5", "The Family Force 5 Christmas Pageant", 10, search=search, lookup=lambda m: rel)
     assert best and best["mbid"] == "r1" and calls == ["The Family Force 5 Christmas Pageant", "Christmas Pageant"]
+
+
+def test_song_dash_artist_titles_of_one_album_are_not_a_mix(net, tmp_path):
+    ents = [dict(vid(n), title=f"Song {n} - Radiohead" + (" (Official Video)" if n % 3 == 0 else "")) for n in range(1, 13)]
+    assert ytalbum.prepare_album(PL, "Radiohead", "OK Computer", lister=lister(ents))["mix"] == []
+    assert ytalbum.detect_mix(ents) == []                                        # also without knowing the artist
+
+
+def test_artist_dash_song_titles_of_one_album_are_not_a_mix(net, tmp_path):
+    ents = [dict(vid(n), title=f"Radiohead - Song {n}") for n in range(1, 13)]
+    assert ytalbum.prepare_album(PL, "Radiohead", "OK Computer", lister=lister(ents))["mix"] == []
+
+
+def test_known_artist_on_one_side_is_not_a_mix_even_with_varied_other_side():
+    ents = [{"title": f"Track {n} - Radiohead {'live' if n % 2 else ''}".strip(), "uploader": "u"} for n in range(1, 9)]
+    assert ytalbum.detect_mix(ents, "Radiohead") == []
