@@ -143,3 +143,115 @@ def test_busy_server_is_retried_patiently(net, monkeypatch):
     monkeypatch.setattr(mbz, "_http", lambda *a, **k: (_ for _ in ()).throw(mbz.MbzError("HTTP 503")))
     with pytest.raises(mbz.MbzError):
         mbz.search_recordings("Other", "Song")               # still gives up after the last attempt
+
+
+# ---------------------------------------------------------------- artists and discographies (#108)
+
+@pytest.fixture
+def net2(net, monkeypatch):
+    """`net` plus the artist / release-group browse routes (paged by offset) and Nirvana's Nevermind pressings."""
+    routes = {"artist": "search-artist-nirvana.json", "release/rel-nm-us": "release-nevermind.json"}
+    pages = {"0": "browse-rg-nirvana-p1.json", "4": "browse-rg-nirvana-p2.json", "8": "browse-rg-nirvana-p3.json"}
+    base = mbz._http
+
+    def http(url, accept="application/json", timeout=30):
+        u = urllib.parse.urlparse(url)
+        q = urllib.parse.parse_qs(u.query)
+        path = u.path.split("/ws/2/")[-1]
+        net.calls.append(url)
+        if path == "artist":
+            name = "none.json" if "Nobody" in q["query"][0] else routes["artist"]
+            return (FX / ("search-artist-none.json" if name == "none.json" else name)).read_bytes()
+        if path == "release-group" and q.get("artist") == ["art-nirvana-us"]:
+            return (FX / pages[q["offset"][0]]).read_bytes()
+        if path == "release" and q.get("release-group") == ["rg-nevermind"]:
+            return (FX / "browse-releases-nevermind.json").read_bytes()
+        if path == "release" and q.get("release-group") == ["rg-promo"]:
+            return (FX / "browse-releases-promo.json").read_bytes()
+        if path == "release" and q.get("release-group") == ["rg-empty"]:
+            return json.dumps({"release-count": 0, "releases": []}).encode()
+        if path in routes:
+            return (FX / routes[path]).read_bytes()
+        net.calls.pop()
+        return base(url, accept, timeout)
+    monkeypatch.setattr(mbz, "_http", http)
+    monkeypatch.setattr(mbz, "PAGE", 4)                 # the fixtures page by 4, like a small PAGE would
+    return net
+
+
+def test_search_artists_ranks_and_disambiguates(net2):
+    r = mbz.search_artists("Nirvana", limit=5)
+    assert [a["mbid"] for a in r] == ["art-nirvana-us", "art-nirvana-uk", "art-nirvana-cover"]       # by score, not the server's order
+    us, uk = r[0], r[1]
+    assert us["name"] == uk["name"] == "Nirvana"
+    assert (us["disambiguation"], us["country"], us["begin"], us["end"], us["ended"], us["score"], us["type"]) == ("90s US grunge band", "US", "1987", "1994", True, 100, "Group")
+    assert (uk["disambiguation"], uk["country"], uk["area"], uk["end"], uk["ended"]) == ("60s UK psychedelic band", "GB", "United Kingdom", "", False)
+    assert us["sort_name"] == "Nirvana"
+    q = urllib.parse.parse_qs(urllib.parse.urlparse(net2.calls[0]).query)
+    assert q["query"][0].startswith('artist:"Nirvana"') and q["limit"] == ["5"]
+
+
+def test_search_artists_empty(net2):
+    assert mbz.search_artists("  ") == [] and net2.calls == []
+    assert mbz.search_artists("Nobody At All") == []
+
+
+def test_type_label():
+    t = mbz.type_label
+    assert (t("Album", []), t("Single", []), t("EP", []), t("Album", ["Live"]), t("Album", ["Compilation"]), t("Album", ["Soundtrack"])) == \
+        ("album", "single", "ep", "live", "compilation", "soundtrack")
+    assert (t("Album", ["Demo"]), t("Broadcast", []), t(None, []), t("Album", ["Compilation", "Live"])) == ("other", "other", "other", "compilation")
+
+
+def test_discography_pages_sorts_and_normalizes(net2):
+    d = mbz.discography("art-nirvana-us")
+    assert len([c for c in net2.calls if "release-group" in c]) == 3                       # 9 groups, 4 per page
+    assert [g["mbid"] for g in d] == ["rg-bleach", "rg-bcut", "rg-teen", "rg-nevermind", "rg-incesticide", "rg-hormoaning", "rg-hits", "rg-live", "rg-undated"]
+    g = {x["mbid"]: x for x in d}
+    assert (g["rg-nevermind"]["title"], g["rg-nevermind"]["year"], g["rg-nevermind"]["type"], g["rg-nevermind"]["primary_type"]) == ("Nevermind", "1991", "album", "Album")
+    assert g["rg-live"]["type"] == "live" and g["rg-live"]["secondary_types"] == ["Live"] and g["rg-incesticide"]["type"] == "compilation"
+    assert g["rg-hormoaning"]["year"] == "1992" and g["rg-teen"]["type"] == "single"
+    assert g["rg-undated"]["year"] == "" and g["rg-undated"]["type"] == "other" and d[-1]["mbid"] == "rg-undated"      # undated last
+    assert all(t in mbz.TYPES for t in (x["type"] for x in d))
+
+
+def test_discography_rate_limited_and_cached(net2):
+    mbz.discography("art-nirvana-us")
+    assert all(s >= 0.99 for s in net2.sleeps) and len(net2.sleeps) == 2                  # 3 requests, 1 s apart
+    n = len(net2.calls)
+    mbz.discography("art-nirvana-us", types=["album"])
+    assert len(net2.calls) == n                                                             # filtering is local: no new requests
+
+
+def test_discography_filters_by_type(net2):
+    assert [g["mbid"] for g in mbz.discography("art-nirvana-us", types=["album"])] == ["rg-bleach", "rg-nevermind"]
+    assert [g["mbid"] for g in mbz.discography("art-nirvana-us", types={"EP", "single"})] == ["rg-bcut", "rg-teen", "rg-hormoaning"]
+    with pytest.raises(mbz.MbzError):
+        mbz.discography("art-nirvana-us", types=["albums"])
+
+
+def test_group_releases_orders_official_earliest_first(net2):
+    rels = mbz.group_releases("rg-nevermind")
+    assert [r["mbid"] for r in rels] == ["rel-nm-us", "rel-nm-us-bonus", "rel-nm-jp", "rel-nm-year", "rel-nm-30th", "rel-nm-bootleg"]
+    assert [r["default"] for r in rels] == [True] + [False] * 5
+    assert (rels[0]["tracks"], rels[0]["country"], rels[0]["status"], rels[0]["format"], rels[0]["year"]) == (12, "US", "Official", "CD", "1991")
+
+
+def test_group_releases_without_official_falls_back_to_earliest(net2):
+    assert [r["mbid"] for r in mbz.group_releases("rg-promo")] == ["rel-pr-a", "rel-pr-b"]
+
+
+def test_default_release_and_override(net2):
+    rel = mbz.default_release("rg-nevermind")
+    assert rel["mbid"] == "rel-nm-us" and rel["track_total"] == 4 and rel["tracks"][1]["title"] == "In Bloom" and rel["artist"] == "Nirvana"
+    assert "release/rel-nm-us" in net2.calls[-1]
+    n = len(net2.calls)
+    assert mbz.default_release("rg-nevermind", release="rel-okc")["title"] == "OK Computer"       # override: just the lookup
+    assert len(net2.calls) == n + 1
+    assert mbz.default_release("rg-empty") is None
+
+
+def test_requests_carry_no_personal_details(net2):
+    mbz.search_artists("Nirvana")
+    mbz.discography("art-nirvana-us")
+    assert "@" not in mbz.USER_AGENT and not any("@" in c for c in net2.calls)

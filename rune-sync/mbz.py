@@ -3,6 +3,9 @@
   search_recordings / search_releases / search_release_groups   free-text-ish search by artist, title, album
   lookup_release(mbid)                                          canonical album title/artist/year, discs, tracks, lengths, MBIDs
   cover_candidates(release) / fetch_cover(release)              Cover Art Archive front cover (release first, then its release group)
+  search_artists(name)                                          ranked artist candidates (MBID, disambiguation, life-span, score) for the search page (#108)
+  discography(artist_mbid, types=None)                          the artist's release groups, one per album/single/EP/..., by year, type-filtered
+  group_releases(rg_mbid) / default_release(rg_mbid, release)   a release group's pressings; the chosen one (default: earliest official) as lookup_release()
   resolve(artist, title, album=None)                            a known song (e.g. a Spotify CSV row) -> ranked release candidates with
                                                                 full track lists and a cover URL; the CSV-named album ranks first
 
@@ -190,6 +193,122 @@ def parse_release(r):
     out["track_total"] = len(out["tracks"])
     out["cover"], out["cover_kind"] = _cover_url(out)
     return out
+
+
+# ---------------------------------------------------------------- artists and discographies (#108)
+
+TYPES = ("album", "single", "ep", "compilation", "live", "soundtrack", "other")     # the normalized type labels, in display order
+PAGE = 100                                # MusicBrainz's maximum browse page size
+MAX_PAGES = 10                            # safety stop: 1000 release groups is more than any artist in a personal library
+
+
+def _year(s):
+    s = (s or "")[:4]
+    return s if s.isdigit() else ""
+
+
+def search_artists(name, limit=10):
+    """Artist name -> ranked candidates (best first). Two artists with the same name differ in `disambiguation`, `country`, `begin`/`end`.
+
+    Each: {mbid, name, sort_name, type, country, area, disambiguation, begin, end (years, '' if unknown), ended (bool), score (0-100)}.
+    """
+    name = (name or "").strip()
+    if not name:
+        return []
+    q = f'artist:"{_q(name)}" OR alias:"{_q(name)}" OR sortname:"{_q(name)}"'
+    res = _get("artist", query=q, limit=limit) or {}
+    out = [{"mbid": a["id"], "name": a.get("name", ""), "sort_name": a.get("sort-name", ""), "type": a.get("type") or "",
+            "country": a.get("country") or "", "area": (a.get("area") or {}).get("name", ""), "disambiguation": a.get("disambiguation", ""),
+            "begin": _year((a.get("life-span") or {}).get("begin")), "end": _year((a.get("life-span") or {}).get("end")),
+            "ended": bool((a.get("life-span") or {}).get("ended")), "score": a.get("score", 0)} for a in res.get("artists", [])]
+    out.sort(key=lambda a: -a["score"])                                  # stable: MusicBrainz's order breaks ties
+    return out
+
+
+def type_label(primary, secondary=()):
+    """MusicBrainz primary + secondary types -> one of TYPES. A live album is 'live', a soundtrack 'soundtrack', and so on."""
+    sec = {x.lower() for x in secondary or ()}
+    for s, label in (("compilation", "compilation"), ("live", "live"), ("soundtrack", "soundtrack")):
+        if s in sec:
+            return label
+    if sec:                                                              # remix, DJ-mix, demo, mixtape, spokenword, ...
+        return "other"
+    return {"album": "album", "single": "single", "ep": "ep"}.get((primary or "").lower(), "other")
+
+
+def discography(artist_mbid, types=None):
+    """The artist's release groups, one entry per group (the editions/pressings live inside it), oldest first.
+
+    `types`: None for everything, or an iterable of TYPES labels (e.g. {"album", "ep"}). Each entry: {mbid, title, year, primary_type,
+    secondary_types, type (normalized label), disambiguation}. Entries without a date sort last. Pages through the browse endpoint
+    (100 per request, rate-limited and cached like every other call).
+    """
+    want = {t.lower() for t in types} if types else None
+    if want and want - set(TYPES):
+        raise MbzError(f"unknown type(s) {sorted(want - set(TYPES))}; use {', '.join(TYPES)}")
+    groups, offset = [], 0
+    for _ in range(MAX_PAGES):
+        res = _get("release-group", artist=artist_mbid, limit=PAGE, offset=offset) or {}
+        page = res.get("release-groups", [])
+        groups += page
+        offset += len(page)
+        if not page or offset >= res.get("release-group-count", 0):
+            break
+    out, seen = [], set()
+    for g in groups:
+        if g["id"] in seen:
+            continue
+        seen.add(g["id"])
+        sec = g.get("secondary-types") or []
+        t = type_label(g.get("primary-type"), sec)
+        if want and t not in want:
+            continue
+        out.append({"mbid": g["id"], "title": g.get("title", ""), "year": _year(g.get("first-release-date")), "date": g.get("first-release-date", ""),
+                    "primary_type": g.get("primary-type") or "", "secondary_types": sec, "type": t, "disambiguation": g.get("disambiguation", "")})
+    out.sort(key=lambda g: (_sortable_date(g["date"]), g["title"].lower()))
+    return out
+
+
+def group_releases(rg_mbid):
+    """Every release (pressing) of a release group, best default first. Each: {mbid, title, date, year, status, country, tracks, discs,
+    format, disambiguation, default (True on the first)}. Official releases come first, then by date (a bare year sorts after a full
+    date in the same year), then the usual-looking pressing: worldwide/US/UK first, fewer tracks (no bonus disc) before more."""
+    rels, offset = [], 0
+    for _ in range(MAX_PAGES):
+        res = _get("release", **{"release-group": rg_mbid, "inc": "media", "limit": PAGE, "offset": offset}) or {}
+        page = res.get("releases", [])
+        rels += page
+        offset += len(page)
+        if not page or offset >= res.get("release-count", 0):
+            break
+    out = []
+    for r in rels:
+        media = r.get("media") or []
+        out.append({"mbid": r["id"], "title": r.get("title", ""), "date": r.get("date", ""), "year": _year(r.get("date")), "status": r.get("status") or "",
+                    "country": r.get("country") or "", "tracks": sum(m.get("track-count", 0) for m in media), "discs": len(media) or 1,
+                    "format": "+".join(dict.fromkeys(m.get("format") or "" for m in media if m.get("format"))), "disambiguation": r.get("disambiguation", "")})
+    pref = {"XW": 0, "US": 1, "GB": 2}
+    out.sort(key=lambda r: (r["status"] != "Official", _sortable_date(r["date"]), pref.get(r["country"], 9), r["tracks"] or 999, r["mbid"]))
+    for i, r in enumerate(out):
+        r["default"] = i == 0
+    return out
+
+
+def _sortable_date(d):
+    """'1997' / '1997-05' / '1997-05-21' / '' -> a string where less precise and missing dates sort after full ones of the same prefix."""
+    return (d + "-99-99")[:10] if d else "9999-99-99"
+
+
+def default_release(rg_mbid, release=None):
+    """The release to take a track list from -> lookup_release()'s dict (with `tracks`), or None when the group has no release.
+
+    By default the earliest official release of the group (see group_releases); pass `release` (an MBID, e.g. one the page's picker
+    chose from group_releases) to use that one instead. Costs one browse plus one lookup (both cached); with `release` just the lookup.
+    """
+    if release:
+        return lookup_release(release)
+    rels = group_releases(rg_mbid)
+    return lookup_release(rels[0]["mbid"]) if rels else None
 
 
 # ---------------------------------------------------------------- cover art

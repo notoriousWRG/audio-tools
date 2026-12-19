@@ -1,0 +1,44 @@
+{
+ "release-group-count": 9,
+ "release-group-offset": 4,
+ "release-groups": [
+  {
+   "id": "rg-hits",
+   "title": "Nirvana",
+   "primary-type": "Album",
+   "secondary-types": [
+    "Compilation"
+   ],
+   "first-release-date": "2002-10-29",
+   "disambiguation": ""
+  },
+  {
+   "id": "rg-incesticide",
+   "title": "Incesticide",
+   "primary-type": "Album",
+   "secondary-types": [
+    "Compilation"
+   ],
+   "first-release-date": "1992-12-14",
+   "disambiguation": ""
+  },
+  {
+   "id": "rg-hormoaning",
+   "title": "Hormoaning",
+   "primary-type": "EP",
+   "secondary-types": [],
+   "first-release-date": "1992",
+   "disambiguation": ""
+  },
+  {
+   "id": "rg-undated",
+   "title": "Mystery Demo",
+   "primary-type": "Album",
+   "secondary-types": [
+    "Demo"
+   ],
+   "first-release-date": "",
+   "disambiguation": ""
+  }
+ ]
+}
