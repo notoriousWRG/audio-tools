@@ -29,6 +29,7 @@ def parse_tags(raw):
         "disc": _int(t.get("disc") or t.get("discnumber")),
         "year": _int(t.get("date") or t.get("year")),
         # several genres come out of ffprobe joined with ";" (one GENRE comment per value in the file)
+        "source": (t.get("source") or "").strip().lower(),      # SOURCE=youtube marks a YouTube import (#103, #106)
         "genre": [g.strip() for g in re.split(r"[;\x00]", t.get("genre") or "") if g.strip()],
     }
 
