@@ -104,7 +104,8 @@ def _base_args():
 
 
 def list_entries(url):
-    """Flat listing (no download): {'title', 'entries': [{id, url, title, index}]}. Single video -> one entry."""
+    """Flat listing (no download): {'title', 'entries': [{id, url, title, index, duration, uploader}]}. Single video -> one entry.
+    duration (seconds) and uploader are what yt-dlp's flat listing carries: None / "" when it does not."""
     p = subprocess.run(_base_args() + ["--flat-playlist", "--dump-single-json", "--", url], capture_output=True, text=True)
     if p.returncode != 0:
         raise FetchError(classify(p.stderr), _last_error(p.stderr))
@@ -116,10 +117,12 @@ def list_entries(url):
         ents = [e for e in (d.get("entries") or []) if e and e.get("id")]
         return {"title": d.get("title") or "", "entries": [
             {"id": e["id"], "url": e.get("url") if str(e.get("url", "")).startswith("http") else
-             f"https://www.youtube.com/watch?v={e['id']}", "title": e.get("title") or "", "index": i + 1}
+             f"https://www.youtube.com/watch?v={e['id']}", "title": e.get("title") or "", "index": i + 1,
+             "duration": e.get("duration"), "uploader": e.get("uploader") or e.get("channel") or ""}
             for i, e in enumerate(ents)]}
     vid = d.get("id") or ""
-    return {"title": "", "entries": [{"id": vid, "url": d.get("webpage_url") or url, "title": d.get("title") or "", "index": 0}]}
+    return {"title": "", "entries": [{"id": vid, "url": d.get("webpage_url") or url, "title": d.get("title") or "", "index": 0,
+                                      "duration": d.get("duration"), "uploader": d.get("uploader") or d.get("channel") or ""}]}
 
 
 def download_one(entry, outdir, on_progress=None):
