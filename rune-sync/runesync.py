@@ -15,7 +15,7 @@ from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-import burn, cleanapply, cleanup, devices, genres, importer, library, loudness, metacheck, outputs, playlists, plays, scans, sonos, spotify, ytfetch
+import burn, cleanapply, cleanup, devices, genres, importer, library, loudness, metacheck, outputs, playlists, plays, scans, sonos, spotify, ytfetch, ytsearch
 
 HERE = Path(__file__).resolve().parent
 DEFAULT_SRC = "/mnt/greenmedia/music"   # fstab mount of the Green Media drive (see /mnt/gm)
@@ -995,7 +995,9 @@ def free_space():
 
 def yt_api(method, path, data=None):
     """YouTube fetch endpoints (#102) -> (http code, json-able). GET /api/yt/status | /api/yt/deps;
-    POST /api/yt/start {url} | /api/yt/retry | /api/yt/cancel. Thin: ytfetch.Fetcher does the work."""
+    POST /api/yt/start {url} | /api/yt/retry | /api/yt/cancel. Thin: ytfetch.Fetcher does the work.
+    POST /api/yt/find (#109, read-only, blocks while yt-dlp searches): {artist, title, length?, album?} for a song, or {artist, album, release?}
+    for an album -> ytsearch.find_links(): ranked suggestions + a `fallback` hint; nothing is downloaded or imported."""
     if yt is None:
         return 503, {"error": "YouTube fetch is not available"}
     try:
@@ -1011,6 +1013,27 @@ def yt_api(method, path, data=None):
             if not deps["ok"]:
                 return 400, {"error": "; ".join(deps["problems"]), "hint": deps["hint"]}
             return 200, {"id": yt.start(url), "deps": deps}
+        if method == "POST" and path == "/api/yt/find":
+            d = data or {}
+            artist, title, album = (str(d.get(k) or "").strip() for k in ("artist", "title", "album"))
+            if not artist or not (title or album):
+                return 400, {"error": "give artist and a title (song) or an album"}
+            deps = ytfetch.check_deps()
+            if not deps["ok"]:
+                return 400, {"error": "; ".join(deps["problems"]), "hint": deps["hint"]}
+            if title:
+                try:
+                    length = float(d["length"]) if d.get("length") not in (None, "") else None
+                except (TypeError, ValueError):
+                    return 400, {"error": "length is seconds"}
+                target = ytsearch.recording(artist, title, length, album)
+            else:
+                import ytalbum
+                rel, _ = ytalbum.find_release(artist, album, release=str(d.get("release") or "").strip() or None)
+                if not rel:
+                    return 404, {"error": f"MusicBrainz has no release {album!r} by {artist!r}"}
+                target = ytsearch.release(rel["artist"], rel["title"], rel["tracks"])
+            return 200, ytsearch.find_links(target, int(d.get("n") or 4))
         if method == "POST" and path == "/api/yt/retry":
             yt.retry()
             return 200, yt.status()
@@ -1019,6 +1042,10 @@ def yt_api(method, path, data=None):
             return 200, yt.status()
     except RuntimeError as e:
         return 409, {"error": str(e)}
+    except Exception as e:                 # MusicBrainz down (503) etc.: the page shows the message and offers paste-a-link
+        if path != "/api/yt/find":
+            raise
+        return 502, {"error": str(e)}
     return 404, {"error": "no such endpoint"}
 
 
