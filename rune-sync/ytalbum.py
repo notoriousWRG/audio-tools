@@ -149,6 +149,19 @@ def list_videos(urls, lister=None):
     return out
 
 
+def album_variants(artist, album):
+    """Names to search MusicBrainz for. Spotify and video titles often put the artist in front of the album
+    ('The Family Force 5 Christmas Pageant'); MusicBrainz lists it as 'Christmas Pageant'."""
+    out, album = [album], (album or "").strip()
+    a = mbz.norm(artist)
+    words = album.split()
+    for i in range(1, min(len(words), 8)):                  # drop the leading words that spell the artist's name
+        if a and mbz.norm(" ".join(words[:i])) == a and len(words) > i:
+            out.append(" ".join(words[i:]))
+            break
+    return out
+
+
 def find_release(artist, album, n_videos=0, release=None, search=None, lookup=None):
     """-> (release dict | None, candidates [brief dicts]). With no MBID: releases titled `album` by `artist`, one per release group, the best
     first (track count equal to the number of videos, then proper albums, official, earliest)."""
@@ -159,19 +172,22 @@ def find_release(artist, album, n_videos=0, release=None, search=None, lookup=No
             raise YtImportError(f"MusicBrainz has no release {release}")
         return rel, [_brief(rel)]
     first = re.split(r"\s*[;,]\s*", artist or "")[0]
-    want = mbz.norm(album)
     seen, rels = set(), []
-    for b in sorted((search or mbz.search_releases)(first, album, 25), key=lambda b: -b.get("score", 0)):
-        if mbz.norm(b["title"]) != want or 0 < (b.get("score") or 0) < 80:
-            continue
-        key = b.get("rg_mbid") or b["mbid"]
-        if key in seen:
-            continue
-        seen.add(key)
-        rel = lookup(b["mbid"])
-        if rel:
-            rels.append(rel)
-        if len(rels) >= 5:
+    for variant in album_variants(first, album):           # the name as given, then without the artist's name in front of it
+        want = mbz.norm(variant)
+        for b in sorted((search or mbz.search_releases)(first, variant, 25), key=lambda b: -b.get("score", 0)):
+            if mbz.norm(b["title"]) != want or 0 < (b.get("score") or 0) < 80:
+                continue
+            key = b.get("rg_mbid") or b["mbid"]
+            if key in seen:
+                continue
+            seen.add(key)
+            rel = lookup(b["mbid"])
+            if rel:
+                rels.append(rel)
+            if len(rels) >= 5:
+                break
+        if rels:
             break
     rels.sort(key=lambda r: (r["track_total"] != n_videos, r.get("primary_type") != "Album", r.get("status") != "Official", r.get("year") or "9999"))
     return (rels[0] if rels else None), [_brief(r) for r in rels]

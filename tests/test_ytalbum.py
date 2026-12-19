@@ -335,3 +335,22 @@ def test_cli_map_and_failure_exit_code(net, tmp_path, monkeypatch, capsys):
     assert cli(tmp_path, monkeypatch, [], full(), fetcher=fetcher(tmp_path, fail={"v03"})) == 1
     out = capsys.readouterr().out
     assert "FAILED 3 Subterranean Homesick Alien" in out and "11 imported" in out and "retry" in out
+
+
+def test_album_variants_drop_the_artist_prefix():
+    assert ytalbum.album_variants("Family Force 5", "The Family Force 5 Christmas Pageant") == \
+        ["The Family Force 5 Christmas Pageant", "Christmas Pageant"]
+    assert ytalbum.album_variants("Radiohead", "OK Computer") == ["OK Computer"]
+    assert ytalbum.album_variants("Weezer", "Weezer") == ["Weezer"]            # nothing left after the prefix: keep as is
+
+
+def test_find_release_falls_back_to_name_without_artist():
+    calls = []
+
+    def search(artist, album, limit):
+        calls.append(album)
+        return [{"mbid": "r1", "title": "Christmas Pageant", "rg_mbid": "g1", "score": 100}] if album == "Christmas Pageant" else []
+    rel = {"mbid": "r1", "title": "Christmas Pageant", "artist": "Family Force 5", "year": "2009", "primary_type": "Album",
+           "status": "Official", "track_total": 10, "tracks": []}
+    best, cands = ytalbum.find_release("Family Force 5", "The Family Force 5 Christmas Pageant", 10, search=search, lookup=lambda m: rel)
+    assert best and best["mbid"] == "r1" and calls == ["The Family Force 5 Christmas Pageant", "Christmas Pageant"]
