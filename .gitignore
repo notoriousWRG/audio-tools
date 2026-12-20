@@ -10,3 +10,4 @@ rune-sync/data/wishlist.json
 
 # Sonos speakers for rune-sync (room names + LAN IPs are local to this network)
 rune-sync/data/speakers.json
+rune-sync/data/ytauto.json
