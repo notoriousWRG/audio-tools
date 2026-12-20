@@ -138,10 +138,15 @@ def find_art(src, rel_dir):
     files = [f for f in entries if f.suffix.lower() in IMG and f.stem.lower() in COVERS]
     if files:
         return min(files, key=lambda f: COVERS.index(f.stem.lower()))
-    tracks = sorted(f for f in entries if f.suffix.lower() in AUDIO)
+    tracks = sorted(f for f in entries if f.suffix.lower() in AUDIO and not f.name.startswith("."))   # "._x.m4a" are macOS resource-fork stubs, not audio
     if not tracks or not shutil.which("ffmpeg"):
         return None
-    out = ART_CACHE / (hashlib.sha1(str(d).encode()).hexdigest() + ".jpg")
+    key = hashlib.sha1(str(d).encode()).hexdigest()
+    out, none = ART_CACHE / (key + ".jpg"), ART_CACHE / (key + ".none")
+    if none.exists():
+        return None
+    if out.exists() and out.stat().st_size == 0:     # old negative entry (before the dotfile fix): look again
+        out.unlink()
     if not out.exists():
         ART_CACHE.mkdir(parents=True, exist_ok=True)
         tmp = out.with_suffix(".tmp.jpg")
@@ -152,8 +157,9 @@ def find_art(src, rel_dir):
             tmp.rename(out)
         else:                       # no embedded art: remember that, so we don't retry every request
             tmp.unlink(missing_ok=True)
-            out.write_bytes(b"")
-    return out if out.stat().st_size > 0 else None
+            none.write_bytes(b"")
+            return None
+    return out
 
 
 # ---------- mpv ----------
