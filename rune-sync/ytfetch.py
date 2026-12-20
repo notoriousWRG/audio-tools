@@ -35,16 +35,29 @@ KINDS = (
     ("removed", re.compile(r"Video unavailable|has been removed|private video|account associated.*terminated|"
                            r"no longer available|members-only|Join this channel", re.I)),
     ("geo", re.compile(r"not available in your country|geo.?restrict|blocked it in your country", re.I)),
+    ("network", re.compile(r"Connection (reset|refused|aborted)|timed out|Temporary failure in name resolution|Network is unreachable|"
+                           r"Name or service not known|HTTP Error 5\d\d|IncompleteRead|Unable to download (webpage|video data)|"
+                           r"Remote end closed|SSL: |EOF occurred", re.I)),
     ("extractor", re.compile(r"Unable to extract|nsig|Unsupported URL|HTTP Error 403|Requested format is not available|"
                              r"Sign in to confirm|ExtractorError|Traceback", re.I)),
 )
 SUSPECT_BROKEN = {"extractor"}
+
+# Transient failures are retried by the fetch layer itself; everything else (removed, private, geo, age-gate, missing tools) goes straight to the user.
+ATTEMPTS = 3                  # total tries per track
+BACKOFF = (2.0, 5.0)          # seconds to wait before attempt 2 and 3
+_TRANSIENT_403 = re.compile(r"HTTP Error 403", re.I)
 
 
 class FetchError(Exception):
     def __init__(self, kind, msg):
         super().__init__(msg)
         self.kind = kind
+
+
+def is_transient(e):
+    """A failure worth another try: HTTP 403 (YouTube hands these out intermittently) or a network error."""
+    return e.kind == "network" or (e.kind == "extractor" and bool(_TRANSIENT_403.search(str(e))))
 
 
 # ---------- dependency check ----------
@@ -230,6 +243,26 @@ class Job:
         if kind in SUSPECT_BROKEN:
             self.data["hint"] = UPDATE_HINT if shutil.which(JSRUNTIME) else JS_HINT
 
+    def _download(self, t, prog):
+        """download_one with up to ATTEMPTS tries for this track alone; only transient failures are retried, after a short backoff."""
+        n = 1
+        while True:
+            try:
+                return download_one(t, self.dir, prog)
+            except FetchError as e:
+                if n >= ATTEMPTS or not is_transient(e) or self.cancel.is_set():
+                    raise
+                with self.lock:
+                    t.update(state="retrying", attempt=n + 1, attempts=ATTEMPTS, error=str(e))
+                    self.data["progress"] = 0.0
+                self.save()
+                if self.cancel.wait(BACKOFF[min(n - 1, len(BACKOFF) - 1)]):
+                    raise
+                n += 1
+                with self.lock:
+                    t["state"] = "downloading"
+                self.save()
+
     def run(self):
         """Generator: list the URL if not yet listed, then download pending tracks one by one.
         Yields Staged(path, info) for each track as it finishes. Failures are recorded, never raised."""
@@ -258,13 +291,14 @@ class Job:
                     continue
                 with self.lock:
                     t["state"] = "downloading"
+                    t.update(attempt=1, attempts=ATTEMPTS)
                     d.update(current=t["title"] or t["id"], progress=0.0)
                 self.save()
 
                 def prog(got, tot):
                     d["progress"] = round(got / tot, 3) if tot else 0.0
                 try:
-                    path, info = download_one(t, self.dir, prog)
+                    path, info = self._download(t, prog)
                 except FetchError as e:
                     with self.lock:
                         t.update(state="failed", kind=e.kind, error=str(e))

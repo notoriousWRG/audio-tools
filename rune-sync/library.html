@@ -1441,7 +1441,7 @@ $('ytpillgo').onclick = () => { YT.shown = ''; ytShow(true); ytTaskView(); };
 function ytTaskView() {
   const t = YT.task; if (!t || t.state === 'idle') return drawSetup();
   if (t.state === 'working') ytPoll();
-  const key = t.state + '|' + t.phase + '|' + (t.progress && t.progress.n) + '|' + t.updated + '|' + (t.fetch && t.fetch.progress) + '|' + (t.fetch && t.fetch.done);
+  const key = t.state + '|' + t.phase + '|' + (t.progress && t.progress.n) + '|' + t.updated + '|' + (t.fetch && t.fetch.progress) + '|' + (t.fetch && t.fetch.done) + '|' + ytRetrying(t.fetch).map(x => x.id + x.attempt).join();
   if (key === YT.shown && t.state === 'review') return; YT.shown = key;
   const a = t.args || {}, song = t.kind === 'song', who = song ? `${a.artist} — ${a.title}` : `${a.artist} — ${a.album}`;
   $('yttitle').textContent = song ? 'Import from YouTube' : 'Import album from YouTube'; $('ytsub').textContent = who;
@@ -1449,18 +1449,20 @@ function ytTaskView() {
 }
 function ytFoot(html, st) { $('ytfoot').innerHTML = `<span class="st">${st || ''}</span>${html}`; }
 const ytAct = (id, fn) => { const b = $(id); if (b) b.onclick = fn; };
+const ytRetrying = f => ((f && f.tracks) || []).filter(x => x.state === 'retrying');
 function ytWorking(t) {
   const f = t.fetch, p = t.progress || {}, frac = f && f.progress ? f.progress : 0;
   const pct = p.of ? Math.round(((p.n - 1) + frac) / p.of * 100) : Math.round(frac * 100);
   $('ytbody').innerHTML = `<div style="padding:10px 0"><b>${esc(PHASES[t.phase] || t.phase)}</b>${p.of ? ` <small>video ${p.n} of ${p.of}</small>` : ''}</div>
     <div class="ytprog"><i style="width:${pct}%"></i></div><small>${esc(p.title || (f && f.current) || '')}</small>
-    ${t.plan && t.plan.tracks ? ytTrackLines(t.plan.tracks) : ''}${f && f.failed && f.failed.length ? '<div class="ytban">' + f.failed.map(x => esc((x.title || x.id) + ': ' + x.error)).join('<br>') + '</div>' : ''}`;
+    ${ytRetrying(f).length && !(t.plan && t.plan.tracks) ? '<div class="ytban">' + ytRetrying(f).map(x => 'retrying (' + x.attempt + ' of ' + x.attempts + '): ' + esc(x.error || '')).join('<br>') + '</div>' : ''}${t.plan && t.plan.tracks ? ytTrackLines(t.plan.tracks, ytRetrying(f)) : ''}${f && f.failed && f.failed.length ? '<div class="ytban">' + f.failed.map(x => esc((x.title || x.id) + ': ' + x.error)).join('<br>') + '</div>' : ''}`;
   ytFoot('<button id="ytclose">hide</button><button id="ytcancel">cancel</button>', 'you can hide this: the import keeps running');
   ytAct('ytclose', () => ytShow(false)); ytAct('ytcancel', async () => { $('ytcancel').disabled = true; const r = await yj('/api/yt/import/cancel', {}); if (r.ok) ytGot(r.d); });
 }
 const trState = {pending: 'waiting', downloading: 'downloading', done: 'downloaded', failed: 'failed', skipped: '', filed: 'filed'};
-function ytTrackLines(tr) {
-  return '<div style="margin-top:10px">' + tr.filter(r => r.status === 'new' || r.state === 'failed').map(r => `<div class="ytrw" style="grid-template-columns:34px 1fr 140px"><small>${esc(r.ref)}</small><span class="nm">${esc(r.title)}</span><small class="${r.state === 'failed' ? 'off' : ''}">${esc(trState[r.state] || r.state)}${r.state === 'failed' ? ' (' + esc(r.kind) + ')' : ''}</small></div>`).join('') + '</div>';
+function ytTrackLines(tr, retry) {
+  const rt = r => (retry || []).find(x => r.video && x.id === r.video.id);
+  return '<div style="margin-top:10px">' + tr.filter(r => r.status === 'new' || r.state === 'failed').map(r => `<div class="ytrw" style="grid-template-columns:34px 1fr 140px"><small>${esc(r.ref)}</small><span class="nm">${esc(r.title)}</span><small class="${r.state === 'failed' ? 'off' : ''}">${rt(r) ? 'retrying (' + rt(r).attempt + ' of ' + rt(r).attempts + ')' : esc(trState[r.state] || r.state)}${r.state === 'failed' ? ' (' + esc(r.kind) + ')' : ''}</small></div>`).join('') + '</div>';
 }
 function ytReasons(t) { const p = t.plan; return (p.reasons || []).length ? `<div class="ytban"><b>This one needs a look before it is filed</b><br>${p.reasons.map(x => '• ' + esc(x)).join('<br>')}</div>` : `<div class="ytban" style="background:#7dd87d22;border-color:#7dd87d">Nothing left to check: this matches MusicBrainz cleanly now. Press the button to file it.</div>`; }
 function ytReview(t) {

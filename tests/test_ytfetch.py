@@ -16,6 +16,12 @@ log = open(os.path.join(state, "calls.log"), "a")
 log.write(" ".join(a) + "\n"); log.close()
 url = a[-1]
 def fails(vid):
+    fl = os.path.join(state, "flaky-" + vid)       # "<n>\n<message>": fail the first n tries, then work
+    if os.path.exists(fl):
+        n, msg = open(fl).read().split("\n", 1)
+        if int(n) > 0:
+            open(fl, "w").write(str(int(n) - 1) + "\n" + msg)
+            return msg.strip()
     p = os.path.join(state, "fail-" + vid)
     return open(p).read().strip() if os.path.exists(p) else ""
 if "--flat-playlist" in a:
@@ -47,6 +53,7 @@ def stub(tmp_path, monkeypatch):
     p.chmod(p.stat().st_mode | stat.S_IEXEC)
     monkeypatch.setattr(ytfetch, "YTDLP", str(p))
     monkeypatch.setenv("STUB_DIR", str(tmp_path))
+    monkeypatch.setattr(ytfetch, "BACKOFF", (0.0, 0.0))
     return tmp_path
 
 
@@ -200,3 +207,63 @@ def test_check_deps_flags_missing_js_runtime(stub, monkeypatch):
     monkeypatch.setattr(ytfetch.shutil, "which", lambda c: "/usr/bin/" + Path(c).name)
     d = ytfetch.check_deps()
     assert d["ok"] and d["jsruntime"]["path"]
+
+
+def tries(stub, vid):
+    return sum(f"v={vid}" in l for l in downloads(stub))
+
+
+def test_transient_403_retried_then_succeeds(stub):
+    (stub / "flaky-aaa").write_text("2\nunable: HTTP Error 403: Forbidden")
+    j = ytfetch.Job.create(stub / "st", "https://www.youtube.com/watch?v=aaa")
+    seen = []
+    orig = j.save
+    j.save = lambda: (seen.append((j.data["tracks"] or [{}])[0].get("state")), orig())[1]
+    got = list(j.run())
+    assert len(got) == 1 and tries(stub, "aaa") == 3
+    assert "retrying" in seen
+    t = j.status()["tracks"][0]
+    assert t["state"] == "done"
+
+
+def test_retrying_state_reports_attempt(stub, monkeypatch):
+    (stub / "flaky-aaa").write_text("1\nHTTP Error 403: Forbidden")
+    j = ytfetch.Job.create(stub / "st", "https://www.youtube.com/watch?v=aaa")
+    snaps = []
+    j.cancel = type("C", (), {"is_set": lambda self: False, "wait": lambda self, t=None: (snaps.append(dict(j.status()["tracks"][0])), False)[1]})()
+    list(j.run())
+    assert snaps[0]["state"] == "retrying" and (snaps[0]["attempt"], snaps[0]["attempts"]) == (2, 3)
+
+
+def test_403_gives_up_after_three_attempts(stub):
+    (stub / "fail-bbb").write_text("HTTP Error 403: Forbidden")
+    f = ytfetch.Fetcher(stub / "st")
+    f.start(PL); f.wait(30)
+    s = f.status()
+    assert (s["done"], len(s["failed"])) == (2, 1)
+    assert s["failed"][0]["id"] == "bbb" and s["failed"][0]["kind"] == "extractor"
+    assert tries(stub, "bbb") == 3 and tries(stub, "aaa") == 1 and tries(stub, "ccc") == 1   # only the failing track was re-fetched
+
+
+def test_network_error_retried(stub):
+    (stub / "flaky-aaa").write_text("1\nUnable to download webpage: <urlopen error [Errno -3] Temporary failure in name resolution>")
+    got = list(ytfetch.Job.create(stub / "st", "https://www.youtube.com/watch?v=aaa").run())
+    assert len(got) == 1 and tries(stub, "aaa") == 2
+
+
+@pytest.mark.parametrize("msg", ["Video unavailable", "Private video", "Sign in to confirm your age", "Unable to extract uploader id",
+                                 "The uploader has not made this video available in your country"])
+def test_permanent_failures_not_retried(stub, msg):
+    (stub / "fail-aaa").write_text(msg)
+    j = ytfetch.Job.create(stub / "st", "https://www.youtube.com/watch?v=aaa")
+    assert list(j.run()) == [] and tries(stub, "aaa") == 1
+    assert j.status()["failed"][0]["state"] == "failed"
+
+
+def test_cancel_during_backoff_stops_retrying(stub, monkeypatch):
+    (stub / "fail-aaa").write_text("HTTP Error 403: Forbidden")
+    j = ytfetch.Job.create(stub / "st", "https://www.youtube.com/watch?v=aaa")
+    monkeypatch.setattr(ytfetch, "BACKOFF", (30.0, 30.0))
+    orig = j.cancel.wait
+    j.cancel.wait = lambda t=None: (j.cancel.set(), orig(t))[1]
+    assert list(j.run()) == [] and tries(stub, "aaa") == 1
