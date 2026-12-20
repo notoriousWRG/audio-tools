@@ -15,3 +15,4 @@ rune-sync/data/ytauto.json
 # per-machine auto card sync state (#113)
 rune-sync/data/sync-history.jsonl
 rune-sync/data/autosync.json
+rune-sync/data/cover-journal.jsonl
