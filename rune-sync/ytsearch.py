@@ -165,6 +165,15 @@ def title_similarity(video_title, artist, title):
     return SequenceMatcher(None, want, got).ratio() * 0.7
 
 
+_CHANNEL_TAIL = re.compile(r"(official|music|band|channel|tv|hq|vevo)+$")
+
+
+def _chan_key(s):
+    """Channel/artist comparison key: spaces dropped and trailing 'music'/'official'/'band' words ignored ('JJHellermusic' = 'JJ Heller')."""
+    k = mbz.norm(s).replace(" ", "")
+    return _CHANNEL_TAIL.sub("", k) or k
+
+
 def channel_kind(uploader, artist, verified=False):
     """'topic' (auto-generated 'Artist - Topic'), 'vevo', 'artist' (the artist's own channel) or 'other'."""
     up, a = (uploader or "").strip(), mbz.norm(_first(artist))
@@ -174,7 +183,7 @@ def channel_kind(uploader, artist, verified=False):
         return "topic" if base == a else "other"
     if low.endswith("vevo"):
         return "vevo" if base == a or a.replace(" ", "") == base.replace(" ", "") else "other"
-    if base == a or (a and base.replace(" ", "") == a.replace(" ", "")):
+    if base == a or (a and _chan_key(base) == _chan_key(a)):
         return "artist"
     return "other"
 

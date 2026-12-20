@@ -304,7 +304,7 @@ def prepare_album(urls, artist, album, release=None, mapping=None, kind=None, *,
             r["state"] = "pending" if r["status"] == "new" else "skipped"
     plan["tracks"] = rows
     plan["extras"] = [{**videos[i], "why": ("left out by the mapping" if i in left_out else "no track on the release claims it"),
-                       "left_out": i in left_out} for i in range(len(videos)) if i not in set(pairs.values())]
+                       "left_out": True} for i in range(len(videos)) if i not in set(pairs.values())]
     _assess(plan)
     return plan
 
