@@ -1683,7 +1683,7 @@ function yaView() {
     const cur = r.items.find(i => i.state === 'working'), lv = r.live || {}, pr = lv.progress || {}, fr = lv.fetch && lv.fetch.progress || 0;
     const pct = Math.round((done + (cur ? (pr.of ? ((pr.n - 1) + fr) / pr.of : fr) * .8 + .1 : 0)) / n * 100);
     $('yasub').textContent = `${done} of ${n} done · ${c.imported} imported · ${c.needs_you} need you · ${c.failed} failed`;
-    $('yabody').innerHTML = `<div style="padding:10px 0">${cur ? `<b>${cur.artist ? esc(cur.artist) + ' — ' : ''}${esc(cur.title || cur.album)}</b> <small>${esc(yaPh[cur.phase] || cur.phase)}${lv.phase && cur.phase === 'downloading' ? ' · ' + esc(lv.phase) : ''}${pr.of ? ' · video ' + pr.n + ' of ' + pr.of : ''}</small>` : '<b>pausing between items…</b>'}</div>
+    $('yabody').innerHTML = `<div style="padding:10px 0">${cur ? `<b>${cur.artist ? esc(cur.artist) + ' — ' : ''}${esc(cur.title || cur.album)}</b> <small>${esc(yaPh[cur.phase] || cur.phase)}${pr.of ? ' · video ' + pr.n + ' of ' + pr.of : ''}</small>` : '<b>pausing between items…</b>'}</div>
       <div class="ytprog"><i style="width:${Math.min(100, pct)}%"></i></div>${r.message ? `<div class="ytban">${esc(r.message)}</div>` : ''}${r.items.map(yaLine).join('')}`;
     $('yafoot').innerHTML = `<span class="st">you can hide this: it keeps running, also after a reload</span><button id="yahide">hide</button><button id="yastop"${r.message ? ' disabled' : ''}>stop after this item</button>`;
     $('yahide').onclick = () => yaShow(false); $('yastop').onclick = async () => { $('yastop').disabled = true; const x = await yj('/api/yt/auto/cancel', {}); if (x.ok) yaGot(x.d); else alert(x.d.error); };
@@ -1691,7 +1691,7 @@ function yaView() {
   }
   YA.seen = r.id;
   const by = s => r.items.map((i, k) => [i, k]).filter(([i]) => i.state === s);
-  const imp = by('imported'), need = by('needs_you'), bad = by('failed'), left = by('pending');
+  const imp = by('imported'), need = by('needs_you'), bad = by('failed'), left = by('pending'), gone = by('undone');
   const head = {done: 'Finished', cancelled: 'Stopped', stopped: 'Stopped', interrupted: 'Interrupted'}[r.state] || r.state;
   $('yasub').textContent = `${head}: ${c.imported} imported · ${c.needs_you} need you · ${c.failed} failed` + (left.length ? ` · ${left.length} not started` : '');
   const links = i => (i.links || []).map(l => `<li>[${esc(l.confidence)}] <a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.title || l.url)}</a> <small>${esc(l.uploader || '')}</small> <button data-open="${esc(l.url)}" data-i="${r.items.indexOf(i)}">open in import panel</button></li>`).join('');
@@ -1699,6 +1699,7 @@ function yaView() {
     + (need.length ? `<h3>Needs you (${need.length})</h3><small>Not imported: the match was not confident enough to file without you. Finish these in the import panel.</small>` + need.map(([i]) => `<div class="yar" style="display:block">${yaName(i)}<div class="off">${esc(i.reason)}</div>${(i.reasons || []).length ? `<ul>${i.reasons.map(x => '<li>' + esc(x) + '</li>').join('')}</ul>` : ''}<ul>${links(i)}</ul><button data-open="" data-i="${r.items.indexOf(i)}">open in import panel</button></div>`).join('') : '')
     + (bad.length ? `<h3>Failed (${bad.length})</h3>` + bad.map(([i]) => `<div class="yar" style="display:block">${yaName(i)}<div class="off">${esc(i.error)}</div></div>`).join('') : '')
     + (imp.length ? `<h3>Imported (${imp.length})</h3>` + imp.map(([i]) => yaLine(i)).join('') : '')
+    + (gone.length ? `<h3>Undone (${gone.length})</h3><small>taken out of the library again</small>` + gone.map(([i]) => yaLine(i)).join('') : '')
     + (left.length ? `<h3>Not started (${left.length})</h3>` + left.map(([i]) => yaLine(i)).join('') : '');
   $('yabody').onclick = e => { const b = e.target.closest('button[data-i]'); if (b) yaToPanel(r.items[+b.dataset.i], b.dataset.open); };
   $('yafoot').innerHTML = `<span class="st"></span><button id="yaclose">close</button>${c.imported ? '<button id="yaundo">undo everything this run filed</button>' : ''}${bad.length ? `<button class="go" id="yaretry">retry the ${bad.length} failed</button>` : ''}${left.length && r.state !== 'done' ? '<button class="go" id="yaresume">resume</button>' : ''}`;
