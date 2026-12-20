@@ -175,20 +175,14 @@ def test_clean_album_goes_straight_in(mk, tmp_path):
     assert w.undo()["state"] == "undone" and not list((tmp_path / "lib").rglob("*.m4a"))
 
 
-def test_album_review_correct_mapping_without_downloading_then_confirm(mk, tmp_path):
+def test_album_unclaimed_video_is_left_out_without_review(mk, tmp_path):
     f = fetcher(tmp_path)
     ents = [{"id": "intro", "url": "https://www.youtube.com/watch?v=v00", "title": "intro", "index": 0, "duration": 30, "uploader": "Radiohead"}] + [vid(n) for n in range(1, 13)]
     w = mk(fetcher=f, lister=lister(ents))
     w.start_album([PL], "Radiohead", "OK Computer")
-    s = wait(w, "review")
-    assert f.got == [] and any("extra video" in r for r in s["plan"]["reasons"]) and len(s["plan"]["videos"]) == 13
-    assert s["plan"]["tracks"][0]["video"]["id"] == "v01"
-    w.replan(mapping={"1": "skip"})
-    s = wait(w, "review")
-    assert f.got == [] and s["plan"]["confidence"] == "high" and s["plan"]["extras"][0]["left_out"]       # re-planned: still nothing downloaded
-    w.confirm()
-    s = wait(w, "done")
-    assert s["result"]["done"] == 12 and len(f.got) == 12
+    s = wait(w, "done")                                    # the intro is left out by default: no review stop
+    assert s["result"]["done"] == 12 and len(f.got) == 12 and "v00" not in f.got
+    assert s["plan"]["extras"][0]["left_out"] and len(s["plan"]["videos"]) == 13
 
 
 def test_album_failed_track_is_listed_and_retry_gets_only_that_one(mk, tmp_path):

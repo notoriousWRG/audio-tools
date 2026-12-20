@@ -1410,7 +1410,7 @@ async function ytSuggest() {
 function drawSug() {
   const s = YT.sug, el = $('ytsug'); if (!el || !s) return;
   el.innerHTML = s.candidates.map((c, n) => `<div class="ytsug"><div class="h"><b>${esc(c.title)}</b><span class="cf ${c.confidence}">${c.confidence} confidence</span></div>
-    <small>${esc(c.kind === 'playlist' ? 'playlist' : c.kind === 'album-video' ? 'one video for the whole album' : 'video')} · ${esc(c.uploader || '?')} · ${ytFmt(c.duration)}${c.counts ? ` · ${c.counts.ok}/${c.counts.tracks} tracks match` + (c.counts.off ? `, ${c.counts.off} off` : '') + (c.counts.missing ? `, ${c.counts.missing} missing` : '') + (c.counts.extra ? `, ${c.counts.extra} extra` : '') : ''}</small>
+    <small>${esc(c.kind === 'playlist' ? 'playlist' : c.kind === 'album-video' ? 'one video for the whole album' : 'video')} · ${esc(c.uploader || '?')} · ${ytFmt(c.duration)}${c.counts ? ` · ${c.counts.ok}/${c.counts.tracks} tracks match` + (c.counts.off ? `, ${c.counts.off} off` : '') + (c.counts.missing ? `, ${c.counts.missing} missing` : '') + (c.counts.extra ? `, ${c.counts.extra} left out` : '') : ''}</small>
     <ul>${c.reasons.map(r => `<li>${esc(r)}</li>`).join('')}</ul>${c.importable === false ? '<small>not importable: a single long video is not split into tracks</small>' : `<button data-u="${n}">use this link</button>`}
     <a href="${esc(c.url)}" target="_blank" rel="noopener" style="color:var(--accent2);margin-left:10px;font-size:13px">open on YouTube</a></div>`).join('') +
     (s.candidates.length ? '' : '<div class="empty">nothing found</div>') +
@@ -1494,7 +1494,7 @@ function ytReviewAlbum(t) {
   YT.map = {...(p.mapping || {}), ...YT.map};
   const vrows = vids.map(v => { const cur = byPos[v.pos], ex = p.extras.find(e => e.pos === v.pos);
     return `<div class="ytrw${ex && ex.left_out ? ' xo' : ''}"><small>${v.pos}</small><span class="nm" title="${esc(v.title)}">${esc(v.title)} <small>${esc(v.uploader || '')} ${ytFmt(v.duration)}</small></span>
-      <select data-v="${v.pos}"><option value="">automatic: ${cur ? esc(cur.ref + ' ' + cur.title) : 'no track (extra)'}</option><option value="skip">leave this video out</option>${tr.map(r => `<option value="${esc(r.ref)}">${esc(r.ref + ' ' + r.title)}</option>`).join('')}</select>
+      <select data-v="${v.pos}"><option value="">${cur ? 'automatic: ' + esc(cur.ref + ' ' + cur.title) : 'left out (no matching track)'}</option><option value="skip">leave this video out</option>${tr.map(r => `<option value="${esc(r.ref)}">${esc(r.ref + ' ' + r.title)}</option>`).join('')}</select>
       <small class="${cur && cur.diff != null && Math.abs(cur.diff) > 5 ? 'off' : ''}">${cur && cur.diff != null ? (cur.diff > 0 ? '+' : '') + cur.diff + ' s' : ''}</small></div>`; }).join('');
   $('ytbody').innerHTML = (p.matched ? ytReasons(t) : `<div class="ytban bad"><b>MusicBrainz has no such release</b><br>${(p.reasons || []).map(esc).join('<br>')}</div>`) +
     (mixOn ? `<div class="ytban"><b>Is this one album?</b> ${p.mix.map(esc).join('; ')}<br>${kinds.map(([k, l]) => `<label style="margin-right:14px"><input type="radio" name="ytkind" value="${k}" ${p.kind_chosen && p.kind === k ? 'checked' : ''}> ${l}</label>`).join('')}</div>` : '') +
