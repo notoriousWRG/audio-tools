@@ -121,7 +121,7 @@
   details.dg > summary::before { content: '▸'; color: var(--muted); width: 10px; } details.dg[open] > summary::before { content: '▾'; }
   details.dg > div { padding-left: 18px; } .dt { display: flex; gap: 8px; align-items: center; padding: 1px 0; } .dt span, details.dg > summary span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #devrm { position: sticky; bottom: -12px; display: none; gap: 8px; align-items: center; padding: 8px 0; background: #0b0d12; } #devrm.show { display: flex; } #devrm span { flex: 1; }
-  header .tabs { display: flex; gap: 20px; }
+  header .tabs { display: flex; gap: 20px; white-space: nowrap; }
   header .tabs a { cursor: pointer; color: var(--muted); font-size: 20px; } header .tabs a.on { color: var(--fg); }
   body.pv main { grid-template-columns: 1fr 2.4fr; } body.pv #albumscol { display: none; }
   .hb { border: 0; background: none; padding: 0 3px; width: 22px; color: #fff4; cursor: pointer; font-size: 16px; flex: none; line-height: 1; }
@@ -231,9 +231,35 @@
   #gefoot button:disabled { opacity: .4; cursor: default; }
   #gebody input[type=text] { background: #000a; border: 1px solid #fff3; color: var(--fg); padding: 4px 8px; font: inherit; border-radius: 6px; width: 160px; }
   #gebody .pv { padding: 8px 0; } #gebody .pv div { font-size: 13px; color: var(--muted); } #gebody .pv code { color: var(--fg); }
+  /* YouTube import (#105): the import panel, the right-click menu, the find-music page */
+  body.fv main { display: none; } #find { display: none; flex: 1; min-height: 0; flex-direction: column; padding: 8px 28px 0; } body.fv #find { display: flex; }
+  #fbar { display: flex; gap: 10px; align-items: center; padding: 0 0 10px; } #fbar input { background: #0008; border: 1px solid #fff3; color: var(--fg); padding: 7px 10px; font: inherit; width: 320px; }
+  #fbar button, #ytbox button, #ytpill button { background: none; border: 1px solid #fff3; color: var(--fg); padding: 4px 14px; font: inherit; cursor: pointer; } #fbar button:hover, #ytbox button:hover:not(:disabled) { border-color: var(--accent2); }
+  #ytbox button.go, #fbar button.go, .fimp { background: linear-gradient(90deg, var(--accent), var(--accent2)) !important; border: 0 !important; color: #fff !important; } #ytbox button:disabled { opacity: .4; cursor: default; }
+  #fmsg { color: var(--muted); font-size: 14px; } #fmsg.err, .yterr { color: #f77; }
+  #fcols { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1.4fr 1.8fr; gap: 18px; } #fcols .col h2 { font-size: 24px; }
+  #ftypes { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 14px 8px; } #ftypes a { cursor: pointer; padding: 1px 10px; border: 1px solid #fff3; color: var(--muted); font-size: 13px; border-radius: 99px; } #ftypes a.on { color: var(--fg); border-color: var(--accent); }
+  #fcols .it { cursor: pointer; } #fcols .it small { display: block; } #fcols .it .wch { white-space: nowrap; margin-top: 2px; } #ftr .it .wch { flex: none; } #fcols .it .t { white-space: normal; } #fcols .it .t b { font-weight: 600; }
+  #fhead { padding: 0 14px 8px; } #fhead .ti { font-size: 18px; } #fhead select { background: #000a; border: 1px solid #fff3; color: var(--fg); padding: 3px 8px; font: inherit; max-width: 100%; margin-top: 6px; }
+  .fimp { border: 0; padding: 2px 10px; font: inherit; font-size: 13px; cursor: pointer; white-space: nowrap; color: #fff; } #fhead .fimp { padding: 5px 14px; font-size: 15px; margin-top: 8px; }
+  #ytmenu { position: fixed; z-index: 30; background: #111; border: 1px solid #fff3; min-width: 230px; display: none; } #ytmenu div { padding: 7px 14px; cursor: pointer; } #ytmenu div:hover { background: linear-gradient(90deg, var(--accent), var(--accent2)); }
+  #yt { position: fixed; inset: 0; background: #000b; z-index: 25; display: none; align-items: center; justify-content: center; } #yt.show { display: flex; }
+  #ytbox { width: min(860px, 95vw); max-height: 90vh; display: flex; flex-direction: column; background: #101014; border: 1px solid #fff3; }
+  #ytbox h2 { margin: 0; padding: 14px 18px 2px; font-weight: 300; font-size: 24px; } #ytbox .sub { padding: 0 18px 8px; color: var(--muted); font-size: 14px; }
+  #ytbody { overflow-y: auto; flex: 1; padding: 0 18px 8px; font-size: 14px; } #ytbody small, #ytbox small { color: var(--muted); }
+  #ytbody input, #ytbody select, #ytbody textarea { background: #000a; border: 1px solid #fff3; color: var(--fg); padding: 5px 8px; font: inherit; max-width: 100%; } #ytbody textarea { width: 100%; height: 56px; }
+  .ytf { display: grid; grid-template-columns: 90px 1fr; gap: 6px 10px; align-items: center; margin: 6px 0; } .ytf input, .ytf select { width: 100%; } .ytf label { color: var(--muted); }
+  #ytfoot { display: flex; gap: 10px; align-items: center; padding: 8px 18px 14px; } #ytfoot .st { flex: 1; color: var(--muted); font-size: 14px; }
+  .ytban { padding: 8px 12px; margin: 8px 0; background: #e8b04a22; border-left: 3px solid #e8b04a; } .ytban.bad { background: #f5555522; border-color: #f55; }
+  .ytsug { padding: 8px 0; border-bottom: 1px solid #fff1; } .ytsug .h { display: flex; gap: 10px; align-items: baseline; } .ytsug .h b { flex: 1; font-weight: 600; } .ytsug ul { margin: 4px 0 4px 18px; padding: 0; color: var(--muted); font-size: 13px; }
+  .cf { display: inline-block; font-size: 11.5px; padding: 0 7px; border: 1px solid #fff3; border-radius: 9px; } .cf.high { color: #7dd87d; border-color: #7dd87d88; } .cf.medium { color: #e8b04a; border-color: #e8b04a88; } .cf.low { color: #f77; border-color: #f7777788; }
+  .ytprog { height: 8px; background: #fff2; margin: 8px 0; } .ytprog i { display: block; height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); transition: width .4s; }
+  .ytrw { display: grid; grid-template-columns: 34px minmax(0, 1fr) 230px 60px; gap: 8px; align-items: center; padding: 3px 0; border-bottom: 1px solid #fff1; } .ytrw select { width: 100%; }
+  .ytrw .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ytrw.xo { opacity: .6; } .off { color: #f77; }
+  #ytpill { position: fixed; left: 28px; bottom: 104px; z-index: 12; background: #000e; border: 1px solid var(--accent2); padding: 6px 12px; display: none; gap: 10px; align-items: center; font-size: 14px; } #ytpill.show { display: flex; }
 </style></head><body>
 <header>
-  <h1>rune</h1><span class="tabs"><a id="tabc" class="on">collection</a><a id="tabp">playlists</a></span><div id="mgd"><a id="mgbtn" aria-haspopup="menu" aria-expanded="false" title="library management tools">manage</a><div id="mgmenu" role="menu">
+  <h1>rune</h1><span class="tabs"><a id="tabc" class="on">collection</a><a id="tabp">playlists</a><a id="tabf" title="find an artist, album or song on MusicBrainz and import it from YouTube">find music</a></span><div id="mgd"><a id="mgbtn" aria-haspopup="menu" aria-expanded="false" title="library management tools">manage</a><div id="mgmenu" role="menu">
     <a id="rescan" title="rescan the library for new files">↻ rescan library</a><a id="impbtn" title="import new music: check tags, propose fixes, file it into the library">import new music</a>
     <span class="msep">reports (read-only)</span><a id="chkbtn" title="tracks missing tags or covers">missing tags</a><a id="clbtn" title="duplicates, album artists, titles, track numbers, names, stale rules, cover art, file integrity, loudness, playlist orphans">library checks</a></div></div>
   <div id="gdd"><button id="gbtn" aria-haspopup="listbox" aria-expanded="false" title="show only one genre">all genres</button><div id="glist" role="listbox" tabindex="-1"></div></div>
@@ -244,9 +270,14 @@
   <section class="col" id="albumscol"><h2>albums</h2><div class="list" id="albums"></div></section>
   <section class="col"><h2>songs</h2><div id="selbar"></div><div class="list" id="songs"></div></section>
 </main>
+<section id="find"><div id="fbar"><input id="fq" type="search" placeholder="artist name" autocomplete="off"><button id="fgo" class="go">search</button><span id="fmsg">search MusicBrainz for an artist, pick an album, then import a song or the whole album from YouTube</span></div>
+  <div id="fcols"><section class="col"><h2>artists</h2><div class="list" id="fart"></div></section><section class="col"><h2>albums</h2><div id="ftypes"></div><div class="list" id="falb"></div></section><section class="col"><h2>tracks</h2><div id="fhead"></div><div class="list" id="ftr"></div></section></div></section>
 <a id="devbtn" title="devices: what is plugged in, what is on it, send music to it">devices</a>
 <div id="tray"></div>
 <div id="dev"><div id="devhd"><h2>devices</h2><button id="devref" title="look for devices again">↻ detect</button><button id="devx" title="close">✕</button></div><div id="devbody"></div></div>
+<div id="ytmenu"></div>
+<div id="ytpill"><span id="ytpilltx"></span><button id="ytpillgo">open</button></div>
+<div id="yt"><div id="ytbox" role="dialog" aria-label="import from YouTube"><h2 id="yttitle">import from YouTube</h2><div class="sub" id="ytsub"></div><div id="ytbody"></div><div id="ytfoot"></div></div></div>
 <div id="menu"></div>
 <div id="ge"><div id="gebox" role="dialog" aria-label="edit genres"><h2 id="getitle">genres</h2><div class="sub" id="gesub"></div><div id="gebody"></div><div id="gefoot"><span class="st" id="gest"></span><button id="gevoc">vocabulary…</button><button id="gepv">preview tag changes</button><button id="gesave" class="go">save</button><button id="geclose">close</button></div></div></div>
 <div id="cl"><div id="clbox"><h2>library checks</h2><div class="sub" id="clsub"></div><div id="cltabs"></div><div id="clres"></div><button id="clclose">close</button></div></div>
@@ -349,8 +380,9 @@ function syncHearts() {
 $('nowheart').onclick = () => { const t = byId[queue[st.pos]]; if (t) toggleHeart(t); };
 
 function setView(v) {
-  view = v; document.body.classList.toggle('pv', v === 'playlists');
-  $('tabc').classList.toggle('on', v === 'collection'); $('tabp').classList.toggle('on', v === 'playlists');
+  view = v; document.body.classList.toggle('pv', v === 'playlists'); document.body.classList.toggle('fv', v === 'find');
+  $('tabc').classList.toggle('on', v === 'collection'); $('tabp').classList.toggle('on', v === 'playlists'); $('tabf').classList.toggle('on', v === 'find');
+  if (v === 'find') { findDraw(); $('fq').focus(); return; }
   $('h1c').textContent = v === 'playlists' ? 'playlists' : 'artists';
   if (v === 'playlists') { loadPls(); if (!selPl) selPl = FAV; openPl(selPl); } else draw();
 }
@@ -1297,6 +1329,282 @@ document.addEventListener('keydown', e => {
   if ((e.ctrlKey || e.metaKey) && e.key === 'a' && view === 'collection' && shown.length) { e.preventDefault(); msel = new Set(shown.map(t => t.id)); return paintSel(); }
   if (e.code === 'Space') { e.preventDefault(); $('pp').click(); }
 });
+
+// ---- YouTube import (#105): right-click in the to-buy list and the find-music page open the same panel.
+// The server (ytweb.py) holds one import task at a time; the page only shows it: setup -> (poll) working -> review (low confidence only) -> done.
+// Nothing is imported without the user pressing the button: links are pasted or picked from suggestions, never taken automatically.
+const YT = {mode: 'song', ident: {}, opts: {}, cands: [], pick: '', sug: null, msg: '', deps: null, task: null, timer: null, edits: {}, map: {}, dirty: false, shown: '', seen: ''};
+const yj = async (path, body) => {
+  try { const r = await fetch(path, body === undefined ? {} : {method: 'POST', body: JSON.stringify(body)}); return {ok: r.ok, d: await r.json().catch(() => ({error: 'the server sent no usable answer'}))}; }
+  catch (e) { return {ok: false, d: {error: 'could not reach the server: ' + e}}; }
+};
+const ytFmt = s => s ? mmss(s) : '?:??';
+const OWN = {owned: ['fin', 'you own this'], youtube: ['yt', 'you have a YouTube version'], partial: ['have', 'partly in your library']};
+const ownChip = (o, approx) => { const c = OWN[o && o.status]; if (!c) return ''; const lab = o.status === 'partial' ? `${o.owned}/${o.total} in your library` : c[1];
+  return `<span class="wch ${c[0]}" title="${approx ? 'judged by the album folder; open the album for the exact answer' : ''}">${lab}</span>`; };
+const PHASES = {listing: 'reading the playlist', downloading: 'downloading from YouTube', matching: 'matching with MusicBrainz', filing: 'filing into the library', starting: 'starting'};
+const KIND_HELP = {removed: 'the video was removed or is private: pick another upload', geo: 'blocked in your country', 'age-gate': 'age-restricted: pick another upload',
+  'rate-limit': 'YouTube is rate-limiting: wait a few minutes and retry', extractor: 'yt-dlp could not read the page (403 / format): update yt-dlp and check deno, then retry', cancelled: 'cancelled', unknown: 'unknown failure: retry'};
+
+function ytShow(on) { $('yt').classList.toggle('show', on); if (!on) ytPill(); }
+async function ytOpen(mode, ident, opts) {
+  Object.assign(YT, {mode, ident: {...ident}, opts: opts || {}, cands: [], pick: (opts || {}).release || '', sug: null, msg: '', edits: {}, map: {}, dirty: false});
+  $('ytbody').textContent = ''; YT.shown = ''; ytShow(true);
+  const t = await yj('/api/yt/task');
+  if (t.ok && ['working', 'review'].includes(t.d.state)) { YT.task = t.d; ytTaskView(); return; }      // an import is already on its way: show it
+  YT.task = null;
+  drawSetup();
+  yj('/api/yt/deps').then(r => { YT.deps = r.d; if ($('ytdeps')) drawDeps(); });
+  ytResolve();
+}
+function drawDeps() {
+  const d = YT.deps, el = $('ytdeps'); if (!el) return;
+  el.innerHTML = d && !d.ok ? `<div class="ytban bad"><b>YouTube downloads will not work yet</b><br>${(d.problems || []).map(esc).join('<br>')}<br><small>${esc(d.hint || '')}</small></div>`
+    : d && d.ytdlp && d.ytdlp.old ? `<div class="ytban">${esc(d.problems.join('; '))}<br><small>${esc(d.hint)}</small></div>` : '';
+  ytCanGo();
+}
+function drawSetup() {
+  const song = YT.mode === 'song', i = YT.ident;
+  $('yttitle').textContent = song ? 'Import from YouTube' : 'Import album from YouTube';
+  $('ytsub').textContent = song ? 'Tags come from your Spotify list and MusicBrainz, never from the video title. Nothing is imported until you pick a link and press import.'
+    : 'Everything missing on this album is imported from a playlist (or one link per track); the track list comes from MusicBrainz.';
+  $('ytbody').innerHTML = `<div id="ytdeps"></div>
+    <div class="ytf"><label>artist</label><input id="yta" value="${esc(i.artist || '')}">${song ? `<label>song</label><input id="ytt" value="${esc(i.title || '')}">` : ''}
+      <label>album</label><input id="ytal" value="${esc(i.album || '')}"><label>release</label><div><select id="ytrel"></select> <button id="ytlook">look up again</button><div><small id="ytrelmsg"></small></div></div></div>
+    <div class="ytf"><label>${song ? 'video link' : 'playlist link'}</label>${song ? '<input id="ytlink" placeholder="paste a YouTube video link">' : '<textarea id="ytlink" placeholder="paste a YouTube playlist link (or one video link per line, in track order)"></textarea>'}</div>
+    <div class="dact"><button id="ytsugbtn">Suggest a link</button><small id="ytsugmsg">searches YouTube; you pick the one to use</small></div><div id="ytsug"></div>`;
+  $('ytfoot').innerHTML = '<span class="st" id="ytst"></span><button id="ytclose">close</button><button class="go" id="ytgo">import</button>';
+  $('ytclose').onclick = () => ytShow(false); $('ytgo').onclick = ytStart; $('ytsugbtn').onclick = ytSuggest; $('ytlook').onclick = () => { YT.pick = ''; ytResolve(); };
+  for (const id of ['yta', 'ytt', 'ytal']) if ($(id)) $(id).oninput = () => { YT.ident = {artist: $('yta').value, title: $('ytt') ? $('ytt').value : '', album: $('ytal').value}; };
+  $('ytlink').oninput = ytCanGo; $('ytrel').onchange = () => { YT.pick = $('ytrel').value; };
+  drawDeps(); drawRel(); ytCanGo(); if (YT.sug) drawSug();
+}
+const ytLink = () => $('ytlink') ? $('ytlink').value.trim() : '';
+function ytCanGo() { const b = $('ytgo'); if (!b) return; const ok = /^https?:\/\//.test(ytLink().split('\n')[0] || '') && (!YT.deps || YT.deps.ok); b.disabled = !ok;
+  $('ytst').textContent = !ytLink() ? 'paste a link or use Suggest a link' : (YT.deps && !YT.deps.ok ? 'fix the problem above first' : ''); }
+function relLabel(c) { return `${c.title} — ${c.artist}${c.year ? ' (' + c.year + ')' : ''}` + [c.type, c.status && c.status !== 'Official' ? c.status : '', c.country, c.discs > 1 ? c.discs + ' discs' : '', (c.tracks || c.track_total) ? (c.tracks || c.track_total) + ' tracks' : '', c.album_match ? 'the album your list names' : ''].filter(Boolean).map((x, n) => n ? ' · ' + x : '').join(''); }
+function drawRel() {
+  const sel = $('ytrel'); if (!sel) return;
+  let list = YT.opts.pressings && YT.mode === 'album' ? YT.opts.pressings.map(p => ({mbid: p.mbid, title: p.title, artist: YT.ident.artist, year: p.year, country: p.country, tracks: p.tracks, discs: p.discs, type: p.format || ''})) : YT.cands;
+  if (YT.pick && !list.some(c => c.mbid === YT.pick) && YT.opts.relLabel) list = [{mbid: YT.pick, title: YT.opts.relLabel, artist: ''}, ...list];
+  sel.innerHTML = (list.length ? '' : '<option value="">no MusicBrainz release found</option>') + list.map(c => `<option value="${esc(c.mbid)}">${esc(c.artist ? relLabel(c) : c.title)}</option>`).join('');
+  if (!YT.pick && list.length) YT.pick = list[0].mbid; sel.value = YT.pick;
+  $('ytrelmsg').textContent = YT.resolving ? 'asking MusicBrainz…' : YT.relErr ? YT.relErr : list.length > 1 ? 'more than one release matches (single / deluxe / compilation): pick the one this should be filed on' : list.length ? '' : 'no match: the Spotify data will be used and the file marked unmatched';
+  $('ytrelmsg').className = YT.relErr ? 'yterr' : '';
+}
+async function ytResolve() {
+  const i = YT.ident; YT.resolving = true; YT.relErr = ''; drawRel();
+  const r = await yj('/api/yt/resolve', {artist: i.artist, title: YT.mode === 'song' ? i.title : '', album: i.album, release: YT.mode === 'album' && !YT.opts.pressings ? YT.pick : ''});
+  YT.resolving = false;
+  if (!r.ok) YT.relErr = 'MusicBrainz lookup failed: ' + r.d.error + ' (try again)'; else { YT.cands = r.d.candidates; if (!YT.pick || YT.mode === 'album' && !YT.opts.pressings) YT.pick = YT.pick || r.d.release; }
+  drawRel();
+}
+async function ytSuggest() {
+  const i = YT.ident, song = YT.mode === 'song', c = YT.cands.find(x => x.mbid === YT.pick);
+  $('ytsugbtn').disabled = true; $('ytsugmsg').textContent = 'searching YouTube… (this takes a few seconds)'; YT.sug = null; $('ytsug').textContent = '';
+  const r = await yj('/api/yt/find', song ? {artist: i.artist, title: i.title, album: i.album, length: c && c.length_ms ? c.length_ms / 1000 : ''} : {artist: i.artist, album: i.album, release: YT.pick});
+  $('ytsugbtn').disabled = false;
+  if (!r.ok) { $('ytsugmsg').innerHTML = `<span class="yterr">${esc(r.d.error)}</span>${r.d.hint ? ' <small>' + esc(r.d.hint) + '</small>' : ''}. You can still paste a link.`; return; }
+  $('ytsugmsg').textContent = 'suggestions only: you pick the one to use'; YT.sug = r.d; drawSug();
+}
+function drawSug() {
+  const s = YT.sug, el = $('ytsug'); if (!el || !s) return;
+  el.innerHTML = s.candidates.map((c, n) => `<div class="ytsug"><div class="h"><b>${esc(c.title)}</b><span class="cf ${c.confidence}">${c.confidence} confidence</span></div>
+    <small>${esc(c.kind === 'playlist' ? 'playlist' : c.kind === 'album-video' ? 'one video for the whole album' : 'video')} · ${esc(c.uploader || '?')} · ${ytFmt(c.duration)}${c.counts ? ` · ${c.counts.ok}/${c.counts.tracks} tracks match` + (c.counts.off ? `, ${c.counts.off} off` : '') + (c.counts.missing ? `, ${c.counts.missing} missing` : '') + (c.counts.extra ? `, ${c.counts.extra} left out` : '') : ''}</small>
+    <ul>${c.reasons.map(r => `<li>${esc(r)}</li>`).join('')}</ul>${c.importable === false ? '<small>not importable: a single long video is not split into tracks</small>' : `<button data-u="${n}">use this link</button>`}
+    <a href="${esc(c.url)}" target="_blank" rel="noopener" style="color:var(--accent2);margin-left:10px;font-size:13px">open on YouTube</a></div>`).join('') +
+    (s.candidates.length ? '' : '<div class="empty">nothing found</div>') +
+    (s.fallback ? `<div class="ytban"><b>${esc(s.fallback.reason)}</b><br><small>${esc(s.fallback.hint)}</small></div>` : '') + (s.errors.length ? `<small>search problems: ${esc(s.errors.join('; '))}</small>` : '');
+  el.querySelectorAll('button[data-u]').forEach(b => b.onclick = () => { $('ytlink').value = s.candidates[b.dataset.u].url; ytCanGo(); $('ytlink').scrollIntoView({block: 'nearest'}); });
+}
+async function ytStart() {
+  const i = YT.ident, song = YT.mode === 'song', links = ytLink().split('\n').map(x => x.trim()).filter(Boolean);
+  $('ytgo').disabled = true;
+  const r = await yj('/api/yt/import/' + YT.mode, song ? {url: links[0], artist: i.artist, title: i.title, album: i.album, release: YT.pick} : {urls: links, artist: i.artist, album: i.album, release: YT.pick});
+  if (!r.ok) { $('ytst').innerHTML = `<span class="yterr">${esc(r.d.error)}</span>${r.d.hint ? '<br><small>' + esc(r.d.hint) + '</small>' : ''}`; $('ytgo').disabled = false; return; }
+  YT.task = r.d; YT.edits = {}; YT.map = {}; YT.dirty = false; YT.shown = ''; ytTaskView();
+}
+
+// ---- the running / reviewed / finished task
+function ytPoll() { clearTimeout(YT.timer); YT.timer = setTimeout(async () => { const r = await yj('/api/yt/task'); if (r.ok) ytGot(r.d); if (YT.task && YT.task.state === 'working') ytPoll(); else ytPill(); }, 900); }
+function ytGot(t) {
+  const prev = YT.task && YT.task.state; YT.task = t;
+  if (t.state !== prev && ['done', 'undone'].includes(t.state)) ytChanged();
+  if ($('yt').classList.contains('show')) ytTaskView(); ytPill();
+}
+function ytPill() {
+  const t = YT.task, show = t && !$('yt').classList.contains('show') && ['working', 'review'].includes(t.state) || (t && t.state === 'done' && YT.seen !== t.id && !$('yt').classList.contains('show'));
+  $('ytpill').classList.toggle('show', !!show);
+  if (show) $('ytpilltx').textContent = t.state === 'working' ? `YouTube import: ${PHASES[t.phase] || t.phase}${t.progress && t.progress.of ? ' ' + t.progress.n + '/' + t.progress.of : ''}` : t.state === 'review' ? 'YouTube import: waiting for your review' : 'YouTube import finished';
+}
+$('ytpillgo').onclick = () => { YT.shown = ''; ytShow(true); ytTaskView(); };
+function ytTaskView() {
+  const t = YT.task; if (!t || t.state === 'idle') return drawSetup();
+  if (t.state === 'working') ytPoll();
+  const key = t.state + '|' + t.phase + '|' + (t.progress && t.progress.n) + '|' + t.updated + '|' + (t.fetch && t.fetch.progress) + '|' + (t.fetch && t.fetch.done) + '|' + ytRetrying(t.fetch).map(x => x.id + x.attempt).join();
+  if (key === YT.shown && t.state === 'review') return; YT.shown = key;
+  const a = t.args || {}, song = t.kind === 'song', who = song ? `${a.artist} — ${a.title}` : `${a.artist} — ${a.album}`;
+  $('yttitle').textContent = song ? 'Import from YouTube' : 'Import album from YouTube'; $('ytsub').textContent = who;
+  ({working: ytWorking, review: ytReview, done: ytDone, failed: ytFailed, cancelled: ytCancelled, undone: ytUndone}[t.state] || ytFailed)(t);
+}
+function ytFoot(html, st) { $('ytfoot').innerHTML = `<span class="st">${st || ''}</span>${html}`; }
+const ytAct = (id, fn) => { const b = $(id); if (b) b.onclick = fn; };
+const ytRetrying = f => ((f && f.tracks) || []).filter(x => x.state === 'retrying');
+function ytWorking(t) {
+  const f = t.fetch, p = t.progress || {}, frac = f && f.progress ? f.progress : 0;
+  const pct = p.of ? Math.round(((p.n - 1) + frac) / p.of * 100) : Math.round(frac * 100);
+  $('ytbody').innerHTML = `<div style="padding:10px 0"><b>${esc(PHASES[t.phase] || t.phase)}</b>${p.of ? ` <small>video ${p.n} of ${p.of}</small>` : ''}</div>
+    <div class="ytprog"><i style="width:${pct}%"></i></div><small>${esc(p.title || (f && f.current) || '')}</small>
+    ${ytRetrying(f).length && !(t.plan && t.plan.tracks) ? '<div class="ytban">' + ytRetrying(f).map(x => 'retrying (' + x.attempt + ' of ' + x.attempts + '): ' + esc(x.error || '')).join('<br>') + '</div>' : ''}${t.plan && t.plan.tracks ? ytTrackLines(t.plan.tracks, ytRetrying(f)) : ''}${f && f.failed && f.failed.length ? '<div class="ytban">' + f.failed.map(x => esc((x.title || x.id) + ': ' + x.error)).join('<br>') + '</div>' : ''}`;
+  ytFoot('<button id="ytclose">hide</button><button id="ytcancel">cancel</button>', 'you can hide this: the import keeps running');
+  ytAct('ytclose', () => ytShow(false)); ytAct('ytcancel', async () => { $('ytcancel').disabled = true; const r = await yj('/api/yt/import/cancel', {}); if (r.ok) ytGot(r.d); });
+}
+const trState = {pending: 'waiting', downloading: 'downloading', done: 'downloaded', failed: 'failed', skipped: '', filed: 'filed'};
+function ytTrackLines(tr, retry) {
+  const rt = r => (retry || []).find(x => r.video && x.id === r.video.id);
+  return '<div style="margin-top:10px">' + tr.filter(r => r.status === 'new' || r.state === 'failed').map(r => `<div class="ytrw" style="grid-template-columns:34px 1fr 140px"><small>${esc(r.ref)}</small><span class="nm">${esc(r.title)}</span><small class="${r.state === 'failed' ? 'off' : ''}">${rt(r) ? 'retrying (' + rt(r).attempt + ' of ' + rt(r).attempts + ')' : esc(trState[r.state] || r.state)}${r.state === 'failed' ? ' (' + esc(r.kind) + ')' : ''}</small></div>`).join('') + '</div>';
+}
+function ytReasons(t) { const p = t.plan; return (p.reasons || []).length ? `<div class="ytban"><b>This one needs a look before it is filed</b><br>${p.reasons.map(x => '• ' + esc(x)).join('<br>')}</div>` : `<div class="ytban" style="background:#7dd87d22;border-color:#7dd87d">Nothing left to check: this matches MusicBrainz cleanly now. Press the button to file it.</div>`; }
+function ytReview(t) {
+  const p = t.plan, song = t.kind === 'song';
+  const rels = (p.candidates || []).map(c => `<option value="${esc(c.mbid)}">${esc(relLabel(c))}</option>`).join('');
+  if (song) {
+    const tg = p.tags, ed = p.editable.map(k => `<label>${k}</label><input data-k="${k}" value="${esc(YT.edits[k] ?? tg[k] ?? '')}">`).join('');
+    $('ytbody').innerHTML = ytReasons(t) + `<div class="ytf"><label>video</label><small>${esc(p.video.title || '')} · ${esc(p.video.uploader || '')} · ${ytFmt(p.video.duration)} <i>(shown for checking only: never used for tags)</i></small>
+      <label>release</label><div><select id="ytrel2">${rels || '<option value="">no MusicBrainz match: using the Spotify data</option>'}</select></div>${ed}<label>goes to</label><small>${esc(p.dest)}</small></div>
+      ${p.exists ? '<div class="ytban bad">a file with this name is already in the library: filing would be skipped</div>' : ''}`;
+    if ($('ytrel2')) $('ytrel2').value = p.release;
+    $('ytbody').querySelectorAll('input[data-k]').forEach(i => i.oninput = () => { YT.edits[i.dataset.k] = i.value; YT.dirty = true; $('ytreplan').disabled = false; $('ytfile').disabled = true; });
+    if ($('ytrel2')) $('ytrel2').onchange = () => { YT.dirty = true; $('ytreplan').disabled = false; $('ytfile').disabled = true; };
+    ytFoot('<button id="ytcancel">cancel</button><button id="ytreplan" disabled>update plan</button><button class="go" id="ytfile">file it as shown</button>', 'the downloaded file is kept until you decide');
+    ytAct('ytreplan', () => ytReplan({release: $('ytrel2') ? $('ytrel2').value : '', edits: YT.edits}));
+  } else ytReviewAlbum(t);
+  ytAct('ytfile', async () => { $('ytfile').disabled = true; const r = await yj('/api/yt/import/confirm', {}); if (r.ok) { YT.shown = ''; ytGot(r.d); } else alert(r.d.error); });
+  ytAct('ytcancel', async () => { const r = await yj('/api/yt/import/cancel', {}); if (r.ok) ytGot(r.d); });
+}
+async function ytReplan(body) {
+  $('ytreplan') && ($('ytreplan').disabled = true); const r = await yj('/api/yt/import/replan', body);
+  if (!r.ok) { alert(r.d.error); $('ytreplan') && ($('ytreplan').disabled = false); return; } YT.dirty = false; YT.shown = ''; ytGot(r.d);
+}
+function ytReviewAlbum(t) {
+  const p = t.plan, vids = p.videos, tr = p.tracks, byPos = {};
+  tr.forEach(r => { if (r.video) byPos[r.video.pos] = r; });
+  const mixOn = p.mix && p.mix.length;
+  const kinds = [['album', 'one album'], ['various', 'a Various Artists compilation'], ['songs', 'individual songs (each on its own)']];
+  YT.map = {...(p.mapping || {}), ...YT.map};
+  const vrows = vids.map(v => { const cur = byPos[v.pos], ex = p.extras.find(e => e.pos === v.pos);
+    return `<div class="ytrw${ex && ex.left_out ? ' xo' : ''}"><small>${v.pos}</small><span class="nm" title="${esc(v.title)}">${esc(v.title)} <small>${esc(v.uploader || '')} ${ytFmt(v.duration)}</small></span>
+      <select data-v="${v.pos}"><option value="">${cur ? 'automatic: ' + esc(cur.ref + ' ' + cur.title) : 'left out (no matching track)'}</option><option value="skip">leave this video out</option>${tr.map(r => `<option value="${esc(r.ref)}">${esc(r.ref + ' ' + r.title)}</option>`).join('')}</select>
+      <small class="${cur && cur.diff != null && Math.abs(cur.diff) > 5 ? 'off' : ''}">${cur && cur.diff != null ? (cur.diff > 0 ? '+' : '') + cur.diff + ' s' : ''}</small></div>`; }).join('');
+  $('ytbody').innerHTML = (p.matched ? ytReasons(t) : `<div class="ytban bad"><b>MusicBrainz has no such release</b><br>${(p.reasons || []).map(esc).join('<br>')}</div>`) +
+    (mixOn ? `<div class="ytban"><b>Is this one album?</b> ${p.mix.map(esc).join('; ')}<br>${kinds.map(([k, l]) => `<label style="margin-right:14px"><input type="radio" name="ytkind" value="${k}" ${p.kind_chosen && p.kind === k ? 'checked' : ''}> ${l}</label>`).join('')}</div>` : '') +
+    (p.matched ? `<div class="ytf"><label>release</label><div><select id="ytrel2">${(p.candidates || []).map(c => `<option value="${esc(c.mbid)}">${esc(relLabel(c))}</option>`).join('')}</select></div></div>
+    <div><b>${esc(p.album.title || '')}</b> <small>${esc(p.album.artist || '')} ${esc(p.album.year || '')} · ${p.counts.tracks} tracks: ${p.counts.new} to import, ${p.counts.owned} owned, ${p.counts.owned_youtube} YouTube copies, ${p.counts.missing} without a video</small></div>
+    <div style="margin:8px 0 2px"><small>which video is which track (change a row to correct the mapping, then update the plan; nothing is downloaded until you file it)</small></div>${vrows}
+    ${tr.filter(r => r.status === 'no-video').map(r => `<div class="ytrw xo" style="grid-template-columns:34px 1fr"><small>${esc(r.ref)}</small><span class="nm off">${esc(r.title)} — no video</span></div>`).join('')}` : '');
+  if ($('ytrel2')) { $('ytrel2').value = p.release; $('ytrel2').onchange = () => ytReplan({release: $('ytrel2').value}); }
+  $('ytbody').querySelectorAll('select[data-v]').forEach(s => { s.value = YT.map[s.dataset.v] || ''; s.onchange = () => { s.value ? YT.map[s.dataset.v] = s.value : delete YT.map[s.dataset.v]; YT.dirty = true; $('ytreplan').disabled = false; $('ytfile').disabled = true; }; });
+  $('ytbody').querySelectorAll('input[name=ytkind]').forEach(r => r.onchange = () => ytReplan({kind: r.value}));
+  ytFoot(`<button id="ytback">${p.matched ? '' : 'back to the form'}</button><button id="ytcancel">cancel</button>${p.matched ? '<button id="ytreplan" disabled>update plan</button>' : ''}<button class="go" id="ytfile" ${p.matched ? '' : 'disabled'}>download &amp; file</button>`, '');
+  if (p.matched) $('ytback').remove(); else ytAct('ytback', async () => { await yj('/api/yt/import/dismiss', {}); YT.task = null; drawSetup(); ytResolve(); });
+  ytAct('ytreplan', () => ytReplan({mapping: Object.fromEntries(Object.entries(YT.map).filter(([, v]) => v))}));
+}
+function ytDone(t) {
+  const r = t.result || {}, p = t.plan || {}, n = r.done || 0, song = t.kind === 'song', failed = p.failed || [];
+  YT.seen = t.id;
+  const owned = (r.owned || []);
+  $('ytbody').innerHTML = `<div style="padding:10px 0;font-size:16px">${n ? `<b class="gain">Filed ${n} ${n === 1 ? 'track' : 'tracks'}</b>` : '<b>Nothing was filed</b>'}${song ? ` <small>${esc((p.dest || ''))}</small>` : r.dest ? ` <small>${esc(r.dest)}${r.cover ? ' · cover saved' : ''}</small>` : ''}</div>
+    ${song && p.tags ? `<div><small>tagged ${esc(p.tags.title)} · ${esc(p.tags.artist)} · ${esc(p.tags.album || '')}${p.matched ? '' : ' (UNMATCHED: Spotify data, no MusicBrainz match)'} · marked SOURCE=youtube</small></div>` : '<div><small>every file is marked SOURCE=youtube: it does not count as owning the song</small></div>'}
+    ${owned.length ? `<div><small>already in your library, not downloaded: ${owned.map(o => esc(o.title) + (o.youtube ? ' (YouTube copy)' : '')).join(', ')}</small></div>` : ''}
+    ${(r.errors || []).length ? `<div class="ytban bad">${r.errors.map(e => esc(e.error)).join('<br>')}</div>` : ''}
+    ${failed.length ? `<div class="ytban bad"><b>${failed.length} track${failed.length > 1 ? 's' : ''} could not be downloaded</b>${failed.map(f => `<div>${esc(f.ref + ' ' + f.title)} — <span class="off">${esc(f.kind)}</span>: ${esc(f.error)}<br><small>${esc(KIND_HELP[f.kind] || '')}</small></div>`).join('')}${t.hint ? '<small>' + esc(t.hint) + '</small>' : ''}</div>` : ''}`;
+  ytFoot(`<button id="ytclose">close</button>${n ? '<button id="ytundo">undo this import</button>' : ''}${failed.length ? `<button class="go" id="ytretry">retry the ${failed.length} failed</button>` : ''}`, n ? 'it is in the library now; undo removes exactly what this import added' : '');
+  ytAct('ytclose', ytDismissClose); ytAct('ytundo', ytUndo); ytAct('ytretry', ytRetry);
+}
+async function ytUndo() { if (!confirm('Remove what this import added from the library again?')) return; const r = await yj('/api/yt/import/undo', {}); if (r.ok) ytGot(r.d); else alert(r.d.error); }
+async function ytRetry() { YT.shown = ''; const r = await yj('/api/yt/import/retry', {}); if (r.ok) ytGot(r.d); else alert(r.d.error); }
+async function ytDismissClose() { await yj('/api/yt/import/dismiss', {}); YT.task = null; ytShow(false); }
+function ytFailed(t) {
+  $('ytbody').innerHTML = `<div class="ytban bad"><b>The import did not go through</b><br>${esc(t.error || 'unknown error')}${t.hint ? '<br><small>' + esc(t.hint) + '</small>' : ''}</div>
+    ${t.plan && t.plan.failed && t.plan.failed.length ? ytTrackLines(t.plan.tracks) : ''}<small>Nothing was filed. MusicBrainz sometimes answers 503 and YouTube sometimes answers 403: trying again often works.</small>`;
+  ytFoot('<button id="ytclose">close</button><button class="go" id="ytretry">try again</button>', ''); ytAct('ytclose', ytDismissClose); ytAct('ytretry', ytRetry);
+}
+function ytCancelled(t) { $('ytbody').innerHTML = '<div style="padding:10px 0">Cancelled. Nothing was filed and the partial downloads were removed.</div>'; ytFoot('<button id="ytclose">close</button><button id="ytretry">start again</button>', ''); ytAct('ytclose', ytDismissClose); ytAct('ytretry', ytRetry); }
+function ytUndone(t) { $('ytbody').innerHTML = `<div style="padding:10px 0">Removed ${(t.result || {}).undone || 0} file(s) from the library again.</div>`; ytFoot('<button id="ytclose">close</button>', ''); ytAct('ytclose', ytDismissClose); }
+// what changed in the library: the to-buy report and the find page re-ask, the collection reloads
+function ytChanged() {
+  delete clData.wanted; wq.built = null; if ($('cl').classList.contains('show') && clKind === 'wanted') loadCl();
+  reloadLib(); if (view === 'find') { findOpenRel(F.rg, F.relId); findDisc(F.art, true); }
+}
+async function ytResume() { const r = await yj('/api/yt/task'); if (r.ok && r.d.state !== 'idle') { YT.task = r.d; if (r.d.state === 'working') ytPoll(); ytPill(); } }
+$('yt').onclick = e => { if (e.target === $('yt')) ytShow(false); };
+$('yt').onkeydown = $('find').onkeydown = e => { e.stopPropagation(); if (e.key === 'Escape' && $('yt').classList.contains('show')) ytShow(false); };
+
+// right-click in the to-buy list: the report fires 'wantedmenu' (#106); a song or a one-song album row imports a song, an album row the whole album
+function ytMenuHide() { $('ytmenu').style.display = 'none'; document.querySelectorAll('.wr.ctx').forEach(x => x.classList.remove('ctx')); }
+document.addEventListener('wantedmenu', e => {
+  const {kind, data, x, y, el} = e.detail, items = [];
+  if (kind === 'song' || (kind === 'album' && data.uri)) items.push(['Import from YouTube', () => ytOpen('song', {artist: data.artist, title: data.title, album: data.album}, {})]);
+  else if (kind === 'album') items.push(['Import album from YouTube', () => ytOpen('album', {artist: data.artist, album: data.album}, {})], ['(imports everything missing on this album)', null]);
+  if (!items.length) return;
+  e.preventDefault(); ytMenuHide(); el.classList.add('ctx');
+  const m = $('ytmenu'); m.innerHTML = ''; m.style.display = 'block';
+  for (const [label, fn] of items) { const d = document.createElement('div'); d.textContent = label; if (fn) d.onclick = () => { ytMenuHide(); fn(); }; else { d.style.cssText = 'color:var(--muted);font-size:12px;cursor:default;padding-top:0'; d.onmouseenter = () => d.style.background = 'none'; } m.append(d); }
+  m.style.left = Math.min(x, innerWidth - m.offsetWidth - 8) + 'px'; m.style.top = Math.min(y, innerHeight - m.offsetHeight - 8) + 'px';
+});
+document.addEventListener('click', ytMenuHide); document.addEventListener('keydown', e => { if (e.key === 'Escape') ytMenuHide(); }, true);
+
+// ---- find music: artist -> albums -> tracks (MusicBrainz), ownership from the library
+const F = {artists: [], art: null, albums: [], type: 'album', rg: '', relId: '', rel: null, pressings: []};
+const fmsg = (t, err) => { $('fmsg').textContent = t; $('fmsg').className = err ? 'err' : ''; };
+async function findSearch() {
+  const q = $('fq').value.trim(); if (!q) return; fmsg('searching MusicBrainz…');
+  const r = await yj('/api/find/artists?q=' + encodeURIComponent(q));
+  if (!r.ok) return fmsg('MusicBrainz did not answer: ' + r.d.error + ' — press search to try again', true);
+  F.artists = r.d.artists; F.art = null; F.albums = []; F.rel = null; fmsg(F.artists.length ? 'pick an artist' : 'no artist found'); findDraw();
+  if (F.artists.length === 1 || (F.artists[0] && F.artists[0].score >= 100 && (!F.artists[1] || F.artists[1].score < 90))) findDisc(F.artists[0]);
+}
+async function findDisc(a, quiet) {
+  if (!a) return; F.art = a; if (!quiet) { F.albums = []; F.rel = null; F.rg = ''; } fmsg(quiet ? $('fmsg').textContent : `loading ${a.name}'s releases…`); findDraw();
+  const r = await yj(`/api/find/discography?mbid=${encodeURIComponent(a.mbid)}&name=${encodeURIComponent(a.name)}`);
+  if (!r.ok) return fmsg('MusicBrainz did not answer: ' + r.d.error + ' — click the artist to try again', true);
+  F.albums = r.d.albums; if (!F.albums.some(x => x.type === F.type)) F.type = 'all'; fmsg(`${F.albums.length} releases by ${a.name}`); findDraw();
+}
+async function findOpenRel(rg, release) {
+  if (!rg) return; F.rg = rg; if (!release) F.rel = null; findDraw();
+  const r = await yj(`/api/find/release?rg=${encodeURIComponent(rg)}` + (release ? '&release=' + encodeURIComponent(release) : ''));
+  if (!r.ok) { fmsg('could not load the tracks: ' + r.d.error + ' — click the album to try again', true); return; }
+  F.rel = r.d.release; F.pressings = r.d.pressings; F.relId = F.rel.mbid; fmsg('');
+  const ent = F.albums.find(x => x.mbid === rg); if (ent) ent.ownership = {...F.rel.ownership, approx: false};
+  /* the exact answer replaces the folder-based guess */ findDraw();
+}
+function findDraw() {
+  $('fart').innerHTML = F.artists.map((a, n) => `<div class="it ${F.art && F.art.mbid === a.mbid ? 'sel' : ''}" data-n="${n}"><span class="t"><b>${esc(a.name)}</b><small>${esc([a.type, a.country || a.area, (a.begin || '') + (a.begin || a.end ? '–' : '') + (a.end || (a.begin && !a.ended ? 'now' : '')), a.disambiguation].filter(Boolean).join(' · '))}</small></span></div>`).join('') || '<div class="empty">search for an artist above</div>';
+  $('fart').querySelectorAll('.it').forEach(d => d.onclick = () => findDisc(F.artists[d.dataset.n]));
+  const types = ['all', ...new Set(F.albums.map(x => x.type))], count = t => t === 'all' ? F.albums.length : F.albums.filter(x => x.type === t).length;
+  $('ftypes').innerHTML = F.albums.length ? types.map(t => `<a data-t="${t}" class="${t === F.type ? 'on' : ''}">${t} ${count(t)}</a>`).join('') : '';
+  $('ftypes').querySelectorAll('a').forEach(a => a.onclick = () => { F.type = a.dataset.t; findDraw(); });
+  const shown = F.albums.filter(x => F.type === 'all' || x.type === F.type);
+  $('falb').innerHTML = shown.map(x => `<div class="it ${F.rg === x.mbid ? 'sel' : ''}" data-g="${esc(x.mbid)}"><span class="t"><b>${esc(x.title)}</b>${x.disambiguation ? ' <small style="display:inline">(' + esc(x.disambiguation) + ')</small>' : ''}<small>${esc(x.year || 'undated')} · ${esc(x.type)}</small>${ownChip(x.ownership, x.ownership.approx)}</span></div>`).join('') || `<div class="empty">${F.art ? 'no ' + F.type + ' releases' : 'pick an artist'}</div>`;
+  $('falb').querySelectorAll('.it').forEach(d => d.onclick = () => findOpenRel(d.dataset.g));
+  findDrawTracks();
+}
+function findDrawTracks() {
+  const r = F.rel, h = $('fhead'), el = $('ftr');
+  if (!r) { h.innerHTML = ''; el.innerHTML = `<div class="empty">${F.rg ? 'loading…' : 'pick an album'}</div>`; return; }
+  h.innerHTML = `<div class="ti">${esc(r.title)} <small>${esc(r.artist)} ${esc(r.year || '')}</small> ${ownChip(r.ownership)}</div>
+    ${F.pressings.length > 1 ? `<div><select id="fpress" title="which release (pressing) the track list comes from: single / deluxe / reissue">${F.pressings.map(p => `<option value="${esc(p.mbid)}">${esc([p.year || p.date, p.country, p.tracks + ' tracks', p.format, p.disambiguation, p.status && p.status !== 'Official' ? p.status : ''].filter(Boolean).join(' · '))}</option>`).join('')}</select></div>` : ''}
+    <button class="fimp" id="falbimp">Import album from YouTube</button>`;
+  if ($('fpress')) { $('fpress').value = r.mbid; $('fpress').onchange = () => findOpenRel(F.rg, $('fpress').value); }
+  $('falbimp').onclick = () => ytOpen('album', {artist: r.artist, album: r.title}, {release: r.mbid, pressings: F.pressings});
+  el.innerHTML = r.tracks.map((t, n) => `<div class="it"><span class="num">${r.disc_total > 1 ? t.disc + '-' : ''}${t.number}</span><span class="t">${esc(t.title)}${t.artist && t.artist !== r.artist ? ' <small style="display:inline">— ' + esc(t.artist) + '</small>' : ''}</span><small>${t.length_ms ? mmss(t.length_ms / 1000) : ''}</small>
+    ${t.status === 'owned' ? `<span class="wch fin" title="${esc(t.rel)}">you own this${t.elsewhere ? ' (on another album)' : ''}</span>` : t.status === 'youtube' ? `<span class="wch yt" title="${esc(t.rel)}">you have a YouTube version</span>` : ''}
+    ${t.status === 'owned' ? '' : `<button class="fimp" data-n="${n}">Import from YouTube</button>`}</div>`).join('');
+  el.querySelectorAll('button[data-n]').forEach(b => b.onclick = () => { const t = r.tracks[b.dataset.n]; ytOpen('song', {artist: t.artist || r.artist, title: t.title, album: r.title}, {release: r.mbid, relLabel: `${r.title} — ${r.artist}${r.year ? ' (' + r.year + ')' : ''}`}); });
+}
+$('fgo').onclick = findSearch; $('fq').onkeydown = e => { if (e.key === 'Enter') findSearch(); };
+$('tabf').onclick = () => setView('find');
+ytResume();
 
 (async () => {
   tracks = await (await fetch('/api/library')).json();

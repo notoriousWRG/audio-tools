@@ -15,7 +15,7 @@ from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-import burn, cleanapply, cleanup, devices, genres, importer, library, loudness, metacheck, outputs, playlists, plays, scans, sonos, spotify, ytfetch, ytsearch
+import burn, cleanapply, cleanup, devices, genres, importer, library, loudness, metacheck, outputs, playlists, plays, scans, sonos, spotify, ytfetch, ytsearch, ytweb
 
 HERE = Path(__file__).resolve().parent
 DEFAULT_SRC = "/mnt/greenmedia/music"   # fstab mount of the Green Media drive (see /mnt/gm)
@@ -44,6 +44,7 @@ job = {"state": "idle", "done": 0, "total": 0, "current": "", "errors": [], "fai
        "updated": 0, "removed": 0, "already": 0, "hearts": None, "plays": None, "device": "card"}
 lock = threading.Lock()
 check_lock = threading.Lock()      # one apply/undo from the checks box at a time (#92)
+web = None       # ytweb.Web: the page's YouTube import (one task at a time, background thread)
 yt = None        # ytfetch.Fetcher: YouTube downloads into the staging folder (#102); created at startup
 imp = {"state": "idle", "done": 0, "total": 0, "current": "", "result": None}      # import job (#84)
 
@@ -1049,6 +1050,62 @@ def yt_api(method, path, data=None):
     return 404, {"error": "no such endpoint"}
 
 
+def _after_import():
+    """A file was filed or taken out again: pick it up and refresh the to-buy report's view of the library."""
+    build_index()
+    if tracker:
+        tracker.refresh(force=True)
+
+
+def web_api(method, path, d):
+    """Page endpoints for the YouTube import (#105) -> (http code, json-able). Thin: ytweb.Web holds the task, the other modules do the work.
+    GET  /api/find/artists?q= | /api/find/discography?mbid=&name=&types=a,b | /api/find/release?rg=&release=   (MusicBrainz + ownership, read-only)
+    POST /api/yt/resolve {artist, title?, album?, release?}: MusicBrainz releases for the picker (song if title, else album)
+    GET  /api/yt/task: the running / reviewed / finished import (poll);  POST /api/yt/import/song | album {...}  start (needs deps ok)
+    POST /api/yt/import/replan {release?, edits?, mapping?, kind?} | confirm | retry | cancel | dismiss | undo"""
+    if web is None:
+        return 503, {"error": "YouTube import is not available"}
+    try:
+        if method == "GET":
+            if path == "/api/yt/task":
+                return 200, web.status()
+            if path == "/api/find/artists":
+                return 200, web.artists(d.get("q", ""))
+            if path == "/api/find/discography":
+                return 200, web.discography(d.get("mbid", ""), d.get("name", ""), [t for t in d.get("types", "").split(",") if t] or None)
+            if path == "/api/find/release":
+                return 200, web.release_tracks(d.get("rg", ""), d.get("release") or None)
+        elif path == "/api/yt/resolve":
+            s = lambda k: str(d.get(k) or "").strip()
+            if s("title"):
+                return 200, web.resolve_song(s("artist"), s("title"), s("album"))
+            return 200, web.resolve_album(s("artist"), s("album"), s("release"))
+        elif path.startswith("/api/yt/import/"):
+            act = path.rsplit("/", 1)[1]
+            if act in ("song", "album"):
+                deps = ytfetch.check_deps()
+                if not deps["ok"]:
+                    return 400, {"error": "; ".join(deps["problems"]), "hint": deps["hint"]}
+                s = lambda k: str(d.get(k) or "").strip()
+                urls = [u.strip() for u in (d.get("urls") or [s("url")]) if str(u).strip()]
+                if not urls or not all(re.match(r"https?://", u) for u in urls):
+                    return 400, {"error": "give a full http(s) YouTube link (a video for a song, a playlist for an album)"}
+                if act == "song":
+                    return 200, web.start_song(urls[0], s("artist"), s("title"), s("album"), s("release"), d.get("edits"))
+                return 200, web.start_album(urls, s("artist"), s("album"), s("release"), d.get("mapping"), d.get("kind") or None)
+            if act == "replan":
+                return 200, web.replan(d.get("release"), d.get("edits"), d.get("mapping"), d.get("kind") if "kind" in d else None)
+            if act in ("confirm", "retry", "cancel", "dismiss", "undo"):
+                return 200, getattr(web, act)()
+    except RuntimeError as e:
+        return 409, {"error": str(e)}
+    except ytweb.YtImportError as e:
+        return 400, {"error": str(e)}
+    except Exception as e:                 # MusicBrainz down (503 after its retries) etc.: the page shows the message and lets the user retry
+        return 502, {"error": str(e)}
+    return 404, {"error": "no such endpoint"}
+
+
 class H(BaseHTTPRequestHandler):
     def log_message(self, *a):
         pass
@@ -1104,6 +1161,9 @@ class H(BaseHTTPRequestHandler):
             self.send(json.dumps(d if d else {"error": "no such device"}), code=200 if d else 404)
         elif u.path in ("/api/yt/status", "/api/yt/deps"):
             code, body = yt_api("GET", u.path)
+            self.send(json.dumps(body), code=code)
+        elif u.path in ("/api/yt/task", "/api/find/artists", "/api/find/discography", "/api/find/release"):
+            code, body = web_api("GET", u.path, q)
             self.send(json.dumps(body), code=code)
         elif u.path == "/api/outputs":
             self.send(json.dumps(outs.listing()))
@@ -1310,6 +1370,9 @@ class H(BaseHTTPRequestHandler):
                     pl.create(name)
                 pl.add(name, [rel])
             return self.send("{}")
+        if self.path.startswith("/api/yt/") and (self.path == "/api/yt/resolve" or self.path.startswith("/api/yt/import/")):
+            code, body = web_api("POST", self.path, data)
+            return self.send(json.dumps(body), code=code)
         if self.path.startswith("/api/yt/"):
             code, body = yt_api("POST", self.path, data)
             return self.send(json.dumps(body), code=code)
@@ -1385,7 +1448,7 @@ def main():
     ap.add_argument("--sync-plays", action="store_true", help="only pull the phone's play log (Rune/plays.jsonl) into the desktop store, then exit")
     ap.add_argument("--sync-hearts", action="store_true", help="only merge hearts between the PC Favorites and the phone, then exit")
     a = ap.parse_args()
-    global outs, pl, tracker, yt
+    global outs, pl, tracker, yt, web
     cfg.update(src=a.src, dest=a.dest, dest0=a.dest, auto=(a.dest == DEFAULT_DEST), bitrate=a.bitrate)
     playlists.direct = is_mtp
     speakers, max_vol = outputs.load_speakers(HERE / "data" / "speakers.json")
@@ -1399,6 +1462,7 @@ def main():
         sys.exit(f"source not found: {a.src} (is Green Media mounted?)")
     build_index()
     yt = ytfetch.Fetcher()
+    web = ytweb.Web(a.src, index, canon, on_change=_after_import)
     try:
         yt.resume()                       # an interrupted download carries on; no-op when there is nothing to resume
     except RuntimeError:
