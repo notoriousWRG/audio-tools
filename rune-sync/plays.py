@@ -79,6 +79,15 @@ def pull(dest, store=None):
     return merge(src.read_bytes().decode("utf-8", errors="replace"), store)
 
 
+def pending(dest, store=None):
+    """How many events in <dest>/Rune/plays.jsonl the store does not have yet (read-only; 0 when no log)."""
+    src = Path(dest) / CARD_LOG
+    if not src.is_file():
+        return 0
+    have = {ident(e) for e in load(store)}
+    return sum(1 for e in parse(src.read_bytes().decode("utf-8", errors="replace")) if ident(e) not in have)
+
+
 def relink(events, tracks):
     """Return copies of events with `path` pointing at a track that exists in the library. Events whose path is
     gone are matched by `key` when exactly one library track has it; otherwise they keep the old path and get

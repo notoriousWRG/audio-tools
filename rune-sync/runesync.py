@@ -15,7 +15,7 @@ from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-import burn, cleanapply, cleanup, devices, genres, importer, library, loudness, metacheck, outputs, playlists, plays, scans, sonos, spotify, wanted, wishlist, ytauto, ytfetch, ytsearch, ytweb
+import autosync, burn, cleanapply, cleanup, devices, genres, importer, library, loudness, metacheck, outputs, playlists, plays, scans, sonos, spotify, wanted, wishlist, ytauto, ytfetch, ytsearch, ytweb
 
 HERE = Path(__file__).resolve().parent
 DEFAULT_SRC = "/mnt/greenmedia/music"   # fstab mount of the Green Media drive (see /mnt/gm)
@@ -41,8 +41,10 @@ outs = None       # outputs.Outputs: this computer (mpv) or a Sonos speaker; out
 pl = None
 tracker = None
 job = {"state": "idle", "done": 0, "total": 0, "current": "", "errors": [], "failed": [], "copied": 0, "encoded": 0, "skipped": 0,
-       "updated": 0, "removed": 0, "already": 0, "hearts": None, "plays": None, "device": "card"}
+       "updated": 0, "removed": 0, "already": 0, "hearts": None, "plays": None, "device": "card", "verify": None, "safe": None}
 lock = threading.Lock()
+written = {}      # card path -> (expected size or None, kind) for what this run wrote; checked by verify_written()
+watcher = None    # autosync.Watcher: notices the card and syncs it (#113); created in main()
 check_lock = threading.Lock()      # one apply/undo from the checks box at a time (#92)
 auto = None      # ytauto.Auto: the page's auto import (a playlist batch run through `web`, one item at a time)
 web = None       # ytweb.Web: the page's YouTube import (one task at a time, background thread)
@@ -293,7 +295,9 @@ def convert_one(rel, force=False):
         part.parent.mkdir(parents=True, exist_ok=True)
         try:
             produce(src, part, kind)
+            want = part.stat().st_size
             put_on_card(part, dst)
+            written[str(dst.relative_to(cfg["dest"]))] = (want, kind, rel)
         finally:
             part.unlink(missing_ok=True)
         return kind
@@ -301,7 +305,9 @@ def convert_one(rel, force=False):
     part = dst.with_name(dst.name + ".part")
     try:
         produce(src, part, kind)
+        want = part.stat().st_size
         part.replace(dst)
+        written[str(dst.relative_to(cfg["dest"]))] = (want, kind, rel)
     finally:
         part.unlink(missing_ok=True)
     return kind
@@ -346,13 +352,14 @@ def phase(name):
         job["current"] = name + "…"
 
 
-def run_job(files, removes=(), after=None, rewrite=(), hearts=True, already=0):
+def run_job(files, removes=(), after=None, rewrite=(), hearts=True, already=0, deep_verify=False):
     """Send `files` (track ids) to the card. `rewrite` = card paths to overwrite because the source changed.
     Per-file failures are collected in job['failed'] / job['errors'] and never stop the batch."""
     rewrite = set(rewrite)
     with lock:
         job.update(state="running", done=0, total=len(files), current="", errors=[], failed=[], copied=0, encoded=0,
-                   skipped=0, updated=0, removed=0, hearts=None, plays=None, device="card", already=already)
+                   skipped=0, updated=0, removed=0, hearts=None, plays=None, device="card", already=already, verify=None, safe=None)
+    written.clear()
     if not Path(cfg["dest"]).is_dir():
         with lock:
             job["errors"].append(f"{cfg['dest']} is not mounted (phone locked or unplugged?)")
@@ -422,12 +429,62 @@ def run_job(files, removes=(), after=None, rewrite=(), hearts=True, already=0):
             with lock:
                 job["errors"].append(f"playlist: {e}")
     subprocess.run(["sync"])
+    phase("checking what was copied")
+    try:
+        v = verify_written(deep=deep_verify)
+        with lock:
+            job["verify"] = v
+            for b in v["bad"]:
+                job["errors"].append(f"verify: {b['path']}: {b['why']}")
+    except Exception as e:
+        v = None
+        with lock:
+            job["errors"].append(f"verify: {e}")
     try:
         LASTSEND.write_text(json.dumps({"card": devices.now()}))
     except OSError:
         pass
     with lock:
-        job.update(state="done", current="")
+        job.update(state="done", current="", safe=bool(v is not None and not v["bad"] and not job["errors"] and not job["failed"]))
+
+
+def _sha(f):
+    import hashlib
+    h = hashlib.sha1()
+    with open(f, "rb") as fh:
+        for chunk in iter(lambda: fh.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def verify_written(deep=False):
+    """After a send: is every file this run wrote on the card with the size we wrote? Direct card = a stat each;
+    file transfer (MTP) already checked each size as it copied, so it is only re-read when `deep`. Deep also
+    compares a copied file's hash with the source and checks an encoded file's length against the library."""
+    dest = Path(cfg["dest"])
+    snap = dict(written)
+
+    def size_of(cp):
+        try:
+            return (dest / cp).stat().st_size
+        except OSError:
+            return None
+
+    def deeper(cp):
+        want, kind, rel = snap[cp]
+        try:
+            if kind == "copy":
+                return "" if _sha(dest / cp) == _sha(Path(cfg["src"]) / rel) else "contents differ from the library file"
+            r = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(dest / cp)],
+                               capture_output=True, text=True, timeout=60)
+            got, exp = float(r.stdout.strip() or 0), float(index[rel].get("dur") or 0)
+            return "" if not exp or abs(got - exp) <= 2 else f"plays {got:.0f}s, library says {exp:.0f}s"
+        except Exception as e:
+            return f"could not check: {e}"
+
+    if is_mtp() and not deep:
+        return {"checked": len(snap), "bad": [], "skipped": "checked per file while copying"}
+    return autosync.verify({cp: v[0] for cp, v in snap.items()}, size_of, deeper if deep else None)
 
 
 # ---------- card state (desired selection vs what is actually on the card) ----------
@@ -675,6 +732,130 @@ def sync_hearts():
     HEARTS_SEEN.parent.mkdir(parents=True, exist_ok=True)
     HEARTS_SEEN.write_text(json.dumps(sorted(h["result"])))
     return {"to_pc": len(h["to_pc_add"]) + len(h["to_pc_rm"]), "to_phone": to_phone, "unmatched": h["unmatched"]}
+
+
+# ---------- automatic card sync (#113) ----------
+def auto_plan(rewrite=True, reserve=autosync.DEFAULT_RESERVE):
+    """What an automatic sync would do right now (read-only). See autosync.plan."""
+    _cov.clear()
+    cf = card_files() if Path(cfg["dest"]).is_dir() else {}
+    rels, seen = [], set()
+    for rel in sorted(index):
+        cp = card_path(rel)
+        if cp in cf and cp not in seen:
+            seen.add(cp)
+            rels.append(canon.get(rel, rel))
+    plays_n = plays.pending(cfg["dest"])
+    try:
+        drift_n = library_drift()["n"]
+    except Exception:
+        drift_n = 0
+    pls = []
+    for n in pl.names():
+        st = pl.device_state(n)
+        pls.append({"name": n, "state": st["state"],
+                    "missing": [r for r in pl.tracks_of(n) if r in index and card_path(r) not in cf] if st["state"] != "none" else []})
+    return autosync.plan(rels, card_path, cf, fp_of, devices.load_sent(), lambda r: est_size(index[canon.get(r, r)]), pls,
+                         drift_n, hearts_pending(), plays_n, free_space(), reserve, rewrite)
+
+
+def auto_run(rewrite=True, reserve=autosync.DEFAULT_RESERVE, dry=False, deep=False):
+    """Bring the card in line with the computer: tags/covers of what is on it, library.json, loaded playlists (and
+    the songs they gained), hearts, and the play log. Returns the plan plus, unless dry, the job's outcome.
+    Never deletes anything on the card."""
+    find_card()
+    if job["state"] == "running" and not dry:
+        raise RuntimeError("a send is already running")
+    if not Path(cfg["dest"]).is_dir():
+        raise RuntimeError(f"{cfg['dest']} is not mounted (phone locked or unplugged?)")
+    p = auto_plan(rewrite, reserve)
+    out = {"plan": p, "summary": autosync.summary(p)}
+    if dry:
+        return out
+    names = p["playlists"] + [n for n in p["playlists_new"] if n not in p["playlists"]]
+
+    def after():
+        for n in names:
+            pl.write_card(n)
+    d = Path(cfg["dest"])
+    try:                                    # kept copies, so "undo last sync" can put these back (never audio)
+        autosync.snapshot([d / "library.json", d / playlists.CARD_DIR / HEARTS_FILE, HEARTS_SEEN, pl._file(playlists.FAVORITES)]
+                          + [pl._card_file(n) for n in names], out["summary"])
+    except OSError as e:
+        raise RuntimeError(f"could not keep a copy for undo, so nothing was changed: {e}")
+    todo = (p["changed"] if p["fits"] else []) + p["new"]
+    rw = p["rewrite"] if p["fits"] else []
+    run_job(todo, (), after, rw, True, 0, deep)
+    out["job"] = {k: job[k] for k in ("copied", "encoded", "updated", "hearts", "plays", "errors", "failed", "verify", "safe")}
+    autosync.record({"summary": out["summary"], "job": {**out["job"], "verify": {"checked": (out["job"]["verify"] or {}).get("checked"),
+                     "bad": len((out["job"]["verify"] or {}).get("bad", []))}}, "dropped": len(p["dropped"])})
+    return out
+
+
+def _write_bytes(f, data):
+    """Write one small file back onto the card (or the PC): atomic by rename, straight over the old one on MTP."""
+    f = Path(f)
+    f.parent.mkdir(parents=True, exist_ok=True)
+    if is_mtp() and str(f).startswith(str(cfg["dest"])):
+        f.unlink(missing_ok=True)
+        f.write_bytes(data)
+        return
+    tmp = f.with_name(f.name + ".part")
+    tmp.write_bytes(data)
+    tmp.replace(f)
+
+
+def auto_undo():
+    """Undo the last automatic sync's changes to playlists, library.json and hearts. Songs it copied stay on the card."""
+    if job["state"] == "running":
+        raise RuntimeError("a send is already running")
+    find_card()
+    if not Path(cfg["dest"]).is_dir():
+        raise RuntimeError(f"{cfg['dest']} is not mounted (phone locked or unplugged?)")
+    r = autosync.restore(_write_bytes)
+    if r is None:
+        raise RuntimeError("nothing to undo")
+    card_cache["t"] = 0
+    autosync.record({"summary": f"undid: {r['summary']}", "undo": True})
+    return r
+
+
+def auto_present():
+    """Is the card there right now? Re-detects an MTP phone first (find_card is a no-op mid-sync)."""
+    find_card()
+    return Path(cfg["dest"]).is_dir()
+
+
+def auto_settings_run(dry=False):
+    st = autosync.load_settings()
+    return auto_run(st["rewrite"], st["reserve_mb"] * 2**20, dry, st["verify_deep"])
+
+
+def card_sync_api(method, data=None):
+    """GET status / POST {mode, reserve_mb, rewrite, verify_deep} to change settings, {act: now | preview | not-now}."""
+    if method == "POST":
+        data = data or {}
+        act = data.get("act")
+        if act == "now":
+            if job["state"] == "running" or not watcher.go_async():
+                return 409, {"error": "a sync is already running"}
+        elif act == "not-now":
+            watcher.decline()
+        elif act == "undo":
+            try:
+                auto_undo()
+            except (RuntimeError, OSError) as e:
+                return 400, {"error": str(e)}
+        elif act == "preview":
+            try:
+                return 200, auto_settings_run(dry=True)
+            except RuntimeError as e:
+                return 400, {"error": str(e)}
+        else:
+            autosync.save_settings({k: v for k, v in data.items() if k != "act"})
+    last = autosync.last_snapshot()
+    return 200, {**watcher.status(), "history": autosync.history(last=5),
+                 "undo": {"ts": last[1]["ts"], "summary": last[1]["summary"]} if last else None}
 
 
 # ---------- devices and sending (#88) ----------
@@ -1207,6 +1388,9 @@ class H(BaseHTTPRequestHandler):
                 self.send(json.dumps(pl.view(q.get("name", ""))))
             except ValueError as e:
                 self.send(json.dumps({"error": str(e)}), code=400)
+        elif u.path == "/api/cardsync":      # automatic card sync (#113): watcher state, settings, last syncs
+            code, body = card_sync_api("GET")
+            self.send(json.dumps(body), code=code)
         elif u.path == "/api/devices":       # light list for polling; ?refresh=1 (the pane's button) re-detects first
             if q.get("refresh"):
                 card_cache["t"] = 0
@@ -1454,6 +1638,9 @@ class H(BaseHTTPRequestHandler):
                 return self.send(json.dumps(start_burn(data)))
             except ValueError as e:
                 return self.send(json.dumps({"error": str(e)}), code=400)
+        if self.path == "/api/cardsync":
+            code, body = card_sync_api("POST", data)
+            return self.send(json.dumps(body), code=code)
         if self.path.startswith("/api/device/"):             # send / plan / remove / action / legacy (#88)
             act = self.path.rsplit("/", 1)[1]
             did = data.get("id", "card")
@@ -1513,12 +1700,20 @@ def main():
     ap.add_argument("--genres-accept-sure", action="store_true", help="with --genres: write only the unambiguous suggestions")
     ap.add_argument("--genres-tag-json", metavar="FILE", help="with --genres: write the changes for `rune tags --from-json FILE` (dry run) to bring file tags in line")
     ap.add_argument("--yt-auto", metavar="PLAYLIST", help="auto YouTube import of a playlist's missing songs/albums (#112): show the checklist, ask once, run unattended")
-    ap.add_argument("--dry-run", action="store_true", help="with --yt-auto: only print the checklist")
+    ap.add_argument("--dry-run", action="store_true", help="with --yt-auto or --auto-sync: only print what would happen")
     ap.add_argument("--yes", action="store_true", help="with --yt-auto: skip the confirmation question")
     ap.add_argument("--sync-plays", action="store_true", help="only pull the phone's play log (Rune/plays.jsonl) into the desktop store, then exit")
+    ap.add_argument("--auto-sync", action="store_true", help="bring the card in line with the computer (tags, library.json, playlists, hearts) and pull the play log, then exit (#113); never deletes on the card")
+    ap.add_argument("--no-rewrite", action="store_true", help="with --auto-sync: do not re-send files whose tags or cover changed (library.json and playlists only)")
+    ap.add_argument("--reserve-mb", type=int, default=autosync.DEFAULT_RESERVE // 2**20, help="with --auto-sync: MB to leave free on the card (default 512)")
+    ap.add_argument("--verify-deep", action="store_true", help="with --auto-sync: also compare file contents (hash of copies, length of encodes); slow")
+    ap.add_argument("--watch", action="store_true", help="no page: watch for the card and sync it by the saved auto-sync setting (auto | ask | off; `--auto-mode`), until Ctrl-C (#113)")
+    ap.add_argument("--auto-mode", choices=autosync.MODES, help="save the auto-sync mode (auto: sync when the card connects; ask: show what it would do first; off), then continue")
+    ap.add_argument("--undo-sync", action="store_true", help="put back the playlists, library.json and hearts the last automatic sync rewrote, then exit (songs it copied stay on the card)")
+    ap.add_argument("--sync-history", action="store_true", help="print what the last automatic syncs did, then exit")
     ap.add_argument("--sync-hearts", action="store_true", help="only merge hearts between the PC Favorites and the phone, then exit")
     a = ap.parse_args()
-    global outs, pl, tracker, yt, web, auto
+    global outs, pl, tracker, yt, web, auto, watcher
     cfg.update(src=a.src, dest=a.dest, dest0=a.dest, auto=(a.dest == DEFAULT_DEST), bitrate=a.bitrate)
     playlists.direct = is_mtp
     speakers, max_vol = outputs.load_speakers(HERE / "data" / "speakers.json")
@@ -1567,6 +1762,32 @@ def main():
         for g in cleanup.rebuild(index):
             print(" | ".join(f"{n} ({c})" for n, c in sorted(g.items(), key=lambda kv: -kv[1])))
         return
+    if a.auto_mode:
+        autosync.save_settings({"mode": a.auto_mode})
+    if a.undo_sync:
+        try:
+            r = auto_undo()
+        except (RuntimeError, OSError) as e:
+            sys.exit(str(e))
+        print(f"undid: {r['summary']} ({r['restored']} files put back, {r['removed']} removed; copied songs stay on the card)")
+        return
+    if a.sync_history:
+        for r in autosync.history():
+            print(time.strftime("%Y-%m-%d %H:%M", time.localtime(r["ts"])), r.get("summary", ""))
+        return
+    if a.auto_sync:
+        try:
+            r = auto_run(not a.no_rewrite, a.reserve_mb * 2**20, a.dry_run, a.verify_deep)
+        except RuntimeError as e:
+            sys.exit(str(e))
+        print(("would do: " if a.dry_run else "") + r["summary"])
+        if r.get("job"):
+            for e in r["job"]["errors"]:
+                print("  problem:", e, file=sys.stderr)
+            v = r["job"]["verify"] or {}
+            print(f"checked {v.get('checked', 0)} written files" + (f" ({v['skipped']})" if v.get("skipped") else ""))
+            print("done; safe to remove the card" if r["job"]["safe"] else "done with problems (see above); do not remove the card yet", file=sys.stderr if not r["job"]["safe"] else sys.stdout)
+        return
     if a.sync_plays:
         print("plays:", plays.pull(a.dest) or "no play log on the card")
         return
@@ -1577,6 +1798,25 @@ def main():
         print(f"wrote {a.dest}/library.json ({write_card_library()} tracks)")
         subprocess.run(["sync"])
         return
+    watcher = autosync.Watcher(auto_present, lambda: auto_settings_run(dry=True), auto_settings_run)
+    if a.watch:
+        print(f"watching for the card ({autosync.load_settings()['mode']} mode; Ctrl-C to stop)", file=sys.stderr)
+        last = ""
+        try:
+            while True:
+                watcher.tick()
+                st = watcher.status()
+                line = f"{st['state']}: {st['summary'] or st['error']}"
+                if st["state"] == "ask":
+                    print("card connected:", st["summary"], "-- run `rune-sync --auto-sync` to do it", file=sys.stderr)
+                    watcher.decline()
+                elif line != last and st["state"] in ("done", "error"):
+                    print(line, flush=True)
+                last = line
+                time.sleep(3)
+        except KeyboardInterrupt:
+            return
+    watcher.start()
     srv = ThreadingHTTPServer(("127.0.0.1", a.port), H)
     url = f"http://127.0.0.1:{a.port}"
     print(f"music: {url}  (Ctrl-C to quit)")
