@@ -101,6 +101,8 @@ def rig(tmp_path, monkeypatch):
     monkeypatch.setattr(rs, "LASTSEND", tmp_path / "last.json")
     monkeypatch.setattr(devices, "SENT", tmp_path / "sent.json")
     monkeypatch.setattr(rs, "COVERCACHE", tmp_path / "covers.json")
+    import autosync
+    monkeypatch.setattr(autosync, "HISTORY", tmp_path / "history.jsonl")
     monkeypatch.setattr(rs.plays, "LIB_CACHE", tmp_path / "libcache.json", raising=False)
     monkeypatch.setattr(rs, "card_cache", {"t": 0.0, "files": {}})
     rs.cfg.clear()
@@ -160,3 +162,46 @@ def test_too_big_is_refused_before_anything_is_copied(rig, monkeypatch):
     monkeypatch.setattr(rs, "free_space", lambda: 10)
     code, body = rs.start_send(sorted(rs.index))
     assert code == 400 and "room" in body["error"] and not list(dest.rglob("*.opus"))
+
+
+@pytestmark_engine
+def test_verify_after_copy_flags_a_damaged_card_file(rig):
+    rs, src, dest = rig
+    ids = sorted(rs.index)
+    rs.run_job(rs.pick_files(ids), (), None, (), False, 0)
+    assert rs.job["safe"] is True and rs.job["verify"] == {"checked": 2, "bad": []}
+    assert rs.verify_written(deep=True)["bad"] == []
+    f = dest / "A/B/02 two.opus"
+    f.write_bytes(f.read_bytes()[:50])                      # card pulled mid-copy: truncated under its real name
+    bad = rs.verify_written()["bad"]
+    assert [b["path"] for b in bad] == ["A/B/02 two.opus"] and "expected" in bad[0]["why"]
+    f.unlink()
+    assert "missing" in rs.verify_written()["bad"][0]["why"]
+
+
+@pytestmark_engine
+def test_auto_run_follows_tags_and_playlists_without_deleting(rig, tmp_path):
+    import playlists
+    import autosync
+    rs, src, dest = rig
+    rs.pl = playlists.Playlists(rs.cfg, rs.index, rs.card_path, rs.card_files, None, lambda r: rs.canon.get(r, r))
+    rs.pl.create("Mix")
+    rs.pl.add("Mix", ["A/B/01 one.flac"])
+    rs.run_job(rs.pick_files(["A/B/01 one.flac"]), (), lambda: rs.pl.write_card("Mix"), (), False, 0)
+    assert (dest / "Playlists/Mix.m3u").read_text().count("01 one.opus") == 1
+    assert rs.auto_run(dry=True)["plan"]["empty"]                       # nothing changed yet: nothing to do
+
+    make(src / "A/B/01 one.flac", "one (remastered)")                   # tags change at the source
+    rs.pl.add("Mix", ["A/B/02 two.flac"])                               # and a song joins the loaded playlist
+    rs.build_index()
+    p = rs.auto_run(dry=True)["plan"]
+    assert [Path(r).name for r in p["changed"]] == ["01 one.flac"] and [Path(r).name for r in p["new"]] == ["02 two.flac"]
+    assert p["playlists"] == ["Mix"] and not (dest / "A/B/02 two.opus").exists()      # a dry run writes nothing
+
+    r = rs.auto_run()
+    assert r["job"]["safe"] is True and not r["job"]["errors"]
+    assert (dest / "A/B/02 two.opus").exists()
+    assert (dest / "Playlists/Mix.m3u").read_text().count(".opus") == 2
+    assert rs.auto_run(dry=True)["plan"]["empty"]                       # and a second run has nothing left to do
+    assert (src / "A/B/01 one.flac").exists()
+    assert autosync.history()[-1]["summary"] == r["summary"]

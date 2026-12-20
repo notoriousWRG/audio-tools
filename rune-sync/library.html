@@ -827,6 +827,7 @@ document.addEventListener('scroll', e => { if (e.target !== $('menu')) $('menu')
 const PHONE = '<svg viewBox="0 0 14 20"><rect x="1.5" y="1" width="11" height="18" rx="2"/><line x1="5" y1="16" x2="9" y2="16"/></svg>';
 // ---- devices (#88): the pane, the selection tray, and sending
 let devSig = '', devs = [], active = 'card', dd = null, onSet = new Set(), sending = false, devOpen = false, reveal = null, devq = '', dsel = new Set(), lastRes = null, prog = null;
+let cs = null, csSig = '';
 let burnQ = [], burnPlan = null, burnJob = null, burnTitle = '', burnPerf = '';
 let asel = new Set(), bsel = new Set(), aAnchor = null, planTimer = 0, plan = null, planTok = 0, mounted = {};
 const gb = b => b == null ? '?' : b >= 1e9 ? (b/1e9).toFixed(1) + ' GB' : (b/1e6).toFixed(0) + ' MB';
@@ -843,6 +844,8 @@ function showOnDevice(list) { reveal = new Set(list.map(t => t.id)); devq = ''; 
 async function loadDevs(refresh) {
   let j;
   try { j = await (await fetch('/api/devices' + (refresh ? '?refresh=1' : ''))).json(); } catch (e) { return; }
+  if (j.busy && !sending) { sending = true; openDev(); watchSend(); }       // a sync the card watcher started (#113)
+  await loadCs();
   const before = actDev(), old = devs; devs = j.devices;
   if (!actDev()) active = 'card';
   for (const d of devs) {                     // a device just appeared: show the pane
@@ -854,6 +857,25 @@ async function loadDevs(refresh) {
   const sig = JSON.stringify(devs.map(d => [d.id, d.state, d.rev, d.last_send, d.capacity && d.capacity.free]));
   if (devOpen && (sig !== devSig || refresh)) renderDev();
   devSig = sig; paintPicks();
+}
+async function loadCs() {
+  try { cs = await (await fetch('/api/cardsync')).json(); } catch (e) { return; }
+  const sig = JSON.stringify([cs.state, cs.summary, cs.error, cs.settings]);
+  if (sig !== csSig) { csSig = sig; if (cs.state === 'ask') openDev(); if (devOpen) renderDev(); }
+}
+async function csPost(d) { const r = await fetch('/api/cardsync', {method: 'POST', body: JSON.stringify(d)}); const j = await r.json(); if (!r.ok) alert(j.error); await loadCs(); return j; }
+function renderCs(add) {
+  if (!cs || !cs.settings) return;
+  const st = cs.state, m = cs.settings.mode, busy = st === 'running' || sending;
+  const note = st === 'running' ? 'syncing…' : st === 'ask' ? esc(cs.summary) : st === 'done' ? '✓ ' + esc(cs.summary) : st === 'error' ? `<span class="loss">${esc(cs.error)}</span>` :
+    m === 'off' ? 'off: nothing happens when the card connects' : 'when the card connects, tags, playlists and hearts are brought in line with the computer and the play log comes back; nothing is deleted';
+  const b = add(`<b>keep the card up to date</b> <select id="csmode">${['ask', 'auto', 'off'].map(x => `<option value="${x}"${x === m ? ' selected' : ''}>${{ask: 'ask first', auto: 'sync automatically', off: 'off'}[x]}</option>`).join('')}</select>` +
+    `<br><small>${note}</small><br><button class="go" id="csnow"${busy ? ' disabled' : ''}>sync now</button><button class="plain" id="cspre"${busy ? ' disabled' : ''}>what would change</button>` +
+    (st === 'ask' ? '<button class="plain" id="csno">not now</button>' : ''), 'dban');
+  b.querySelector('#csmode').onchange = e => csPost({mode: e.target.value});
+  b.querySelector('#csnow').onclick = async () => { const j = await csPost({act: 'now'}); if (!j.error) { sending = true; watchSend(); } };
+  b.querySelector('#cspre').onclick = async () => { const j = await csPost({act: 'preview'}); if (j.summary) lastNote('would do: ' + j.summary); };
+  const no = b.querySelector('#csno'); if (no) no.onclick = () => csPost({act: 'not-now'});
 }
 async function loadDetail() {
   try { const d = await (await fetch('/api/device?id=' + encodeURIComponent(active))).json(); if (d.error) return; dd = d; } catch (e) { return; }
@@ -895,6 +917,7 @@ function renderDev() {
   if (d.kind !== 'disc') sum.push(`<div>last send: ${ago(d.last_send)}</div>`);
   if (d.note) sum.push(`<div>${d.slow ? '⚠ ' : ''}${esc(d.note)}</div>`);
   add(sum.join(''), 'dsum');
+  if (d.kind !== 'disc' && d.mounted) renderCs(add);
   const act = add('', 'dact'), btn = (label, fn, disabled) => { const b = document.createElement('button'); b.textContent = label; b.disabled = !!disabled; b.onclick = fn; act.append(b); };
   const run = async (a, msg) => { const r = await fetch('/api/device/action', {method: 'POST', body: JSON.stringify({id: active, action: a})}); const j = await r.json(); if (!r.ok) alert(j.error); else if (msg) msg(j); loadDevs(true); };
   if (d.kind !== 'disc') {
@@ -1055,6 +1078,7 @@ function paintProg() {
   el.innerHTML = (run ? `sending ${j.done}/${j.total}` : '✓ done') + ` — <span class="gain">${sent} sent</span> · ${j.updated} updated · ${there} already there · ` +
     `<span class="${j.failed.length ? 'loss' : ''}">${j.failed.length} failed</span>` + (j.removed ? ` · ${j.removed} removed` : '') +
     (run && j.current ? '<br><small></small>' : '') + (j.hearts && (j.hearts.to_pc || j.hearts.to_phone) ? `<br>♥ ${j.hearts.to_pc} to PC, ${j.hearts.to_phone} to phone` : '') +
+    (!run && j.safe === true ? '<br><span class="gain">✓ checked: safe to remove the card</span>' : !run && j.safe === false ? '<br><span class="loss">⚠ not everything checked out: keep the card in</span>' : '') +
     (j.errors && j.errors.length ? `<div class="err fl">${j.errors.map(esc).join('<br>')}</div>` : '') + (!run && j.failed.length ? ' <button class="go" id="devretry">retry failed</button>' : '') +
     (lastRes && lastRes.note ? `<br>${esc(lastRes.note)}` : '');
   if (run && j.current) el.querySelector('small').textContent = j.current;

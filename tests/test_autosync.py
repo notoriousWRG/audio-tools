@@ -93,3 +93,118 @@ def test_plays_pending_counts_only_unseen_events(tmp_path):
     assert plays.pending(card, store) == 0
     (card / "Rune" / "plays.jsonl").write_text((card / "Rune" / "plays.jsonl").read_text().split("\n{partial")[0] + "\n" + ev(4) + "\n")
     assert plays.pending(card, store) == 1
+
+
+# ---------- verify after copy ----------
+def test_verify_clean_and_each_failure():
+    sizes = {"a.opus": 100, "b.opus": 0, "c.opus": 7}
+    r = autosync.verify({"a.opus": 100, "b.opus": 50, "c.opus": 9, "d.opus": 1, "e.opus": None}, lambda p: sizes.get(p, 50 if p == "e.opus" else None))
+    assert r["checked"] == 5
+    why = {b["path"]: b["why"] for b in r["bad"]}
+    assert set(why) == {"b.opus", "c.opus", "d.opus"}
+    assert "empty" in why["b.opus"] and "expected 9" in why["c.opus"] and "missing" in why["d.opus"]
+    assert autosync.verify({"a.opus": 100}, lambda p: 100) == {"checked": 1, "bad": []}
+
+
+def test_verify_deep_check_runs_only_on_files_that_pass_size():
+    seen = []
+    deep = lambda p: seen.append(p) or ("contents differ" if p == "b" else "")
+    r = autosync.verify({"a": 1, "b": 1, "c": 1}, lambda p: 2 if p == "c" else 1, deep)
+    assert seen == ["a", "b"] and [b["path"] for b in r["bad"]] == ["b", "c"]
+
+
+# ---------- settings ----------
+def test_settings_defaults_and_validation(tmp_path):
+    f = tmp_path / "s.json"
+    assert autosync.load_settings(f) == autosync.DEFAULTS and autosync.DEFAULTS["mode"] == "ask"
+    out = autosync.save_settings({"mode": "auto", "reserve_mb": 100, "rewrite": False, "bogus": 1}, f)
+    assert out["mode"] == "auto" and out["reserve_mb"] == 100 and out["rewrite"] is False and "bogus" not in out
+    out = autosync.save_settings({"mode": "explode", "reserve_mb": -5, "rewrite": "yes", "reserve_mb2": 1}, f)
+    assert out == autosync.load_settings(f) and out["mode"] == "auto" and out["reserve_mb"] == 100
+    f.write_text("{broken")
+    assert autosync.load_settings(f) == autosync.DEFAULTS
+
+
+# ---------- the trigger ----------
+class Rig:
+    def __init__(self, mode, empty=False):
+        self.here, self.mode, self.empty, self.ran, self.previewed, self.fail = False, mode, empty, 0, 0, None
+        self.w = autosync.Watcher(lambda: self.here, self.preview, self.run, lambda: {"mode": self.mode}, settle=2)
+
+    def preview(self):
+        self.previewed += 1
+        if self.fail:
+            raise RuntimeError(self.fail)
+        return {"plan": {"empty": self.empty}, "summary": "nothing to do" if self.empty else "3 plays pulled"}
+
+    def run(self):
+        self.ran += 1
+        if self.fail:
+            raise RuntimeError(self.fail)
+        return {"summary": "3 plays pulled", "job": {"safe": True}}
+
+    def ticks(self, n):
+        for _ in range(n):
+            self.w.tick()
+
+
+def test_auto_mode_syncs_once_per_connection_after_settling():
+    r = Rig("auto")
+    r.ticks(3)
+    assert r.ran == 0 and r.w.status()["card"] is False
+    r.here = True
+    r.ticks(1)
+    assert r.ran == 0                                     # seen once: the phone may still be mounting
+    r.ticks(5)
+    assert r.ran == 1 and r.w.status()["state"] == "done" and r.w.status()["summary"] == "3 plays pulled"
+    r.here = False
+    r.ticks(1)
+    r.here = True
+    r.ticks(3)
+    assert r.ran == 2                                     # plugged in again: once more
+
+
+def test_ask_mode_previews_and_waits_for_a_yes():
+    r = Rig("ask")
+    r.here = True
+    r.ticks(6)
+    assert r.ran == 0 and r.previewed == 1 and r.w.status()["state"] == "ask"
+    r.w.go()
+    assert r.ran == 1 and r.w.status()["state"] == "done"
+    r.ticks(3)
+    assert r.ran == 1
+
+
+def test_ask_mode_not_now_leaves_the_card_alone():
+    r = Rig("ask")
+    r.here = True
+    r.ticks(3)
+    r.w.decline()
+    r.ticks(5)
+    assert r.ran == 0 and r.w.status()["state"] == "idle"
+
+
+def test_ask_mode_stays_quiet_when_there_is_nothing_to_do():
+    r = Rig("ask", empty=True)
+    r.here = True
+    r.ticks(4)
+    assert r.w.status()["state"] == "done" and r.ran == 0 and r.previewed == 1
+
+
+def test_off_mode_does_nothing_but_switching_on_later_acts():
+    r = Rig("off")
+    r.here = True
+    r.ticks(4)
+    assert r.ran == 0 and r.previewed == 0
+    r.mode = "auto"
+    r.ticks(1)
+    assert r.ran == 1
+
+
+def test_failure_is_reported_and_not_retried_every_poll():
+    r = Rig("auto")
+    r.fail = "phone locked"
+    r.here = True
+    r.ticks(6)
+    s = r.w.status()
+    assert r.ran == 1 and s["state"] == "error" and s["error"] == "phone locked"

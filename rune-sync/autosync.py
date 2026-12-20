@@ -10,7 +10,7 @@ library since). What comes back from the phone: the play log, and hearts (merged
 Conflict rules: the computer wins for metadata and playlists, the phone wins for plays, hearts merge (three-way).
 Nothing is ever deleted on the card: removing a song from a playlist rewrites only the card's .m3u.
 """
-import json, time
+import json, threading, time
 from pathlib import Path
 
 import devices
@@ -114,3 +114,154 @@ def history(path=None, last=20):
         except ValueError:
             continue
     return rows[-last:]
+
+
+# ---------- verify after copy ----------
+def verify(written, size_of, deep=None):
+    """Check what a sync wrote. Pure.
+
+    written  {card path: expected size in bytes, or None when only "exists and is not empty" can be said}
+    size_of  card path -> size on the card now, or None when the file is not there
+    deep     optional card path -> problem text or "" (content check: a hash against the source, a decode)
+
+    Returns {checked, bad: [{path, why}]}. A run with no `bad` is what "safe to remove" rests on."""
+    bad = []
+    for cp, want in sorted(written.items()):
+        got = size_of(cp)
+        if got is None:
+            why = "missing on the card"
+        elif got == 0:
+            why = "empty file on the card"
+        elif want is not None and got != want:
+            why = f"size {got} on the card, expected {want}"
+        else:
+            why = (deep(cp) if deep else "") or ""
+        if why:
+            bad.append({"path": cp, "why": why})
+    return {"checked": len(written), "bad": bad}
+
+
+# ---------- settings and the trigger ----------
+SETTINGS = HERE / "data" / "autosync.json"
+MODES = ("auto", "ask", "off")
+DEFAULTS = {"mode": "ask", "reserve_mb": DEFAULT_RESERVE // 2**20, "rewrite": True, "verify_deep": False}
+
+
+def load_settings(path=None):
+    """Saved settings over the defaults; anything unreadable or invalid falls back to the default."""
+    try:
+        cur = json.loads(Path(path or SETTINGS).read_text())
+    except (OSError, ValueError):
+        cur = {}
+    out = dict(DEFAULTS)
+    if cur.get("mode") in MODES:
+        out["mode"] = cur["mode"]
+    if isinstance(cur.get("reserve_mb"), int) and cur["reserve_mb"] >= 0:
+        out["reserve_mb"] = cur["reserve_mb"]
+    for k in ("rewrite", "verify_deep"):
+        if isinstance(cur.get(k), bool):
+            out[k] = cur[k]
+    return out
+
+
+def save_settings(new, path=None):
+    """Merge `new` into the saved settings (unknown keys and invalid values are ignored); returns the result."""
+    f = Path(path or SETTINGS)
+    cur = load_settings(f)
+    for k, v in (new or {}).items():
+        if k == "mode" and v in MODES or k == "reserve_mb" and isinstance(v, int) and not isinstance(v, bool) and v >= 0 \
+                or k in ("rewrite", "verify_deep") and isinstance(v, bool):
+            cur[k] = v
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_text(json.dumps(cur, indent=1))
+    return cur
+
+
+class Watcher:
+    """Notices the card and starts a sync: automatically, after asking, or not at all (the setting `mode`).
+
+    present()  -> bool, is the card mounted right now (also where the caller re-detects an MTP phone)
+    preview()  -> {plan, summary} of what a sync would do, without doing it
+    run()      -> {plan, summary, job} after doing it
+    A card is acted on once per time it is connected: it is "armed" when it appears and disarmed once handled,
+    so a finished sync is not repeated every few seconds. It must also be seen on `settle` polls in a row, so a
+    phone that is still mounting is not caught half-way. tick() does one poll (tests call it directly)."""
+
+    def __init__(self, present, preview, run, settings=None, settle=2):
+        self.present, self.preview, self.run, self.settle = present, preview, run, settle
+        self.settings = settings or load_settings
+        self.armed, self.seen = True, 0      # a card already connected when we start counts as a new connection
+        self.state = {"card": False, "state": "idle", "summary": "", "error": "", "ts": 0, "result": None}
+        self._lock = threading.Lock()
+        self._stop = threading.Event()
+
+    def _set(self, **kw):
+        with self._lock:
+            self.state.update(ts=int(time.time()), **kw)
+
+    def status(self):
+        with self._lock:
+            return {**self.state, "settings": self.settings()}
+
+    def tick(self):
+        if self.state["state"] == "running":
+            return
+        if not self.present():
+            self.seen, self.armed = 0, True
+            self._set(card=False, state="idle", summary="", error="", result=None)
+            return
+        self.seen += 1
+        if not self.state["card"]:
+            self._set(card=True, state="waiting")
+        if self.seen < self.settle or not self.armed:
+            return
+        mode = self.settings()["mode"]
+        if mode == "off":
+            return
+        if mode == "ask":
+            if self.state["state"] != "ask":
+                try:
+                    p = self.preview()
+                except Exception as e:
+                    self.armed = False
+                    return self._set(state="error", error=str(e))
+                if p["plan"]["empty"]:
+                    self.armed = False
+                    return self._set(state="done", summary=p["summary"])
+                self._set(state="ask", summary=p["summary"])
+            return
+        self.armed = False
+        self.go()
+
+    def go(self):
+        """Run the sync now (blocks until it finishes). Used by the automatic path and by "sync now"."""
+        self.armed = False
+        self._set(state="running", error="")
+        try:
+            r = self.run()
+        except Exception as e:
+            return self._set(state="error", error=str(e))
+        self._set(state="done", summary=r["summary"], result=r.get("job"))
+
+    def go_async(self):
+        if self.state["state"] == "running":
+            return False
+        threading.Thread(target=self.go, daemon=True).start()
+        return True
+
+    def decline(self):
+        """"Not now" on the ask-first prompt: leave this card alone until it is plugged in again."""
+        self.armed = False
+        self._set(state="idle", summary="")
+
+    def start(self, poll=3.0):
+        def loop():
+            while not self._stop.wait(poll):
+                try:
+                    self.tick()
+                except Exception as e:
+                    self._set(state="error", error=str(e))
+        threading.Thread(target=loop, daemon=True).start()
+
+    def stop(self):
+        self._stop.set()
