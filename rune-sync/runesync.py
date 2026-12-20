@@ -1704,6 +1704,7 @@ def main():
     ap.add_argument("--yes", action="store_true", help="with --yt-auto: skip the confirmation question")
     ap.add_argument("--fix-covers", action="store_true", help="find missing album covers on MusicBrainz / Cover Art Archive; dry run unless --apply (rune-sync/coverfix.py)")
     ap.add_argument("--undo-covers", action="store_true", help="remove the covers the last --fix-covers --apply wrote (dry run unless --apply)")
+    ap.add_argument("--extract-embedded", action="store_true", help="with --fix-covers: save the picture embedded in the tracks as cover.jpg for albums that have no folder image")
     ap.add_argument("--apply", action="store_true", help="with --fix-covers / --undo-covers: really write / remove")
     ap.add_argument("--lowres", action="store_true", help="with --fix-covers: also look for better covers for low-resolution ones")
     ap.add_argument("--sync-plays", action="store_true", help="only pull the phone's play log (Rune/plays.jsonl) into the desktop store, then exit")

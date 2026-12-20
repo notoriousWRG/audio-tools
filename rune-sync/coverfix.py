@@ -12,10 +12,12 @@ album folder; it never overwrites a file, and the next send to the card picks it
 --undo removes the files of the last batch (only those still byte-identical to what was written).
 Network: only through mbz (1 request/s, cached, generic User-Agent, no personal details). Stdlib only.
 """
-import argparse
 import hashlib
 import json
+import shutil
+import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -187,6 +189,65 @@ def undo(src, journal=JOURNAL, dry=False):
     return batch, res
 
 
+def probe_codec(path):
+    r = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=codec_name", "-of", "csv=p=0", str(path)],
+                       capture_output=True, text=True, timeout=30)
+    return r.stdout.strip().split("\n")[0] if r.returncode == 0 else ""
+
+
+def extract_embedded(track):
+    """Picture embedded in an audio file -> image bytes (a JPEG / PNG is copied as is, anything else becomes a JPEG), or None."""
+    codec = probe_codec(track)
+    if not codec:
+        return None
+    ext, args = {"mjpeg": (".jpg", ["-c:v", "copy"]), "png": (".png", ["-c:v", "copy"])}.get(codec, (".jpg", ["-q:v", "2"]))
+    with tempfile.TemporaryDirectory() as td:
+        out = Path(td) / ("pic" + ext)
+        subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-y", "-i", str(track), "-an", "-map", "0:v:0", "-frames:v", "1", *args, str(out)],
+                       capture_output=True, timeout=60)
+        data = out.read_bytes() if out.exists() else b""
+    return data if data and sniff_ext(data) else None
+
+
+def plan_embedded(index, canon, src, extractor=None, progress=None):
+    """Albums whose only cover is embedded in the tracks (no folder image, no album_art rule): the picture, ready to be saved as cover.jpg."""
+    import cleanup
+    extractor = extractor or extract_embedded
+    src = Path(src)
+    albums = {}
+    for rel, info in su.tracks(index, canon):
+        albums.setdefault(su.album_dir(rel), []).append((rel, info))
+    todo = []
+    for folder, tr in sorted(albums.items()):
+        if cleanup.art_file(folder):
+            continue
+        try:
+            names = [n for n in (src / folder).iterdir() if n.suffix.lower() in covers.IMG and n.stem.lower() in covers.COVERS]
+        except OSError:
+            continue
+        if names:
+            continue
+        pic = [r for r, i in tr if i.get("pic") and not Path(r).name.startswith(".")]
+        if pic:
+            todo.append((folder, pic, tr[0][1].get("tags") or {}))
+    out = []
+    for n, (folder, pic, tg) in enumerate(todo, 1):
+        if progress:
+            progress(n, len(todo), folder)
+        data = None
+        for rel in pic[:3]:                    # first track that actually yields a picture
+            data = extractor(src / rel)
+            if data:
+                break
+        base = {"folder": folder, "kind": "embedded", "artist": tg.get("albumartist") or tg.get("artist") or "", "album": tg.get("album") or folder}
+        if not data:
+            out.append({**base, "skip": "tags say there is a picture but none could be extracted"})
+            continue
+        out.append({**base, "data": data, "px": covers.image_size(data), "release": "", "url": "embedded in " + Path(pic[0]).name,
+                    "title": tg.get("album") or folder, "year": str(tg.get("year") or "")})
+    return out
+
+
 def format_plan(entries, applied=None):
     found = [e for e in entries if "data" in e]
     lines = [f"{len(entries)} album(s) checked: {len(found)} cover(s) found, {len(entries) - len(found)} skipped"]
@@ -215,6 +276,11 @@ def cli(index, canon, src, args):
         if not args.apply:
             print("(dry run: add --apply to remove them)")
         return 0
+    if args.extract_embedded:
+        entries = plan_embedded(index, canon, src, progress=lambda n, t, f: print(f"[{n}/{t}] {f}", file=sys.stderr, flush=True))
+        applied = apply(entries, src) if args.apply else None
+        print(format_plan(entries, applied))
+        return 1 if applied and any(a["status"] == "error" for a in applied) else 0
     kinds = ("missing", "lowres") if args.lowres else ("missing",)
     entries = plan(index, canon, src, kinds, progress=lambda n, t, f: print(f"[{n}/{t}] {f}", file=sys.stderr, flush=True))
     applied = apply(entries, src) if args.apply else None
