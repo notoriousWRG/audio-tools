@@ -71,3 +71,23 @@ def test_undo_leaves_a_file_you_changed(tmp_path):
     (src / "A/B/cover.png").write_bytes(b"edited")
     assert coverfix.undo(src, journal)[1][0]["status"].startswith("changed")
     assert (src / "A/B/cover.png").read_bytes() == b"edited"
+
+
+def test_extract_embedded_only_for_albums_without_a_folder_image(tmp_path):
+    src = tmp_path / "m"
+    for d in ("A/Emb", "A/Has", "A/Plain"):
+        (src / d).mkdir(parents=True)
+    (src / "A/Has/folder.jpg").write_bytes(b"x")
+
+    def row(d, pic):
+        return {d + "/._01.m4a": {"pic": True, "tags": {}}, d + "/01.flac": {"pic": pic, "tags": {"album": d, "albumartist": "A", "year": 2013}}}
+    index = {**row("A/Emb", True), **row("A/Has", True), **row("A/Plain", False)}
+    seen = []
+
+    def ex(p):
+        seen.append(p.name)
+        return png(300, 300)
+    entries = coverfix.plan_embedded(index, None, src, extractor=ex)
+    assert [e["folder"] for e in entries] == ["A/Emb"] and seen == ["01.flac"]      # stub skipped, folder image and no-pic albums left alone
+    assert coverfix.apply(entries, src, tmp_path / "j")[0]["status"] == "written"
+    assert (src / "A/Emb/cover.png").read_bytes() == png(300, 300)
