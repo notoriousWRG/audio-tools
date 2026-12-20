@@ -15,7 +15,7 @@ from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-import autosync, burn, cleanapply, cleanup, devices, genres, importer, library, loudness, metacheck, outputs, playlists, plays, scans, sonos, spotify, wanted, wishlist, ytauto, ytfetch, ytsearch, ytweb
+import autosync, burn, cleanapply, cleanup, coverfix, devices, genres, importer, library, loudness, metacheck, outputs, playlists, plays, scans, sonos, spotify, wanted, wishlist, ytauto, ytfetch, ytsearch, ytweb
 
 HERE = Path(__file__).resolve().parent
 DEFAULT_SRC = "/mnt/greenmedia/music"   # fstab mount of the Green Media drive (see /mnt/gm)
@@ -1702,6 +1702,10 @@ def main():
     ap.add_argument("--yt-auto", metavar="PLAYLIST", help="auto YouTube import of a playlist's missing songs/albums (#112): show the checklist, ask once, run unattended")
     ap.add_argument("--dry-run", action="store_true", help="with --yt-auto or --auto-sync: only print what would happen")
     ap.add_argument("--yes", action="store_true", help="with --yt-auto: skip the confirmation question")
+    ap.add_argument("--fix-covers", action="store_true", help="find missing album covers on MusicBrainz / Cover Art Archive; dry run unless --apply (rune-sync/coverfix.py)")
+    ap.add_argument("--undo-covers", action="store_true", help="remove the covers the last --fix-covers --apply wrote (dry run unless --apply)")
+    ap.add_argument("--apply", action="store_true", help="with --fix-covers / --undo-covers: really write / remove")
+    ap.add_argument("--lowres", action="store_true", help="with --fix-covers: also look for better covers for low-resolution ones")
     ap.add_argument("--sync-plays", action="store_true", help="only pull the phone's play log (Rune/plays.jsonl) into the desktop store, then exit")
     ap.add_argument("--auto-sync", action="store_true", help="bring the card in line with the computer (tags, library.json, playlists, hearts) and pull the play log, then exit (#113); never deletes on the card")
     ap.add_argument("--no-rewrite", action="store_true", help="with --auto-sync: do not re-send files whose tags or cover changed (library.json and playlists only)")
@@ -1746,6 +1750,8 @@ def main():
         return
     if a.yt_auto:
         sys.exit(ytauto.cli(index, canon, a.src, a))
+    if a.fix_covers or a.undo_covers:
+        sys.exit(coverfix.cli(index, canon, a.src, a))
     if a.check:
         print(scans.cli(a.check, index, canon, a.json, a.all, a.tracks, a.deep))
         return
