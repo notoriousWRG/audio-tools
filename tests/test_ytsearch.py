@@ -202,3 +202,10 @@ def test_find_endpoint_is_read_only_suggestions(stub, monkeypatch):
     code, body = rs.yt_api("POST", "/api/yt/find", {"artist": "Hellogoodbye", "title": "Here (In Your Arms)", "length": 241})
     assert code == 200 and body["candidates"][0]["id"] == "topic1" and body["fallback"] is None
     assert not list((stub[0] / "st").glob("*/job.json"))            # nothing was started or downloaded
+
+
+def test_channel_kind_tolerates_music_suffix_and_spacing():
+    assert ytsearch.channel_kind("JJHellermusic", "JJ Heller") == "artist"
+    assert ytsearch.channel_kind("Taylor Swift Official", "Taylor Swift") == "artist"
+    assert ytsearch.channel_kind("Radiohead", "Radiohead Tribute Band") == "other"
+    assert ytsearch.channel_kind("Some Random Music", "JJ Heller") == "other"
