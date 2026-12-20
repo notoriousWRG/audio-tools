@@ -1,0 +1,40 @@
+{
+ "release-group-count": 9,
+ "release-group-offset": 0,
+ "release-groups": [
+  {
+   "id": "rg-live",
+   "title": "Live at Reading",
+   "primary-type": "Album",
+   "secondary-types": [
+    "Live"
+   ],
+   "first-release-date": "2009-11-03",
+   "disambiguation": ""
+  },
+  {
+   "id": "rg-nevermind",
+   "title": "Nevermind",
+   "primary-type": "Album",
+   "secondary-types": [],
+   "first-release-date": "1991-09-24",
+   "disambiguation": ""
+  },
+  {
+   "id": "rg-bleach",
+   "title": "Bleach",
+   "primary-type": "Album",
+   "secondary-types": [],
+   "first-release-date": "1989-06-15",
+   "disambiguation": ""
+  },
+  {
+   "id": "rg-teen",
+   "title": "Smells Like Teen Spirit",
+   "primary-type": "Single",
+   "secondary-types": [],
+   "first-release-date": "1991-09-10",
+   "disambiguation": ""
+  }
+ ]
+}

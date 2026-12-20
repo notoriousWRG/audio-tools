@@ -1,0 +1,70 @@
+{
+ "id": "rel-single",
+ "title": "Karma Police",
+ "status": "Official",
+ "date": "1997-08-25",
+ "country": "GB",
+ "release-group": {
+  "id": "rg-kp",
+  "title": "Karma Police",
+  "primary-type": "Single",
+  "secondary-types": []
+ },
+ "artist-credit": [
+  {
+   "name": "Radiohead",
+   "joinphrase": "",
+   "artist": {
+    "id": "a74b1b7f-71a5-4011-9441-d0b5e4122711",
+    "name": "Radiohead"
+   }
+  }
+ ],
+ "media": [
+  {
+   "position": 1,
+   "tracks": [
+    {
+     "position": 1,
+     "number": "1",
+     "id": "trk-1",
+     "title": "Karma Police",
+     "length": 261000,
+     "recording": {
+      "id": "rec-karma-police",
+      "title": "Karma Police",
+      "length": 261000
+     }
+    },
+    {
+     "position": 2,
+     "number": "2",
+     "id": "trk-2",
+     "title": "Meeting in the Aisle",
+     "length": 196000,
+     "recording": {
+      "id": "rec-2",
+      "title": "Meeting in the Aisle",
+      "length": 196000
+     }
+    },
+    {
+     "position": 3,
+     "number": "3",
+     "id": "trk-3",
+     "title": "Lull",
+     "length": 147000,
+     "recording": {
+      "id": "rec-3",
+      "title": "Lull",
+      "length": 147000
+     }
+    }
+   ]
+  }
+ ],
+ "cover-art-archive": {
+  "front": false,
+  "count": 0
+ }
+}

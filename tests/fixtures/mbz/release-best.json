@@ -1,0 +1,78 @@
+{
+ "id": "rel-best",
+ "title": "The Best of Radiohead",
+ "status": "Official",
+ "date": "2008-06-02",
+ "country": "GB",
+ "release-group": {
+  "id": "rg-best",
+  "title": "The Best of Radiohead",
+  "primary-type": "Album",
+  "secondary-types": [
+   "Compilation"
+  ]
+ },
+ "artist-credit": [
+  {
+   "name": "Radiohead",
+   "joinphrase": "",
+   "artist": {
+    "id": "a74b1b7f-71a5-4011-9441-d0b5e4122711",
+    "name": "Radiohead"
+   }
+  }
+ ],
+ "media": [
+  {
+   "position": 1,
+   "tracks": [
+    {
+     "position": 1,
+     "number": "1",
+     "id": "trk-1",
+     "title": "Creep",
+     "length": 238000,
+     "recording": {
+      "id": "rec-1",
+      "title": "Creep",
+      "length": 238000
+     }
+    },
+    {
+     "position": 2,
+     "number": "2",
+     "id": "trk-2",
+     "title": "Karma Police",
+     "length": 261000,
+     "recording": {
+      "id": "rec-karma-police",
+      "title": "Karma Police",
+      "length": 261000
+     }
+    }
+   ]
+  },
+  {
+   "position": 2,
+   "title": "Bonus",
+   "tracks": [
+    {
+     "position": 1,
+     "number": "1",
+     "id": "trk-1",
+     "title": "Pyramid Song",
+     "length": 289000,
+     "recording": {
+      "id": "rec-1",
+      "title": "Pyramid Song",
+      "length": 289000
+     }
+    }
+   ]
+  }
+ ],
+ "cover-art-archive": {
+  "front": false,
+  "count": 0
+ }
+}

@@ -85,6 +85,11 @@ def tagged(info, key):
     return ((info.get("tags") or {}).get(key) or "")
 
 
+def is_youtube(info):
+    """True for a file imported from YouTube (SOURCE=youtube, #103): it never counts as owning the song."""
+    return tagged(info, "source").lower() == "youtube"
+
+
 def tags_cmd(rels, **kw):
     """The existing-tool command that would fix these files (dry run; add --apply after checking)."""
     flags = " ".join(f'--{k} "{v}"' for k, v in kw.items())

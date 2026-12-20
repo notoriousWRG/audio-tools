@@ -1,0 +1,82 @@
+{
+ "id": "rel-nm-us",
+ "title": "Nevermind",
+ "status": "Official",
+ "date": "1991-09-24",
+ "country": "US",
+ "artist-credit": [
+  {
+   "name": "Nirvana",
+   "joinphrase": "",
+   "artist": {
+    "id": "art-nirvana-us",
+    "name": "Nirvana"
+   }
+  }
+ ],
+ "release-group": {
+  "id": "rg-nevermind",
+  "title": "Nevermind",
+  "primary-type": "Album",
+  "secondary-types": []
+ },
+ "cover-art-archive": {
+  "front": true
+ },
+ "media": [
+  {
+   "position": 1,
+   "title": "",
+   "tracks": [
+    {
+     "id": "trk1",
+     "position": 1,
+     "number": "1",
+     "title": "Smells Like Teen Spirit",
+     "length": 200000,
+     "recording": {
+      "id": "rec1",
+      "title": "Smells Like Teen Spirit",
+      "length": 200000
+     }
+    },
+    {
+     "id": "trk2",
+     "position": 2,
+     "number": "2",
+     "title": "In Bloom",
+     "length": 200000,
+     "recording": {
+      "id": "rec2",
+      "title": "In Bloom",
+      "length": 200000
+     }
+    },
+    {
+     "id": "trk3",
+     "position": 3,
+     "number": "3",
+     "title": "Come as You Are",
+     "length": 200000,
+     "recording": {
+      "id": "rec3",
+      "title": "Come as You Are",
+      "length": 200000
+     }
+    },
+    {
+     "id": "trk4",
+     "position": 4,
+     "number": "4",
+     "title": "Breed",
+     "length": 200000,
+     "recording": {
+      "id": "rec4",
+      "title": "Breed",
+      "length": 200000
+     }
+    }
+   ]
+  }
+ ]
+}

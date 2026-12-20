@@ -1,0 +1,96 @@
+{
+ "release-count": 6,
+ "release-offset": 0,
+ "releases": [
+  {
+   "id": "rel-nm-bootleg",
+   "title": "Nevermind",
+   "status": "Bootleg",
+   "country": "US",
+   "disambiguation": "",
+   "media": [
+    {
+     "format": "CD",
+     "position": 1,
+     "track-count": 12
+    }
+   ],
+   "date": "1990-01-01"
+  },
+  {
+   "id": "rel-nm-jp",
+   "title": "Nevermind",
+   "status": "Official",
+   "country": "JP",
+   "disambiguation": "",
+   "media": [
+    {
+     "format": "CD",
+     "position": 1,
+     "track-count": 13
+    }
+   ],
+   "date": "1991-09-24"
+  },
+  {
+   "id": "rel-nm-us-bonus",
+   "title": "Nevermind",
+   "status": "Official",
+   "country": "US",
+   "disambiguation": "",
+   "media": [
+    {
+     "format": "CD",
+     "position": 1,
+     "track-count": 13
+    }
+   ],
+   "date": "1991-09-24"
+  },
+  {
+   "id": "rel-nm-us",
+   "title": "Nevermind",
+   "status": "Official",
+   "country": "US",
+   "disambiguation": "",
+   "media": [
+    {
+     "format": "CD",
+     "position": 1,
+     "track-count": 12
+    }
+   ],
+   "date": "1991-09-24"
+  },
+  {
+   "id": "rel-nm-year",
+   "title": "Nevermind",
+   "status": "Official",
+   "country": "XW",
+   "disambiguation": "",
+   "media": [
+    {
+     "format": "CD",
+     "position": 1,
+     "track-count": 12
+    }
+   ],
+   "date": "1991"
+  },
+  {
+   "id": "rel-nm-30th",
+   "title": "Nevermind",
+   "status": "Official",
+   "country": "XW",
+   "disambiguation": "",
+   "media": [
+    {
+     "format": "CD",
+     "position": 1,
+     "track-count": 69
+    }
+   ],
+   "date": "2021-11-12"
+  }
+ ]
+}

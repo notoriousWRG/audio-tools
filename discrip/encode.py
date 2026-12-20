@@ -20,7 +20,7 @@ def fetch_cover(cover: str | None, dest: Path) -> Path | None:
         return None
     try:
         if cover.startswith(("http://", "https://")):
-            req = urllib.request.Request(cover, headers={"User-Agent": "discrip/0.1 (wkgreen13@gmail.com)"})
+            req = urllib.request.Request(cover, headers={"User-Agent": "discrip/0.1 (personal music library tool)"})
             with urllib.request.urlopen(req, timeout=30) as r, open(dest, "wb") as f:
                 shutil.copyfileobj(r, f)
         else:

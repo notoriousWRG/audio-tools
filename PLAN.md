@@ -161,7 +161,7 @@ discrip extras DIR --m4b|--mp3   # optional phone copies (milestone 7)
   fixture file.
 
 ### M2. Metadata merge and the review screen
-- MusicBrainz lookup by disc ID (set a user-agent of `discrip/0.1 (wkgreen13@gmail.com)`,
+- MusicBrainz lookup by disc ID (set a user-agent of `discrip/0.1` with no personal contact details,
   respect the 1 request/second limit, and handle "no match"). Get cover art from the Cover Art
   Archive.
 - Clean up titles: strip numeric prefixes like `000 `, `01.`, `1 -` from track titles. Split

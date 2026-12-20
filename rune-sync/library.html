@@ -121,7 +121,7 @@
   details.dg > summary::before { content: '▸'; color: var(--muted); width: 10px; } details.dg[open] > summary::before { content: '▾'; }
   details.dg > div { padding-left: 18px; } .dt { display: flex; gap: 8px; align-items: center; padding: 1px 0; } .dt span, details.dg > summary span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #devrm { position: sticky; bottom: -12px; display: none; gap: 8px; align-items: center; padding: 8px 0; background: #0b0d12; } #devrm.show { display: flex; } #devrm span { flex: 1; }
-  header .tabs { display: flex; gap: 20px; }
+  header .tabs { display: flex; gap: 20px; white-space: nowrap; }
   header .tabs a { cursor: pointer; color: var(--muted); font-size: 20px; } header .tabs a.on { color: var(--fg); }
   body.pv main { grid-template-columns: 1fr 2.4fr; } body.pv #albumscol { display: none; }
   .hb { border: 0; background: none; padding: 0 3px; width: 22px; color: #fff4; cursor: pointer; font-size: 16px; flex: none; line-height: 1; }
@@ -149,6 +149,21 @@
   #clbox { width: min(900px, 94vw); max-height: 86vh; display: flex; flex-direction: column; background: #101014; border: 1px solid #fff3; }
   #clbox h2 { margin: 0; padding: 14px 18px 2px; font-weight: 300; font-size: 24px; } #clbox .sub { padding: 0 18px 8px; color: var(--muted); font-size: 14px; }
   #cltabs { padding: 0 18px 8px; display: flex; flex-wrap: wrap; gap: 6px; } #cltabs a { cursor: pointer; padding: 3px 10px; border: 1px solid #fff3; color: var(--muted); font-size: 14px; } #cltabs a.on { color: var(--fg); border-color: var(--accent); }
+  #clbox.wide { width: min(1180px, 96vw); } #clres.wnt { padding: 0 18px 8px; }
+  .wbar { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; padding: 6px 0 10px; position: sticky; top: 0; background: #101014; z-index: 2; border-bottom: 1px solid #fff2; }
+  .wbar input, .wbar select { width: auto; background: #000a; border: 1px solid #fff3; color: var(--fg); padding: 3px 8px; font: inherit; } .wbar input[type=search] { width: 200px; } .wbar input[type=checkbox] { width: auto; margin-right: 4px; }
+  .wbar label { color: var(--muted); font-size: 13px; cursor: pointer; } .wbar .wn { color: var(--muted); font-size: 13px; margin-left: auto; }
+  .wbar button { background: none; border: 1px solid #fff3; color: var(--fg); padding: 2px 10px; font: inherit; cursor: pointer; }
+  .wsum { padding: 8px 0 4px; } .wsum small { color: var(--muted); }
+  .wr { display: grid; grid-template-columns: minmax(0, 1fr) 64px minmax(0, 27%) 150px; gap: 0 12px; align-items: baseline; padding: 3px 8px; border-bottom: 1px solid #fff1; }
+  .wr:hover { background: #fff1; } .wr.ctx { background: #8a7cf533; }
+  .wr.ar { background: #ffffff0d; margin-top: 8px; border-bottom: 1px solid #fff3; font-size: 15px; cursor: pointer; } .wr.ar b { font-weight: 600; }
+  .wr.al { padding-left: 24px; cursor: pointer; } .wr.so { padding-left: 52px; color: #cfd6de; font-size: 13.5px; }
+  .wr .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .wr .nm small { color: var(--muted); } .wr .pl, .wr .ow { color: var(--muted); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .wr .tw { color: var(--muted); display: inline-block; width: 14px; } .wr .ct { color: var(--muted); font-size: 13px; text-align: right; }
+  .wch { display: inline-block; font-size: 11.5px; padding: 0 7px; border: 1px solid #fff3; border-radius: 9px; color: var(--muted); white-space: nowrap; }
+  .wch.yt { color: #e8b04a; border-color: #e8b04a88; } .wch.fin { color: var(--accent); border-color: var(--accent); } .wch.have { color: #9fb4ff; border-color: #9fb4ff66; } .wch.va { color: var(--muted); }
+  .wr.hid { display: none; } .wmore { padding: 10px 0; }
   #clres { overflow-y: auto; flex: 1; padding: 0 18px 8px; font-size: 14px; } #clres .d { padding: 5px 0; border-bottom: 1px solid #fff1; } #clres small { color: var(--muted); } #clres .best { color: var(--accent); }
   #clclose { align-self: flex-end; margin: 0 18px 14px; background: none; border: 1px solid #fff3; color: var(--muted); padding: 5px 14px; font: inherit; cursor: pointer; }
   #ip { position: fixed; inset: 0; background: #000b; z-index: 20; display: none; align-items: center; justify-content: center; } #ip.show { display: flex; }
@@ -216,9 +231,49 @@
   #gefoot button:disabled { opacity: .4; cursor: default; }
   #gebody input[type=text] { background: #000a; border: 1px solid #fff3; color: var(--fg); padding: 4px 8px; font: inherit; border-radius: 6px; width: 160px; }
   #gebody .pv { padding: 8px 0; } #gebody .pv div { font-size: 13px; color: var(--muted); } #gebody .pv code { color: var(--fg); }
+  /* YouTube import (#105): the import panel, the right-click menu, the find-music page */
+  body.fv main { display: none; } #find { display: none; flex: 1; min-height: 0; flex-direction: column; padding: 8px 28px 0; } body.fv #find { display: flex; }
+  #fbar { display: flex; gap: 10px; align-items: center; padding: 0 0 10px; } #fbar input { background: #0008; border: 1px solid #fff3; color: var(--fg); padding: 7px 10px; font: inherit; width: 320px; }
+  #fbar button, #ytbox button, #ytpill button, #yabox button, #yapill button { background: none; border: 1px solid #fff3; color: var(--fg); padding: 4px 14px; font: inherit; cursor: pointer; } #fbar button:hover, #ytbox button:hover:not(:disabled) { border-color: var(--accent2); }
+  #ytbox button.go, #fbar button.go, .fimp { background: linear-gradient(90deg, var(--accent), var(--accent2)) !important; border: 0 !important; color: #fff !important; } #ytbox button:disabled { opacity: .4; cursor: default; }
+  #fmsg { color: var(--muted); font-size: 14px; } #fmsg.err, .yterr { color: #f77; }
+  #fcols { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1.4fr 1.8fr; gap: 18px; } #fcols .col h2 { font-size: 24px; }
+  #ftypes { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 14px 8px; } #ftypes a { cursor: pointer; padding: 1px 10px; border: 1px solid #fff3; color: var(--muted); font-size: 13px; border-radius: 99px; } #ftypes a.on { color: var(--fg); border-color: var(--accent); }
+  #fcols .it { cursor: pointer; } #fcols .it small { display: block; } #fcols .it .wch { white-space: nowrap; margin-top: 2px; } #ftr .it .wch { flex: none; } #fcols .it .t { white-space: normal; } #fcols .it .t b { font-weight: 600; }
+  #fhead { padding: 0 14px 8px; } #fhead .ti { font-size: 18px; } #fhead select { background: #000a; border: 1px solid #fff3; color: var(--fg); padding: 3px 8px; font: inherit; max-width: 100%; margin-top: 6px; }
+  .fimp { border: 0; padding: 2px 10px; font: inherit; font-size: 13px; cursor: pointer; white-space: nowrap; color: #fff; } #fhead .fimp { padding: 5px 14px; font-size: 15px; margin-top: 8px; }
+  #ytmenu { position: fixed; z-index: 30; background: #111; border: 1px solid #fff3; min-width: 230px; display: none; } #ytmenu div { padding: 7px 14px; cursor: pointer; } #ytmenu div:hover { background: linear-gradient(90deg, var(--accent), var(--accent2)); }
+  #yt { position: fixed; inset: 0; background: #000b; z-index: 25; display: none; align-items: center; justify-content: center; } #yt.show { display: flex; }
+  #ytbox { width: min(860px, 95vw); max-height: 90vh; display: flex; flex-direction: column; background: #101014; border: 1px solid #fff3; }
+  #ytbox h2 { margin: 0; padding: 14px 18px 2px; font-weight: 300; font-size: 24px; } #ytbox .sub { padding: 0 18px 8px; color: var(--muted); font-size: 14px; }
+  #ytbody { overflow-y: auto; flex: 1; padding: 0 18px 8px; font-size: 14px; } #ytbody small, #ytbox small { color: var(--muted); }
+  #ytbody input, #ytbody select, #ytbody textarea { background: #000a; border: 1px solid #fff3; color: var(--fg); padding: 5px 8px; font: inherit; max-width: 100%; } #ytbody textarea { width: 100%; height: 56px; }
+  .ytf { display: grid; grid-template-columns: 90px 1fr; gap: 6px 10px; align-items: center; margin: 6px 0; } .ytf input, .ytf select { width: 100%; } .ytf label { color: var(--muted); }
+  #ytfoot { display: flex; gap: 10px; align-items: center; padding: 8px 18px 14px; } #ytfoot .st { flex: 1; color: var(--muted); font-size: 14px; }
+  .ytban { padding: 8px 12px; margin: 8px 0; background: #e8b04a22; border-left: 3px solid #e8b04a; } .ytban.bad { background: #f5555522; border-color: #f55; }
+  .ytsug { padding: 8px 0; border-bottom: 1px solid #fff1; } .ytsug .h { display: flex; gap: 10px; align-items: baseline; } .ytsug .h b { flex: 1; font-weight: 600; } .ytsug ul { margin: 4px 0 4px 18px; padding: 0; color: var(--muted); font-size: 13px; }
+  .cf { display: inline-block; font-size: 11.5px; padding: 0 7px; border: 1px solid #fff3; border-radius: 9px; } .cf.high { color: #7dd87d; border-color: #7dd87d88; } .cf.medium { color: #e8b04a; border-color: #e8b04a88; } .cf.low { color: #f77; border-color: #f7777788; }
+  .ytprog { height: 8px; background: #fff2; margin: 8px 0; } .ytprog i { display: block; height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); transition: width .4s; }
+  .ytrw { display: grid; grid-template-columns: 34px minmax(0, 1fr) 230px 60px; gap: 8px; align-items: center; padding: 3px 0; border-bottom: 1px solid #fff1; } .ytrw select { width: 100%; }
+  .ytrw .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ytrw.xo { opacity: .6; } .off { color: #f77; }
+  #ytpill, #yapill { position: fixed; left: 28px; bottom: 104px; z-index: 12; background: #000e; border: 1px solid var(--accent2); padding: 6px 12px; display: none; gap: 10px; align-items: center; font-size: 14px; } #ytpill.show, #yapill.show { display: flex; } #yapill { bottom: 148px; }
+  #ya { position: fixed; inset: 0; background: #000b; z-index: 25; display: none; align-items: center; justify-content: center; } #ya.show { display: flex; }
+  #yabox { width: min(900px, 95vw); max-height: 90vh; display: flex; flex-direction: column; background: #101014; border: 1px solid #fff3; } #yabox h2 { margin: 0; padding: 14px 18px 2px; font-weight: 300; font-size: 24px; }
+  #yabox .sub { padding: 0 18px 8px; color: var(--muted); font-size: 14px; } #yabody { overflow-y: auto; flex: 1; padding: 0 18px 8px; font-size: 14px; } #yabody small, #yabox small { color: var(--muted); } #yabox button:disabled { opacity: .4; cursor: default; }
+  #yafoot { display: flex; gap: 10px; align-items: center; padding: 8px 18px 14px; } #yafoot .st { flex: 1; color: var(--muted); font-size: 14px; } #yabox button.go { background: linear-gradient(90deg, var(--accent), var(--accent2)); border: 0; color: #fff; }
+  .yar { display: flex; gap: 10px; align-items: flex-start; padding: 5px 0; border-bottom: 1px solid #fff1; } .yar input { margin-top: 3px; } .yar > span { flex: 1; min-width: 0; } .yar.off { opacity: .5; } .yar ul { margin: 3px 0 0 16px; padding: 0; color: var(--muted); font-size: 13px; }
+  .yach { display: inline-block; font-size: 11.5px; padding: 0 7px; border: 1px solid #fff3; border-radius: 9px; margin-right: 6px; } .yach.imported { color: #7dd87d; border-color: #7dd87d88; } .yach.needs_you { color: #e8b04a; border-color: #e8b04a88; } .yach.failed { color: #f77; border-color: #f7777788; } .yach.working { color: var(--accent2); border-color: var(--accent2); }
+  #yabody h3 { font-weight: 400; font-size: 17px; margin: 14px 0 4px; } #yabody a { color: var(--accent2); }
+  /* wishlist (#110): the to-buy list, in the find-music page */
+  #fnav { display: flex; gap: 8px; padding: 0 0 10px; } #fnav a { cursor: pointer; padding: 3px 16px; border: 1px solid #fff3; border-radius: 99px; color: var(--muted); } #fnav a.on { color: var(--fg); border-color: var(--accent); } #fnav small { color: var(--muted); }
+  #find[data-mode=wish] #fbar, #find[data-mode=wish] #fcols { display: none; } #find[data-mode=search] #fwish { display: none; }
+  #fwish { flex: 1; min-height: 0; display: flex; flex-direction: column; } #fwish .wbar { background: transparent; } #wlist { flex: 1; min-height: 0; overflow-y: auto; padding-bottom: 12px; }
+  .wch.man { color: #7dd87d; border-color: #7dd87d88; } .wr .ow button, .fimp.wadd { background: none; border: 1px solid #fff3; color: var(--fg); font: inherit; font-size: 12px; padding: 0 8px; cursor: pointer; margin-left: 4px; } .wr .ow button:hover, .fimp.wadd:hover { border-color: var(--accent2); }
+  .fimp.wadd { background: none !important; border: 1px solid #fff3 !important; color: var(--fg) !important; margin-left: 6px; } .fimp.wadd:disabled { opacity: .5; cursor: default; }
+  .wr .ow { text-align: right; } .wr .pl b { color: var(--fg); font-weight: 400; }
 </style></head><body>
 <header>
-  <h1>rune</h1><span class="tabs"><a id="tabc" class="on">collection</a><a id="tabp">playlists</a></span><div id="mgd"><a id="mgbtn" aria-haspopup="menu" aria-expanded="false" title="library management tools">manage</a><div id="mgmenu" role="menu">
+  <h1>rune</h1><span class="tabs"><a id="tabc" class="on">collection</a><a id="tabp">playlists</a><a id="tabf" title="find an artist, album or song on MusicBrainz and import it from YouTube">find music</a></span><div id="mgd"><a id="mgbtn" aria-haspopup="menu" aria-expanded="false" title="library management tools">manage</a><div id="mgmenu" role="menu">
     <a id="rescan" title="rescan the library for new files">↻ rescan library</a><a id="impbtn" title="import new music: check tags, propose fixes, file it into the library">import new music</a>
     <span class="msep">reports (read-only)</span><a id="chkbtn" title="tracks missing tags or covers">missing tags</a><a id="clbtn" title="duplicates, album artists, titles, track numbers, names, stale rules, cover art, file integrity, loudness, playlist orphans">library checks</a></div></div>
   <div id="gdd"><button id="gbtn" aria-haspopup="listbox" aria-expanded="false" title="show only one genre">all genres</button><div id="glist" role="listbox" tabindex="-1"></div></div>
@@ -229,9 +284,18 @@
   <section class="col" id="albumscol"><h2>albums</h2><div class="list" id="albums"></div></section>
   <section class="col"><h2>songs</h2><div id="selbar"></div><div class="list" id="songs"></div></section>
 </main>
+<section id="find" data-mode="wish"><div id="fnav"><a id="fnwish" class="on" title="songs and albums you want: missing from your Spotify playlists, plus the ones you added by hand">wishlist <small id="fnwn"></small></a><a id="fnsearch" title="search MusicBrainz for an artist, album or song">search for music</a></div>
+  <div id="fwish"><div class="wsum" id="wsum">loading the wishlist…</div><div class="wbar" id="wbar"></div><div id="wlist"></div></div>
+  <div id="fbar"><input id="fq" type="search" placeholder="artist name" autocomplete="off"><button id="fgo" class="go">search</button><span id="fmsg">search MusicBrainz for an artist, pick an album, then import a song or the whole album from YouTube</span></div>
+  <div id="fcols"><section class="col"><h2>artists</h2><div class="list" id="fart"></div></section><section class="col"><h2>albums</h2><div id="ftypes"></div><div class="list" id="falb"></div></section><section class="col"><h2>tracks</h2><div id="fhead"></div><div class="list" id="ftr"></div></section></div></section>
 <a id="devbtn" title="devices: what is plugged in, what is on it, send music to it">devices</a>
 <div id="tray"></div>
 <div id="dev"><div id="devhd"><h2>devices</h2><button id="devref" title="look for devices again">↻ detect</button><button id="devx" title="close">✕</button></div><div id="devbody"></div></div>
+<div id="ytmenu"></div>
+<div id="ytpill"><span id="ytpilltx"></span><button id="ytpillgo">open</button></div>
+<div id="yapill"><span id="yapilltx"></span><button id="yapillgo">open</button></div>
+<div id="ya"><div id="yabox" role="dialog" aria-label="auto import from YouTube"><h2 id="yatitle">Auto import</h2><div class="sub" id="yasub"></div><div id="yabody"></div><div id="yafoot"></div></div></div>
+<div id="yt"><div id="ytbox" role="dialog" aria-label="import from YouTube"><h2 id="yttitle">import from YouTube</h2><div class="sub" id="ytsub"></div><div id="ytbody"></div><div id="ytfoot"></div></div></div>
 <div id="menu"></div>
 <div id="ge"><div id="gebox" role="dialog" aria-label="edit genres"><h2 id="getitle">genres</h2><div class="sub" id="gesub"></div><div id="gebody"></div><div id="gefoot"><span class="st" id="gest"></span><button id="gevoc">vocabulary…</button><button id="gepv">preview tag changes</button><button id="gesave" class="go">save</button><button id="geclose">close</button></div></div></div>
 <div id="cl"><div id="clbox"><h2>library checks</h2><div class="sub" id="clsub"></div><div id="cltabs"></div><div id="clres"></div><button id="clclose">close</button></div></div>
@@ -334,8 +398,9 @@ function syncHearts() {
 $('nowheart').onclick = () => { const t = byId[queue[st.pos]]; if (t) toggleHeart(t); };
 
 function setView(v) {
-  view = v; document.body.classList.toggle('pv', v === 'playlists');
-  $('tabc').classList.toggle('on', v === 'collection'); $('tabp').classList.toggle('on', v === 'playlists');
+  view = v; document.body.classList.toggle('pv', v === 'playlists'); document.body.classList.toggle('fv', v === 'find');
+  $('tabc').classList.toggle('on', v === 'collection'); $('tabp').classList.toggle('on', v === 'playlists'); $('tabf').classList.toggle('on', v === 'find');
+  if (v === 'find') { findMode(F.mode); return; }
   $('h1c').textContent = v === 'playlists' ? 'playlists' : 'artists';
   if (v === 'playlists') { loadPls(); if (!selPl) selPl = FAV; openPl(selPl); } else draw();
 }
@@ -510,7 +575,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && ge) closeG
 $('ge').onclick = e => { if (e.target === $('ge')) closeGe(); };
 $('chkbtn').onclick = async () => { $('ck').classList.add('show'); $('cksub').textContent = 'checking…'; ckData = await (await fetch('/api/check/metadata')).json(); drawCheck(); };
 // cleanup scans (#69 duplicates, #70 albums, #71 album artists): read-only worklists; fixes via `rune tags` / cleanup.json
-const CL = {duplicates: 'duplicate tracks', albums: 'duplicate & split albums', albumartists: 'album artists', titles: 'titles & albums', tracknumbers: 'track numbers', names: 'file & folder names', rules: 'stale rules', covers: 'cover art', integrity: 'file integrity', loudness: 'loudness', orphans: 'playlist orphans', wanted: 'to buy (missing from library)'}; let clKind = 'duplicates', clData = {};
+const CL = {duplicates: 'duplicate tracks', albums: 'duplicate & split albums', albumartists: 'album artists', titles: 'titles & albums', tracknumbers: 'track numbers', names: 'file & folder names', rules: 'stale rules', covers: 'cover art', integrity: 'file integrity', loudness: 'loudness', orphans: 'playlist orphans'}; let clKind = 'duplicates', clData = {};
 function drawCl() {
   const d = clData[clKind], el = $('clres'), tabs = $('cltabs'); tabs.textContent = '';
   for (const k in CL) { const a = document.createElement('a'); const c = (clData[k] || {}).counts; a.textContent = CL[k] + (c ? ' ' + (k === 'albums' ? c.edition_variants + c.split_albums + c.mixed_folders : k === 'duplicates' ? c.songs_duplicated : k === 'albumartists' ? c.albums : c.items) : ''); a.className = k === clKind ? 'on' : ''; a.onclick = () => { clKind = k; loadCl(); }; tabs.append(a); }
@@ -522,13 +587,12 @@ function drawCl() {
   else if (clKind === 'albums') h = `<div class="d"><b>one album, several tags (${d.editions.length})</b></div>` + d.editions.slice(0, 200).map(e => `<div class="d">${esc(e.artist)} — ${e.variants.map(v => esc(v.album) + ' <small>(' + v.tracks + ')</small>').join(' | ')}<br><small>${esc(e.suggest)}</small></div>`).join('') +
     `<div class="d"><b>one album, several folders (${d.split.length})</b></div>` + d.split.slice(0, 200).map(e => `<div class="d">${esc(e.artist)} — ${esc(e.album)} <small>${e.folders.map(f => esc(f.folder) + ' (' + f.tracks + ')').join('; ')}</small></div>`).join('') +
     `<div class="d"><b>folders mixing albums (${d.mixed.length})</b></div>` + d.mixed.slice(0, 200).map(m => `<div class="d">${esc(m.folder)} <small>${m.tracks} tracks · ${m.albums} albums · ${m.kind}</small>` + m.groups.slice(0, 12).map(g => `<br><small>${esc(g.artist)} — ${esc(g.album)} (${g.tracks}) → ${esc(g.target)}</small>`).join('') + '</div>').join('');
-  else if (clKind === 'wanted') h = `<div class="d"><b>${d.missing_songs} songs from ${d.playlists} Spotify playlists are not in the library</b> <small>${d.counts.items} albums · ${d.counts.artists} artists · most missing first; compilations last</small></div>` +
-    d.artists.slice(0, 300).map(g => `<div class="d"><b>${esc(g.artist)}</b> <small>${g.missing} missing</small>` + g.albums.map(a => `<br>${esc(a.album)}${a.year ? ' <small>(' + a.year + ')</small>' : ''}: ${a.tracks.map(esc).join(', ')}<br><small>on ${a.playlists.length} playlist${a.playlists.length > 1 ? 's' : ''}: ${a.playlists.slice(0, 4).map(esc).join(', ')} · ${a.owned_album ? 'you own ' + a.owned_album + ' other song(s) from this album' : a.owned_artist ? 'you own ' + a.owned_artist + ' song(s) by this artist' : 'new artist'}</small>`).join('') + '</div>').join('') + (d.artists.length > 300 ? `<div class="d"><small>${d.artists.length - 300} more artists: rune check wanted --all</small></div>` : '');
   else if (d.items) h = d.items.slice(0, 400).map(i => `<div class="d"><small>${esc(i.kind)}</small> <b>${esc(i.where)}</b><br>${esc(i.what)}<br><small>→ ${esc(i.suggest)}</small>${i.fix ? `<br><small><code>${esc(i.fix)}</code></small>` : ''}</div>`).join('') + (d.items.length > 400 ? `<div class="d"><small>${d.items.length - 400} more: use  rune check ${clKind} --all</small></div>` : '') +
     (d.notes || []).map(n => `<div class="d"><small>${esc(n)}</small></div>`).join('');
   else h = d.albums.slice(0, 300).map(a => `<div class="d"><b>${esc(a.album)}</b> <small>${esc(a.folder)} · ${a.tracks} tracks · ${a.kind}</small><br>suggest album artist: <b>${esc(a.suggested || '?')}</b> <small>${esc(a.problems.join('; '))}</small></div>`).join('');
   el.innerHTML = h || '<div class="empty">nothing found</div>';
 }
+
 // in-page apply (#92): accept / edit / skip, then 'apply accepted'. The server re-runs the check and applies only what is still suggested.
 const ACT = {titles: 1, tracknumbers: 1, rules: 1}; let clAcc = {}, clVal = {}, clMsg = '', clBatches = [];
 const ikey = i => [i.where, i.what, i.suggest].join(' | ');
@@ -1207,6 +1271,515 @@ document.addEventListener('keydown', e => {
   if ((e.ctrlKey || e.metaKey) && e.key === 'a' && view === 'collection' && shown.length) { e.preventDefault(); msel = new Set(shown.map(t => t.id)); return paintSel(); }
   if (e.code === 'Space') { e.preventDefault(); $('pp').click(); }
 });
+
+// ---- YouTube import (#105): right-click in the to-buy list and the find-music page open the same panel.
+// The server (ytweb.py) holds one import task at a time; the page only shows it: setup -> (poll) working -> review (low confidence only) -> done.
+// Nothing is imported without the user pressing the button: links are pasted or picked from suggestions, never taken automatically.
+const YT = {mode: 'song', ident: {}, opts: {}, cands: [], pick: '', sug: null, msg: '', deps: null, task: null, timer: null, edits: {}, map: {}, dirty: false, shown: '', seen: ''};
+const yj = async (path, body) => {
+  try { const r = await fetch(path, body === undefined ? {} : {method: 'POST', body: JSON.stringify(body)}); return {ok: r.ok, d: await r.json().catch(() => ({error: 'the server sent no usable answer'}))}; }
+  catch (e) { return {ok: false, d: {error: 'could not reach the server: ' + e}}; }
+};
+const ytFmt = s => s ? mmss(s) : '?:??';
+const OWN = {owned: ['fin', 'you own this'], youtube: ['yt', 'you have a YouTube version'], partial: ['have', 'partly in your library']};
+const ownChip = (o, approx) => { const c = OWN[o && o.status]; if (!c) return ''; const lab = o.status === 'partial' ? `${o.owned}/${o.total} in your library` : c[1];
+  return `<span class="wch ${c[0]}" title="${approx ? 'judged by the album folder; open the album for the exact answer' : ''}">${lab}</span>`; };
+const PHASES = {listing: 'reading the playlist', downloading: 'downloading from YouTube', matching: 'matching with MusicBrainz', filing: 'filing into the library', starting: 'starting'};
+const KIND_HELP = {removed: 'the video was removed or is private: pick another upload', geo: 'blocked in your country', 'age-gate': 'age-restricted: pick another upload',
+  'rate-limit': 'YouTube is rate-limiting: wait a few minutes and retry', extractor: 'yt-dlp could not read the page (403 / format): update yt-dlp and check deno, then retry', cancelled: 'cancelled', unknown: 'unknown failure: retry'};
+
+function ytShow(on) { $('yt').classList.toggle('show', on); if (!on) ytPill(); }
+async function ytOpen(mode, ident, opts) {
+  Object.assign(YT, {mode, ident: {...ident}, opts: opts || {}, cands: [], pick: (opts || {}).release || '', sug: null, msg: '', edits: {}, map: {}, dirty: false});
+  $('ytbody').textContent = ''; YT.shown = ''; ytShow(true);
+  const t = await yj('/api/yt/task');
+  if (t.ok && ['working', 'review'].includes(t.d.state)) { YT.task = t.d; ytTaskView(); return; }      // an import is already on its way: show it
+  YT.task = null;
+  drawSetup();
+  yj('/api/yt/deps').then(r => { YT.deps = r.d; if ($('ytdeps')) drawDeps(); });
+  ytResolve();
+}
+function drawDeps() {
+  const d = YT.deps, el = $('ytdeps'); if (!el) return;
+  el.innerHTML = d && !d.ok ? `<div class="ytban bad"><b>YouTube downloads will not work yet</b><br>${(d.problems || []).map(esc).join('<br>')}<br><small>${esc(d.hint || '')}</small></div>`
+    : d && d.ytdlp && d.ytdlp.old ? `<div class="ytban">${esc(d.problems.join('; '))}<br><small>${esc(d.hint)}</small></div>` : '';
+  ytCanGo();
+}
+function drawSetup() {
+  const song = YT.mode === 'song', i = YT.ident;
+  $('yttitle').textContent = song ? 'Import from YouTube' : 'Import album from YouTube';
+  $('ytsub').textContent = song ? 'Tags come from your Spotify list and MusicBrainz, never from the video title. Nothing is imported until you pick a link and press import.'
+    : 'Everything missing on this album is imported from a playlist (or one link per track); the track list comes from MusicBrainz.';
+  $('ytbody').innerHTML = `<div id="ytdeps"></div>
+    <div class="ytf"><label>artist</label><input id="yta" value="${esc(i.artist || '')}">${song ? `<label>song</label><input id="ytt" value="${esc(i.title || '')}">` : ''}
+      <label>album</label><input id="ytal" value="${esc(i.album || '')}"><label>release</label><div><select id="ytrel"></select> <button id="ytlook">look up again</button><div><small id="ytrelmsg"></small></div></div></div>
+    <div class="ytf"><label>${song ? 'video link' : 'playlist link'}</label>${song ? '<input id="ytlink" placeholder="paste a YouTube video link">' : '<textarea id="ytlink" placeholder="paste a YouTube playlist link (or one video link per line, in track order)"></textarea>'}</div>
+    <div class="dact"><button id="ytsugbtn">Suggest a link</button><small id="ytsugmsg">searches YouTube; you pick the one to use</small></div><div id="ytsug"></div>`;
+  $('ytfoot').innerHTML = '<span class="st" id="ytst"></span><button id="ytclose">close</button><button class="go" id="ytgo">import</button>';
+  $('ytclose').onclick = () => ytShow(false); $('ytgo').onclick = ytStart; $('ytsugbtn').onclick = ytSuggest; $('ytlook').onclick = () => { YT.pick = ''; ytResolve(); };
+  for (const id of ['yta', 'ytt', 'ytal']) if ($(id)) $(id).oninput = () => { YT.ident = {artist: $('yta').value, title: $('ytt') ? $('ytt').value : '', album: $('ytal').value}; };
+  $('ytlink').oninput = ytCanGo; $('ytrel').onchange = () => { YT.pick = $('ytrel').value; };
+  drawDeps(); drawRel(); ytCanGo(); if (YT.sug) drawSug();
+}
+const ytLink = () => $('ytlink') ? $('ytlink').value.trim() : '';
+function ytCanGo() { const b = $('ytgo'); if (!b) return; const ok = /^https?:\/\//.test(ytLink().split('\n')[0] || '') && (!YT.deps || YT.deps.ok); b.disabled = !ok;
+  $('ytst').textContent = !ytLink() ? 'paste a link or use Suggest a link' : (YT.deps && !YT.deps.ok ? 'fix the problem above first' : ''); }
+function relLabel(c) { return `${c.title} — ${c.artist}${c.year ? ' (' + c.year + ')' : ''}` + [c.type, c.status && c.status !== 'Official' ? c.status : '', c.country, c.discs > 1 ? c.discs + ' discs' : '', (c.tracks || c.track_total) ? (c.tracks || c.track_total) + ' tracks' : '', c.album_match ? 'the album your list names' : ''].filter(Boolean).map((x, n) => n ? ' · ' + x : '').join(''); }
+function drawRel() {
+  const sel = $('ytrel'); if (!sel) return;
+  let list = YT.opts.pressings && YT.mode === 'album' ? YT.opts.pressings.map(p => ({mbid: p.mbid, title: p.title, artist: YT.ident.artist, year: p.year, country: p.country, tracks: p.tracks, discs: p.discs, type: p.format || ''})) : YT.cands;
+  if (YT.pick && !list.some(c => c.mbid === YT.pick) && YT.opts.relLabel) list = [{mbid: YT.pick, title: YT.opts.relLabel, artist: ''}, ...list];
+  sel.innerHTML = (list.length ? '' : '<option value="">no MusicBrainz release found</option>') + list.map(c => `<option value="${esc(c.mbid)}">${esc(c.artist ? relLabel(c) : c.title)}</option>`).join('');
+  if (!YT.pick && list.length) YT.pick = list[0].mbid; sel.value = YT.pick;
+  $('ytrelmsg').textContent = YT.resolving ? 'asking MusicBrainz…' : YT.relErr ? YT.relErr : list.length > 1 ? 'more than one release matches (single / deluxe / compilation): pick the one this should be filed on' : list.length ? '' : 'no match: the Spotify data will be used and the file marked unmatched';
+  $('ytrelmsg').className = YT.relErr ? 'yterr' : '';
+}
+async function ytResolve() {
+  const i = YT.ident; YT.resolving = true; YT.relErr = ''; drawRel();
+  const r = await yj('/api/yt/resolve', {artist: i.artist, title: YT.mode === 'song' ? i.title : '', album: i.album, release: YT.mode === 'album' && !YT.opts.pressings ? YT.pick : ''});
+  YT.resolving = false;
+  if (!r.ok) YT.relErr = 'MusicBrainz lookup failed: ' + r.d.error + ' (try again)'; else { YT.cands = r.d.candidates; if (!YT.pick || YT.mode === 'album' && !YT.opts.pressings) YT.pick = YT.pick || r.d.release; }
+  drawRel();
+}
+async function ytSuggest() {
+  const i = YT.ident, song = YT.mode === 'song', c = YT.cands.find(x => x.mbid === YT.pick);
+  $('ytsugbtn').disabled = true; $('ytsugmsg').textContent = 'searching YouTube… (this takes a few seconds)'; YT.sug = null; $('ytsug').textContent = '';
+  const r = await yj('/api/yt/find', song ? {artist: i.artist, title: i.title, album: i.album, length: c && c.length_ms ? c.length_ms / 1000 : ''} : {artist: i.artist, album: i.album, release: YT.pick});
+  $('ytsugbtn').disabled = false;
+  if (!r.ok) { $('ytsugmsg').innerHTML = `<span class="yterr">${esc(r.d.error)}</span>${r.d.hint ? ' <small>' + esc(r.d.hint) + '</small>' : ''}. You can still paste a link.`; return; }
+  $('ytsugmsg').textContent = 'suggestions only: you pick the one to use'; YT.sug = r.d; drawSug();
+}
+function drawSug() {
+  const s = YT.sug, el = $('ytsug'); if (!el || !s) return;
+  el.innerHTML = s.candidates.map((c, n) => `<div class="ytsug"><div class="h"><b>${esc(c.title)}</b><span class="cf ${c.confidence}">${c.confidence} confidence</span></div>
+    <small>${esc(c.kind === 'playlist' ? 'playlist' : c.kind === 'album-video' ? 'one video for the whole album' : 'video')} · ${esc(c.uploader || '?')} · ${ytFmt(c.duration)}${c.counts ? ` · ${c.counts.ok}/${c.counts.tracks} tracks match` + (c.counts.off ? `, ${c.counts.off} off` : '') + (c.counts.missing ? `, ${c.counts.missing} missing` : '') + (c.counts.extra ? `, ${c.counts.extra} left out` : '') : ''}</small>
+    <ul>${c.reasons.map(r => `<li>${esc(r)}</li>`).join('')}</ul>${c.importable === false ? '<small>not importable: a single long video is not split into tracks</small>' : `<button data-u="${n}">use this link</button>`}
+    <a href="${esc(c.url)}" target="_blank" rel="noopener" style="color:var(--accent2);margin-left:10px;font-size:13px">open on YouTube</a></div>`).join('') +
+    (s.candidates.length ? '' : '<div class="empty">nothing found</div>') +
+    (s.fallback ? `<div class="ytban"><b>${esc(s.fallback.reason)}</b><br><small>${esc(s.fallback.hint)}</small></div>` : '') + (s.errors.length ? `<small>search problems: ${esc(s.errors.join('; '))}</small>` : '');
+  el.querySelectorAll('button[data-u]').forEach(b => b.onclick = () => { $('ytlink').value = s.candidates[b.dataset.u].url; ytCanGo(); $('ytlink').scrollIntoView({block: 'nearest'}); });
+}
+async function ytStart() {
+  const i = YT.ident, song = YT.mode === 'song', links = ytLink().split('\n').map(x => x.trim()).filter(Boolean);
+  $('ytgo').disabled = true;
+  const r = await yj('/api/yt/import/' + YT.mode, song ? {url: links[0], artist: i.artist, title: i.title, album: i.album, release: YT.pick} : {urls: links, artist: i.artist, album: i.album, release: YT.pick});
+  if (!r.ok) { $('ytst').innerHTML = `<span class="yterr">${esc(r.d.error)}</span>${r.d.hint ? '<br><small>' + esc(r.d.hint) + '</small>' : ''}`; $('ytgo').disabled = false; return; }
+  YT.task = r.d; YT.edits = {}; YT.map = {}; YT.dirty = false; YT.shown = ''; ytTaskView();
+}
+
+// ---- the running / reviewed / finished task
+function ytPoll() { clearTimeout(YT.timer); YT.timer = setTimeout(async () => { const r = await yj('/api/yt/task'); if (r.ok) ytGot(r.d); if (YT.task && YT.task.state === 'working') ytPoll(); else ytPill(); }, 900); }
+function ytGot(t) {
+  const prev = YT.task && YT.task.state; YT.task = t;
+  if (t.state !== prev && ['done', 'undone'].includes(t.state)) ytChanged();
+  if ($('yt').classList.contains('show')) ytTaskView(); ytPill();
+}
+function ytPill() {
+  const t = YT.task, show = t && !$('yt').classList.contains('show') && ['working', 'review'].includes(t.state) || (t && t.state === 'done' && YT.seen !== t.id && !$('yt').classList.contains('show'));
+  $('ytpill').classList.toggle('show', !!show);
+  if (show) $('ytpilltx').textContent = t.state === 'working' ? `YouTube import: ${PHASES[t.phase] || t.phase}${t.progress && t.progress.of ? ' ' + t.progress.n + '/' + t.progress.of : ''}` : t.state === 'review' ? 'YouTube import: waiting for your review' : 'YouTube import finished';
+}
+$('ytpillgo').onclick = () => { YT.shown = ''; ytShow(true); ytTaskView(); };
+function ytTaskView() {
+  const t = YT.task; if (!t || t.state === 'idle') return drawSetup();
+  if (t.state === 'working') ytPoll();
+  const key = t.state + '|' + t.phase + '|' + (t.progress && t.progress.n) + '|' + t.updated + '|' + (t.fetch && t.fetch.progress) + '|' + (t.fetch && t.fetch.done) + '|' + ytRetrying(t.fetch).map(x => x.id + x.attempt).join();
+  if (key === YT.shown && t.state === 'review') return; YT.shown = key;
+  const a = t.args || {}, song = t.kind === 'song', who = song ? `${a.artist} — ${a.title}` : `${a.artist} — ${a.album}`;
+  $('yttitle').textContent = song ? 'Import from YouTube' : 'Import album from YouTube'; $('ytsub').textContent = who;
+  ({working: ytWorking, review: ytReview, done: ytDone, failed: ytFailed, cancelled: ytCancelled, undone: ytUndone}[t.state] || ytFailed)(t);
+}
+function ytFoot(html, st) { $('ytfoot').innerHTML = `<span class="st">${st || ''}</span>${html}`; }
+const ytAct = (id, fn) => { const b = $(id); if (b) b.onclick = fn; };
+const ytRetrying = f => ((f && f.tracks) || []).filter(x => x.state === 'retrying');
+function ytWorking(t) {
+  const f = t.fetch, p = t.progress || {}, frac = f && f.progress ? f.progress : 0;
+  const pct = p.of ? Math.round(((p.n - 1) + frac) / p.of * 100) : Math.round(frac * 100);
+  $('ytbody').innerHTML = `<div style="padding:10px 0"><b>${esc(PHASES[t.phase] || t.phase)}</b>${p.of ? ` <small>video ${p.n} of ${p.of}</small>` : ''}</div>
+    <div class="ytprog"><i style="width:${pct}%"></i></div><small>${esc(p.title || (f && f.current) || '')}</small>
+    ${ytRetrying(f).length && !(t.plan && t.plan.tracks) ? '<div class="ytban">' + ytRetrying(f).map(x => 'retrying (' + x.attempt + ' of ' + x.attempts + '): ' + esc(x.error || '')).join('<br>') + '</div>' : ''}${t.plan && t.plan.tracks ? ytTrackLines(t.plan.tracks, ytRetrying(f)) : ''}${f && f.failed && f.failed.length ? '<div class="ytban">' + f.failed.map(x => esc((x.title || x.id) + ': ' + x.error)).join('<br>') + '</div>' : ''}`;
+  ytFoot('<button id="ytclose">hide</button><button id="ytcancel">cancel</button>', 'you can hide this: the import keeps running');
+  ytAct('ytclose', () => ytShow(false)); ytAct('ytcancel', async () => { $('ytcancel').disabled = true; const r = await yj('/api/yt/import/cancel', {}); if (r.ok) ytGot(r.d); });
+}
+const trState = {pending: 'waiting', downloading: 'downloading', done: 'downloaded', failed: 'failed', skipped: '', filed: 'filed'};
+function ytTrackLines(tr, retry) {
+  const rt = r => (retry || []).find(x => r.video && x.id === r.video.id);
+  return '<div style="margin-top:10px">' + tr.filter(r => r.status === 'new' || r.state === 'failed').map(r => `<div class="ytrw" style="grid-template-columns:34px 1fr 140px"><small>${esc(r.ref)}</small><span class="nm">${esc(r.title)}</span><small class="${r.state === 'failed' ? 'off' : ''}">${rt(r) ? 'retrying (' + rt(r).attempt + ' of ' + rt(r).attempts + ')' : esc(trState[r.state] || r.state)}${r.state === 'failed' ? ' (' + esc(r.kind) + ')' : ''}</small></div>`).join('') + '</div>';
+}
+function ytReasons(t) { const p = t.plan; return (p.reasons || []).length ? `<div class="ytban"><b>This one needs a look before it is filed</b><br>${p.reasons.map(x => '• ' + esc(x)).join('<br>')}</div>` : `<div class="ytban" style="background:#7dd87d22;border-color:#7dd87d">Nothing left to check: this matches MusicBrainz cleanly now. Press the button to file it.</div>`; }
+function ytReview(t) {
+  const p = t.plan, song = t.kind === 'song';
+  const rels = (p.candidates || []).map(c => `<option value="${esc(c.mbid)}">${esc(relLabel(c))}</option>`).join('');
+  if (song) {
+    const tg = p.tags, ed = p.editable.map(k => `<label>${k}</label><input data-k="${k}" value="${esc(YT.edits[k] ?? tg[k] ?? '')}">`).join('');
+    $('ytbody').innerHTML = ytReasons(t) + `<div class="ytf"><label>video</label><small>${esc(p.video.title || '')} · ${esc(p.video.uploader || '')} · ${ytFmt(p.video.duration)} <i>(shown for checking only: never used for tags)</i></small>
+      <label>release</label><div><select id="ytrel2">${rels || '<option value="">no MusicBrainz match: using the Spotify data</option>'}</select></div>${ed}<label>goes to</label><small>${esc(p.dest)}</small></div>
+      ${p.exists ? '<div class="ytban bad">a file with this name is already in the library: filing would be skipped</div>' : ''}`;
+    if ($('ytrel2')) $('ytrel2').value = p.release;
+    $('ytbody').querySelectorAll('input[data-k]').forEach(i => i.oninput = () => { YT.edits[i.dataset.k] = i.value; YT.dirty = true; $('ytreplan').disabled = false; $('ytfile').disabled = true; });
+    if ($('ytrel2')) $('ytrel2').onchange = () => { YT.dirty = true; $('ytreplan').disabled = false; $('ytfile').disabled = true; };
+    ytFoot('<button id="ytcancel">cancel</button><button id="ytreplan" disabled>update plan</button><button class="go" id="ytfile">file it as shown</button>', 'the downloaded file is kept until you decide');
+    ytAct('ytreplan', () => ytReplan({release: $('ytrel2') ? $('ytrel2').value : '', edits: YT.edits}));
+  } else ytReviewAlbum(t);
+  ytAct('ytfile', async () => { $('ytfile').disabled = true; const r = await yj('/api/yt/import/confirm', {}); if (r.ok) { YT.shown = ''; ytGot(r.d); } else alert(r.d.error); });
+  ytAct('ytcancel', async () => { const r = await yj('/api/yt/import/cancel', {}); if (r.ok) ytGot(r.d); });
+}
+async function ytReplan(body) {
+  $('ytreplan') && ($('ytreplan').disabled = true); const r = await yj('/api/yt/import/replan', body);
+  if (!r.ok) { alert(r.d.error); $('ytreplan') && ($('ytreplan').disabled = false); return; } YT.dirty = false; YT.shown = ''; ytGot(r.d);
+}
+function ytReviewAlbum(t) {
+  const p = t.plan, vids = p.videos, tr = p.tracks, byPos = {};
+  tr.forEach(r => { if (r.video) byPos[r.video.pos] = r; });
+  const mixOn = p.mix && p.mix.length;
+  const kinds = [['album', 'one album'], ['various', 'a Various Artists compilation'], ['songs', 'individual songs (each on its own)']];
+  YT.map = {...(p.mapping || {}), ...YT.map};
+  const vrows = vids.map(v => { const cur = byPos[v.pos], ex = p.extras.find(e => e.pos === v.pos);
+    return `<div class="ytrw${ex && ex.left_out ? ' xo' : ''}"><small>${v.pos}</small><span class="nm" title="${esc(v.title)}">${esc(v.title)} <small>${esc(v.uploader || '')} ${ytFmt(v.duration)}</small></span>
+      <select data-v="${v.pos}"><option value="">${cur ? 'automatic: ' + esc(cur.ref + ' ' + cur.title) : 'left out (no matching track)'}</option><option value="skip">leave this video out</option>${tr.map(r => `<option value="${esc(r.ref)}">${esc(r.ref + ' ' + r.title)}</option>`).join('')}</select>
+      <small class="${cur && cur.diff != null && Math.abs(cur.diff) > 5 ? 'off' : ''}">${cur && cur.diff != null ? (cur.diff > 0 ? '+' : '') + cur.diff + ' s' : ''}</small></div>`; }).join('');
+  $('ytbody').innerHTML = (p.matched ? ytReasons(t) : `<div class="ytban bad"><b>MusicBrainz has no such release</b><br>${(p.reasons || []).map(esc).join('<br>')}</div>`) +
+    (mixOn ? `<div class="ytban"><b>Is this one album?</b> ${p.mix.map(esc).join('; ')}<br>${kinds.map(([k, l]) => `<label style="margin-right:14px"><input type="radio" name="ytkind" value="${k}" ${p.kind_chosen && p.kind === k ? 'checked' : ''}> ${l}</label>`).join('')}</div>` : '') +
+    (p.matched ? `<div class="ytf"><label>release</label><div><select id="ytrel2">${(p.candidates || []).map(c => `<option value="${esc(c.mbid)}">${esc(relLabel(c))}</option>`).join('')}</select></div></div>
+    <div><b>${esc(p.album.title || '')}</b> <small>${esc(p.album.artist || '')} ${esc(p.album.year || '')} · ${p.counts.tracks} tracks: ${p.counts.new} to import, ${p.counts.owned} owned, ${p.counts.owned_youtube} YouTube copies, ${p.counts.missing} without a video</small></div>
+    <div style="margin:8px 0 2px"><small>which video is which track (change a row to correct the mapping, then update the plan; nothing is downloaded until you file it)</small></div>${vrows}
+    ${tr.filter(r => r.status === 'no-video').map(r => `<div class="ytrw xo" style="grid-template-columns:34px 1fr"><small>${esc(r.ref)}</small><span class="nm off">${esc(r.title)} — no video</span></div>`).join('')}` : '');
+  if ($('ytrel2')) { $('ytrel2').value = p.release; $('ytrel2').onchange = () => ytReplan({release: $('ytrel2').value}); }
+  $('ytbody').querySelectorAll('select[data-v]').forEach(s => { s.value = YT.map[s.dataset.v] || ''; s.onchange = () => { s.value ? YT.map[s.dataset.v] = s.value : delete YT.map[s.dataset.v]; YT.dirty = true; $('ytreplan').disabled = false; $('ytfile').disabled = true; }; });
+  $('ytbody').querySelectorAll('input[name=ytkind]').forEach(r => r.onchange = () => ytReplan({kind: r.value}));
+  ytFoot(`<button id="ytback">${p.matched ? '' : 'back to the form'}</button><button id="ytcancel">cancel</button>${p.matched ? '<button id="ytreplan" disabled>update plan</button>' : ''}<button class="go" id="ytfile" ${p.matched ? '' : 'disabled'}>download &amp; file</button>`, '');
+  if (p.matched) $('ytback').remove(); else ytAct('ytback', async () => { await yj('/api/yt/import/dismiss', {}); YT.task = null; drawSetup(); ytResolve(); });
+  ytAct('ytreplan', () => ytReplan({mapping: Object.fromEntries(Object.entries(YT.map).filter(([, v]) => v))}));
+}
+function ytDone(t) {
+  const r = t.result || {}, p = t.plan || {}, n = r.done || 0, song = t.kind === 'song', failed = p.failed || [];
+  YT.seen = t.id;
+  const owned = (r.owned || []);
+  $('ytbody').innerHTML = `<div style="padding:10px 0;font-size:16px">${n ? `<b class="gain">Filed ${n} ${n === 1 ? 'track' : 'tracks'}</b>` : '<b>Nothing was filed</b>'}${song ? ` <small>${esc((p.dest || ''))}</small>` : r.dest ? ` <small>${esc(r.dest)}${r.cover ? ' · cover saved' : ''}</small>` : ''}</div>
+    ${song && p.tags ? `<div><small>tagged ${esc(p.tags.title)} · ${esc(p.tags.artist)} · ${esc(p.tags.album || '')}${p.matched ? '' : ' (UNMATCHED: Spotify data, no MusicBrainz match)'} · marked SOURCE=youtube</small></div>` : '<div><small>every file is marked SOURCE=youtube: it does not count as owning the song</small></div>'}
+    ${owned.length ? `<div><small>already in your library, not downloaded: ${owned.map(o => esc(o.title) + (o.youtube ? ' (YouTube copy)' : '')).join(', ')}</small></div>` : ''}
+    ${(r.errors || []).length ? `<div class="ytban bad">${r.errors.map(e => esc(e.error)).join('<br>')}</div>` : ''}
+    ${failed.length ? `<div class="ytban bad"><b>${failed.length} track${failed.length > 1 ? 's' : ''} could not be downloaded</b>${failed.map(f => `<div>${esc(f.ref + ' ' + f.title)} — <span class="off">${esc(f.kind)}</span>: ${esc(f.error)}<br><small>${esc(KIND_HELP[f.kind] || '')}</small></div>`).join('')}${t.hint ? '<small>' + esc(t.hint) + '</small>' : ''}</div>` : ''}`;
+  ytFoot(`<button id="ytclose">close</button>${n ? '<button id="ytundo">undo this import</button>' : ''}${failed.length ? `<button class="go" id="ytretry">retry the ${failed.length} failed</button>` : ''}`, n ? 'it is in the library now; undo removes exactly what this import added' : '');
+  ytAct('ytclose', ytDismissClose); ytAct('ytundo', ytUndo); ytAct('ytretry', ytRetry);
+}
+async function ytUndo() { if (!confirm('Remove what this import added from the library again?')) return; const r = await yj('/api/yt/import/undo', {}); if (r.ok) ytGot(r.d); else alert(r.d.error); }
+async function ytRetry() { YT.shown = ''; const r = await yj('/api/yt/import/retry', {}); if (r.ok) ytGot(r.d); else alert(r.d.error); }
+async function ytDismissClose() { await yj('/api/yt/import/dismiss', {}); YT.task = null; ytShow(false); }
+function ytFailed(t) {
+  $('ytbody').innerHTML = `<div class="ytban bad"><b>The import did not go through</b><br>${esc(t.error || 'unknown error')}${t.hint ? '<br><small>' + esc(t.hint) + '</small>' : ''}</div>
+    ${t.plan && t.plan.failed && t.plan.failed.length ? ytTrackLines(t.plan.tracks) : ''}<small>Nothing was filed. MusicBrainz sometimes answers 503 and YouTube sometimes answers 403: trying again often works.</small>`;
+  ytFoot('<button id="ytclose">close</button><button class="go" id="ytretry">try again</button>', ''); ytAct('ytclose', ytDismissClose); ytAct('ytretry', ytRetry);
+}
+function ytCancelled(t) { $('ytbody').innerHTML = '<div style="padding:10px 0">Cancelled. Nothing was filed and the partial downloads were removed.</div>'; ytFoot('<button id="ytclose">close</button><button id="ytretry">start again</button>', ''); ytAct('ytclose', ytDismissClose); ytAct('ytretry', ytRetry); }
+function ytUndone(t) { $('ytbody').innerHTML = `<div style="padding:10px 0">Removed ${(t.result || {}).undone || 0} file(s) from the library again.</div>`; ytFoot('<button id="ytclose">close</button>', ''); ytAct('ytclose', ytDismissClose); }
+// what changed in the library: the to-buy report and the find page re-ask, the collection reloads
+function ytChanged() {
+  W.d = null; if (view === 'find' && F.mode === 'wish') wishLoad();
+  reloadLib(); if (view === 'find') { findOpenRel(F.rg, F.relId); findDisc(F.art, true); }
+}
+async function ytResume() { const r = await yj('/api/yt/task'); if (r.ok && r.d.state !== 'idle') { YT.task = r.d; if (r.d.state === 'working') ytPoll(); ytPill(); } }
+$('yt').onclick = e => { if (e.target === $('yt')) ytShow(false); };
+$('yt').onkeydown = $('find').onkeydown = e => { e.stopPropagation(); if (e.key === 'Escape' && $('yt').classList.contains('show')) ytShow(false); };
+
+// right-click in the wishlist: the list fires 'wantedmenu' (#106); a song or a one-song album row imports a song, an album row the whole album
+function ytMenuHide() { $('ytmenu').style.display = 'none'; document.querySelectorAll('.wr.ctx').forEach(x => x.classList.remove('ctx')); }
+document.addEventListener('wantedmenu', e => {
+  const {kind, data, x, y, el} = e.detail, items = [];
+  if (kind === 'song' || (kind === 'album' && data.title)) items.push(['Import from YouTube', () => ytOpen('song', {artist: data.artist, title: data.title, album: data.album}, {})]);
+  else if (kind === 'album') items.push(['Import album from YouTube', () => ytOpen('album', {artist: data.artist, album: data.album}, {})], ['(imports everything missing on this album)', null]);
+  if (!items.length) return;
+  e.preventDefault(); ytMenuHide(); el.classList.add('ctx');
+  const m = $('ytmenu'); m.innerHTML = ''; m.style.display = 'block';
+  for (const [label, fn] of items) { const d = document.createElement('div'); d.textContent = label; if (fn) d.onclick = () => { ytMenuHide(); fn(); }; else { d.style.cssText = 'color:var(--muted);font-size:12px;cursor:default;padding-top:0'; d.onmouseenter = () => d.style.background = 'none'; } m.append(d); }
+  m.style.left = Math.min(x, innerWidth - m.offsetWidth - 8) + 'px'; m.style.top = Math.min(y, innerHeight - m.offsetHeight - 8) + 'px';
+});
+document.addEventListener('click', ytMenuHide); document.addEventListener('keydown', e => { if (e.key === 'Escape') ytMenuHide(); }, true);
+
+// ---- find music: artist -> albums -> tracks (MusicBrainz), ownership from the library
+
+// ---- wishlist (#110): what you want and do not have. Computed from your Spotify playlists (songs missing from the library) plus what you added by hand
+// from the search; each song says which playlists it came from and its position there. GET /api/wishlist is the same data as `rune check wanted`.
+// Every row carries stable data-* hooks for the right-click actions (#105): data-kind = artist | album | song, data-id (ar:/al:/t: + key), data-artist,
+// data-album, data-year, and for a song (or a one-song album row) data-uri, data-title, data-status (missing | youtube), data-rel (the YouTube copy).
+// A right-click fires a cancelable 'wantedmenu' event on document ({detail: {kind, id, el, x, y, data}}); a listener that handles it calls preventDefault().
+const W = {d: null, busy: false}, wq = {q: '', st: 'all', own: 'all', pl: '', by: 'artist', sort: 'rank', va: true, open: new Set(), limit: 60};
+async function wishLoad() {
+  if (W.busy) return; W.busy = true;
+  const r = await yj('/api/wishlist'); W.busy = false;
+  if (!r.ok) { $('wsum').textContent = 'could not load the wishlist: ' + (r.d.error || ''); return; }
+  W.d = r.d; $('fnwn').textContent = r.d.missing_songs; drawWish();
+}
+function wantedView(d) {
+  const q = wq.q.trim().toLowerCase(), out = [];
+  for (const g of d.artists) {
+    if (!wq.va && g.va) continue;
+    const albums = [];
+    for (const a of g.albums) {
+      if (wq.own === 'finish' && !a.owned_album) continue;
+      if (wq.own === 'have' && !(a.owned_artist && !a.owned_album)) continue;
+      if (wq.own === 'new' && a.owned_artist) continue;
+      const hit = !q || (g.artist + ' ' + a.album).toLowerCase().includes(q);
+      const songs = a.songs.filter(t => (wq.st === 'all' || t.status === wq.st) && (hit || t.title.toLowerCase().includes(q)) &&
+        (!wq.pl || (wq.pl === '@manual' ? t.manual.length : t.playlists.includes(wq.pl))));
+      if (songs.length) albums.push({a, songs});
+    }
+    if (albums.length) out.push({g, albums, n: albums.reduce((n, x) => n + x.songs.length, 0), pl: Math.max(...albums.map(x => x.a.playlists.length))});
+  }
+  const cmp = (x, y) => x.g.artist.localeCompare(y.g.artist, undefined, {sensitivity: 'base'});
+  if (wq.sort === 'az') out.sort((x, y) => x.g.va - y.g.va || cmp(x, y));
+  else if (wq.sort === 'pl') out.sort((x, y) => x.g.va - y.g.va || y.pl - x.pl || y.n - x.n);
+  return out;                                           // 'rank' keeps the report order: most missing songs, then most playlists
+}
+const wattrs = o => Object.entries(o).filter(([, v]) => v !== undefined && v !== null && v !== '').map(([k, v]) => ` data-${k}="${esc(v)}"`).join('');
+const wown = a => a.owned_album ? `<span class="wch fin">finish it (own ${a.owned_album})</span>` : a.owned_artist ? `<span class="wch have">own ${a.owned_artist} by artist</span>` : `<span class="wch">new artist</span>`;
+const wst = t => t.status === 'youtube' ? '<span class="wch yt" title="only a YouTube copy in the library: still worth buying">YouTube copy</span>' : '';
+const wman = on => on ? '<span class="wch man" title="added by hand from the search">added by hand</span>' : '';
+const wpos = (t, n) => t.placement && t.placement[n] ? ` #${t.placement[n]}` : '';
+// playlist cell of a song: "Mix #4, Road trip #12" (with the position each playlist has it at); of an album: the playlist names
+function wplc(names, t) {
+  if (!names.length) return '<span class="pl"></span>';
+  const txt = names.map(n => n + (t ? wpos(t, n) : '')).join(', ');
+  return `<span class="pl" title="${esc(txt)}">${names.length} playlist${names.length > 1 ? 's' : ''}: ${esc(txt)}</span>`;
+}
+const wrm = songs => { const ids = songs.flatMap(t => t.manual.map(id => [id, songs.length === 1 ? t.title : ''])); return ids.length ? `<button class="wx" data-rm="${esc(JSON.stringify(ids))}" title="take what you added by hand off the wishlist (songs from a playlist stay until you own them)">remove</button>` : ''; };
+function wsongRow(g, a, t, cls) {
+  return `<div class="wr ${cls}"${wattrs({kind: 'song', id: t.id, artist: a.artist, album: a.album, year: a.year, uri: t.uri, title: t.title, status: t.status, rel: t.rel})}><span class="nm" title="${esc(t.title)}">${esc(t.title)} ${wst(t)} ${wman(t.manual.length)}${cls === 'so' ? '' : ` <small>· ${esc(a.artist)}${a.album ? ' — ' + esc(a.album) : ''}</small>`}</span><span class="ct"></span>${wplc(t.playlists, t)}<span class="ow">${wrm([t])}</span></div>`;
+}
+function wishBar(d) {
+  const pls = d.playlist_list.map(p => `<option value="${esc(p.name)}">${esc(p.name)} (${p.songs})</option>`).join('');
+  $('wbar').innerHTML = `<input type="search" id="wq" placeholder="filter artist, album, song" value="${esc(wq.q)}">
+    <select id="wby" title="how to browse"><option value="artist">by artist</option><option value="album">by album</option><option value="song">by song</option></select>
+    <select id="wpl" title="only songs from one playlist (songs show their position there)"><option value="">all playlists</option>${pls}${d.manual_songs ? `<option value="@manual">added by hand (${d.manual_songs})</option>` : ''}</select>
+    <select id="wst"><option value="all">all songs</option><option value="missing">missing</option><option value="youtube">have a YouTube version</option></select>
+    <select id="wown"><option value="all">any ownership</option><option value="finish">finish an album I own</option><option value="have">artist in library, new album</option><option value="new">new artist</option></select>
+    <select id="wsort"><option value="rank">best to buy first</option><option value="pl">most playlists</option><option value="az">A–Z</option></select>
+    <label><input type="checkbox" id="wva"> compilations &amp; soundtracks</label><button id="wexp">expand all</button><button id="wauto" title="work out which songs and albums of the selected playlist are missing, show them as a checklist, then import the confident matches from YouTube on their own">auto import this playlist</button><span class="wn" id="wn"></span>`;
+  $('wby').value = wq.by; $('wpl').value = wq.pl; $('wst').value = wq.st; $('wown').value = wq.own; $('wsort').value = wq.sort; $('wva').checked = wq.va;
+  if ($('wpl').value !== wq.pl) wq.pl = '';
+  const ch = () => { wq.q = $('wq').value; wq.by = $('wby').value; wq.pl = $('wpl').value; wq.st = $('wst').value; wq.own = $('wown').value; wq.sort = $('wsort').value; wq.va = $('wva').checked; wq.limit = 60; wautoBtn(); paintWanted(); };
+  for (const id of ['wq', 'wby', 'wpl', 'wst', 'wown', 'wsort', 'wva']) $(id).oninput = ch;
+  $('wauto').onclick = () => yaPlan(wq.pl); wautoBtn();
+  $('wexp').onclick = () => { const all = $('wexp').textContent === 'expand all'; $('wexp').textContent = all ? 'collapse all' : 'expand all'; wq.open = all ? new Set(wq.view.flatMap(x => x.albums.filter(y => y.songs.length > 1).map(y => y.a.id))) : new Set(); paintWanted(); };
+}
+function drawWish() {
+  const d = W.d; if (!d) return;
+  $('wsum').innerHTML = `<b>${d.missing_songs} songs you want and do not own</b> <small>${d.counts.items} albums · ${d.counts.artists} artists · from ${d.playlists} Spotify playlists${d.manual_songs ? ' + ' + d.manual_songs + ' added by hand' : ''}${d.youtube_songs ? ' · ' + d.youtube_songs + ' have a YouTube copy' : ''}. A YouTube copy does not count as owning a song. Right-click a row to import it from YouTube.</small>`;
+  wishBar(d);
+  const lst = $('wlist');
+  lst.onclick = async e => {
+    const x = e.target.closest('button.wx'), go = e.target.closest('button.wgo');
+    if (x) { for (const [id, title] of JSON.parse(x.dataset.rm)) await yj('/api/wishlist/remove', {id, title}); return wishLoad(); }
+    if (go) { $('fq').value = go.dataset.artist; findMode('search'); return findSearch(); }
+    const r = e.target.closest('.wr.al[data-multi]'); if (!r) return; const id = r.dataset.id; wq.open.has(id) ? wq.open.delete(id) : wq.open.add(id); paintWanted(true);
+  };
+  lst.oncontextmenu = e => {
+    const r = e.target.closest('.wr'); if (!r) return;
+    const ev = new CustomEvent('wantedmenu', {cancelable: true, detail: {kind: r.dataset.kind, id: r.dataset.id, el: r, x: e.clientX, y: e.clientY, data: {...r.dataset}}});
+    if (!document.dispatchEvent(ev)) e.preventDefault();
+  };
+  paintWanted();
+}
+function paintWanted(keep) {
+  const d = W.d, lst = $('wlist'), top = lst.scrollTop; if (!d) return; wq.view = wantedView(d);
+  const total = wq.view.reduce((n, x) => n + x.n, 0); let h = '', shown = 0, units = 'artist';
+  const albumRow = (g, a, songs, indent) => {
+    const yr = a.year ? ` <small>(${esc(a.year)})</small>` : '', plt = a.playlists;
+    if (songs.length === 1) { const t = songs[0];       // one song: a single row that is both the song and its album
+      return `<div class="wr al"${wattrs({kind: 'album', id: a.id, artist: a.artist, album: a.album, year: a.year, uri: t.uri, title: t.title, status: t.status, rel: t.rel})}><span class="nm" title="${esc(t.title)}"><span class="tw"></span>${esc(t.title)} ${wst(t)} ${wman(t.manual.length)} <small>· ${indent ? esc(a.artist) + ' — ' : ''}${esc(a.album || 'no album')}${a.year ? ' (' + esc(a.year) + ')' : ''}</small></span><span class="ct">1 song</span>${wplc(t.playlists, t)}<span class="ow">${indent ? '' : wown(a)}${wrm([t])}</span></div>`; }
+    const op = wq.open.has(a.id), ytn = songs.filter(t => t.status === 'youtube').length;
+    let o = `<div class="wr al" data-multi="1"${wattrs({kind: 'album', id: a.id, artist: a.artist, album: a.album, year: a.year})}><span class="nm" title="${esc(a.album)}"><span class="tw">${op ? '▾' : '▸'}</span>${indent ? esc(a.artist) + ' — ' : ''}${esc(a.album || 'no album')}${yr}${ytn ? ` <span class="wch yt">${ytn} YouTube</span>` : ''} ${wman(songs.some(t => t.manual.length))}</span><span class="ct">${songs.length} songs</span>${wplc(plt)}<span class="ow">${indent ? '' : wown(a)}${wrm(songs)}</span></div>`;
+    if (op) for (const t of songs) o += wsongRow(g, a, t, 'so');
+    return o;
+  };
+  if (wq.by === 'artist') {
+    for (const {g, albums, n} of wq.view.slice(0, wq.limit)) {
+      const yt = albums.reduce((k, x) => k + x.songs.filter(t => t.status === 'youtube').length, 0);
+      h += `<div class="wr ar"${wattrs({kind: 'artist', id: g.id, artist: g.artist})}><span class="nm"><b>${esc(g.artist)}</b></span><span class="ct">${n} song${n > 1 ? 's' : ''}</span><span class="pl"></span><span class="ow">${yt ? `<span class="wch yt">${yt} YouTube</span>` : ''}${g.va ? ' <span class="wch va">compilation</span>' : ''}<button class="wgo" data-artist="${esc(g.artist)}" title="search MusicBrainz for this artist">find more</button></span></div>`;
+      for (const {a, songs} of albums) h += albumRow(g, a, songs, false);
+    }
+    shown = Math.min(wq.limit, wq.view.length); units = 'artist';
+  } else if (wq.by === 'album') {
+    const flat = wq.view.flatMap(x => x.albums.map(y => ({g: x.g, ...y})));
+    if (wq.sort === 'rank') flat.sort((x, y) => y.songs.length - x.songs.length || y.a.playlists.length - x.a.playlists.length);
+    else if (wq.sort === 'pl') flat.sort((x, y) => y.a.playlists.length - x.a.playlists.length || y.songs.length - x.songs.length);
+    else flat.sort((x, y) => x.a.album.localeCompare(y.a.album, undefined, {sensitivity: 'base'}));
+    for (const {g, a, songs} of flat.slice(0, wq.limit)) h += albumRow(g, a, songs, true);
+    shown = Math.min(wq.limit, flat.length); units = 'album'; wq.flatN = flat.length;
+  } else {
+    const flat = wq.view.flatMap(x => x.albums.flatMap(y => y.songs.map(t => ({g: x.g, a: y.a, t}))));
+    const byPos = wq.pl && wq.pl !== '@manual';
+    if (byPos) flat.sort((x, y) => (x.t.placement[wq.pl] || 1e9) - (y.t.placement[wq.pl] || 1e9));      // one playlist chosen: its own order
+    else if (wq.sort === 'az') flat.sort((x, y) => x.t.title.localeCompare(y.t.title, undefined, {sensitivity: 'base'}));
+    else if (wq.sort === 'pl') flat.sort((x, y) => y.t.playlists.length - x.t.playlists.length);
+    for (const {g, a, t} of flat.slice(0, wq.limit)) h += wsongRow(g, a, t, 'al');
+    shown = Math.min(wq.limit, flat.length); units = 'song'; wq.flatN = flat.length;
+  }
+  const count = wq.by === 'artist' ? wq.view.length : wq.flatN;
+  if (count > wq.limit) h += `<div class="wmore"><button id="wmore">show ${Math.min(60, count - wq.limit)} more ${units}s</button> <small>${count - wq.limit} not shown</small></div>`;
+  lst.innerHTML = h || `<div class="empty">${d.missing_songs ? 'nothing matches' : 'nothing on the wishlist: add songs and albums from the search'}</div>`;
+  $('wn').textContent = `${total} song${total == 1 ? '' : 's'}` + (wq.by === 'artist' ? ` · ${wq.view.length} artist${wq.view.length == 1 ? '' : 's'}` : '') + (count > wq.limit ? ` (first ${wq.limit} shown)` : '');
+  if ($('wmore')) $('wmore').onclick = () => { wq.limit += 60; paintWanted(true); };
+  if (keep) lst.scrollTop = top;
+}
+// ---- auto import of a playlist (#112): checklist -> one confirmation -> unattended run -> report. Server: /api/yt/auto/*, ytauto.py
+const YA = {plan: null, run: null, timer: null, seen: '', imported: 0};
+function wautoBtn() { const b = $('wauto'); if (b) { const ok = wq.pl && wq.pl !== '@manual'; b.disabled = !ok; b.title = ok ? 'work out what this playlist is missing, show it as a checklist, then import the confident matches from YouTube on their own' : 'pick one playlist in the playlist filter first'; } }
+function yaShow(on) { $('ya').classList.toggle('show', on); if (!on) yaPill(); }
+const yaName = i => `<b>${esc(i.artist)}</b> — ${esc(i.kind === 'album' ? i.album : i.title)}`;
+async function yaPlan(name) {
+  if (!name) return;
+  YA.run = null; $('yatitle').textContent = 'Auto import: ' + name; $('yasub').textContent = 'working out what this playlist is missing…'; $('yabody').textContent = ''; $('yafoot').innerHTML = '<button id="yaclose">close</button>'; $('yaclose').onclick = () => yaShow(false); yaShow(true);
+  const cur = await yj('/api/yt/auto/status');
+  if (cur.ok && cur.d.state !== 'idle') { YA.run = cur.d; return yaView(); }
+  const r = await yj('/api/yt/auto/plan', {playlist: name});
+  if (!r.ok) { $('yasub').textContent = ''; $('yabody').innerHTML = `<div class="ytban bad">${esc(r.d.error || 'could not build the checklist')}</div>`; return; }
+  YA.plan = r.d; yaDrawPlan();
+}
+function yaDrawPlan() {
+  const p = YA.plan, d = p.deps || {ok: true, problems: []}, its = p.items, lo = p.left_out;
+  const na = its.filter(i => i.kind === 'album').length;
+  $('yasub').textContent = its.length ? `${its.length} item${its.length > 1 ? 's' : ''} missing from the library (${na} album${na == 1 ? '' : 's'}, ${its.length - na} song${its.length - na == 1 ? '' : 's'}). Untick what you do not want.` : '';
+  $('yabody').innerHTML = (d.ok ? '' : `<div class="ytban bad"><b>YouTube downloads will not work yet</b><br>${d.problems.map(esc).join('<br>')}<br><small>${esc(d.hint || '')}</small></div>`)
+    + (its.length ? '' : '<div style="padding:12px 0">Nothing to import: everything on this playlist is already in the library.</div>')
+    + its.map((i, n) => `<label class="yar"><input type="checkbox" data-id="${esc(i.id)}" checked><span>${yaName(i)}${i.year ? ` <small>(${esc(i.year)})</small>` : ''} <small>· ${i.kind === 'album' ? 'album' : 'song'} · #${i.pos < 1e6 ? i.pos : '?'} on the playlist${i.kind === 'song' && i.album ? ' · ' + esc(i.album) : ''}</small>`
+      + (i.kind === 'album' ? `<ul><li>${i.tracks.length} missing from this playlist: ${esc(i.tracks.join(', '))}</li><li>the whole release is imported (what you already own is skipped${i.owned_on_album ? ': you own ' + i.owned_on_album + ' of it' : ''})</li></ul>` : '') + '</span></label>').join('')
+    + (lo.youtube || lo.compilation ? `<p><small>Left out: ${[lo.youtube ? lo.youtube + ' song(s) you already have as a YouTube copy' : '', lo.compilation ? lo.compilation + ' song(s) on compilations / soundtracks (pick those by hand)' : ''].filter(Boolean).join('; ')}.</small></p>` : '')
+    + (its.length ? '<div class="ytban"><b>This is the one confirmation.</b> Nothing is downloaded before you press start. Then it runs on its own, one item at a time, and only imports matches it is confident about (length within tolerance, title and uploader fit, MusicBrainz match). Everything else is listed at the end as “needs you”, with its links, for you to finish by hand. Everything it files can be undone in one step.</div>' : '');
+  const upd = () => { const n = document.querySelectorAll('#yabody .yar input:checked').length; $('yago').disabled = !n || !d.ok; $('yago').textContent = `start (${n} item${n == 1 ? '' : 's'})`; document.querySelectorAll('#yabody .yar').forEach(l => l.classList.toggle('off', !l.querySelector('input').checked)); };
+  $('yafoot').innerHTML = `<span class="st">${its.length ? 'search is paced politely: a few seconds between items' : ''}</span><button id="yaclose">cancel</button>${its.length ? '<button class="go" id="yago">start</button>' : ''}`;
+  $('yaclose').onclick = () => yaShow(false);
+  if (its.length) { $('yabody').onchange = upd; upd(); $('yago').onclick = yaStart; }
+}
+async function yaStart() {
+  const ids = [...document.querySelectorAll('#yabody .yar input:checked')].map(x => x.dataset.id); $('yago').disabled = true;
+  const r = await yj('/api/yt/auto/start', {playlist: YA.plan.playlist, ids});
+  if (!r.ok) { $('yago').disabled = false; return alert(r.d.error + (r.d.hint ? '\n' + r.d.hint : '')); }
+  YA.run = r.d; YA.seen = ''; yaView(); yaPoll();
+}
+function yaPoll() { clearTimeout(YA.timer); YA.timer = setTimeout(async () => { const r = await yj('/api/yt/auto/status'); if (r.ok) yaGot(r.d); if (YA.run && YA.run.state === 'running') yaPoll(); else yaPill(); }, 1500); }
+function yaGot(r) {
+  const prev = YA.run; YA.run = r;
+  if (r.counts && prev && prev.counts && (r.counts.imported !== prev.counts.imported || r.counts.undone !== prev.counts.undone)) ytChanged();
+  if ($('ya').classList.contains('show')) yaView(); yaPill();
+}
+function yaPill() {
+  const r = YA.run, open = $('ya').classList.contains('show'), run = r && r.state === 'running', fin = r && ['done', 'cancelled', 'stopped', 'interrupted'].includes(r.state) && YA.seen !== r.id;
+  $('yapill').classList.toggle('show', !!(r && !open && (run || fin)));
+  if (r && (run || fin)) { const c = r.counts, n = r.items.length, cur = r.items.find(i => i.state === 'working');
+    $('yapilltx').textContent = run ? `Auto import ${c.imported + c.needs_you + c.failed}/${n}${cur ? ': ' + cur.artist + ' — ' + (cur.title || cur.album) : ''}` : `Auto import ${r.state === 'done' ? 'finished' : r.state}: ${c.imported} in, ${c.needs_you} need you`; }
+}
+$('yapillgo').onclick = () => { yaShow(true); yaView(); };
+const yaPh = {searching: 'searching YouTube', downloading: 'downloading'};
+function yaLine(i) {
+  const label = {pending: 'waiting', working: 'now', imported: 'imported', needs_you: 'needs you', failed: 'failed', undone: 'undone'}[i.state] || i.state;
+  return `<div class="yar" style="display:block"><span class="yach ${i.state}">${label}</span>${yaName(i)}${i.kind === 'album' ? ` <small>(${i.tracks.length} on the playlist)</small>` : ''}${i.state === 'imported' ? ` <small>${i.imported} file(s) filed</small>` : ''}</div>`;
+}
+function yaView() {
+  const r = YA.run; if (!r || r.state === 'idle') return;
+  $('yatitle').textContent = 'Auto import: ' + r.playlist;
+  const c = r.counts, n = r.items.length, done = c.imported + c.needs_you + c.failed + (c.undone || 0);
+  if (r.state === 'running') {
+    const cur = r.items.find(i => i.state === 'working'), lv = r.live || {}, pr = lv.progress || {}, fr = lv.fetch && lv.fetch.progress || 0;
+    const pct = Math.round((done + (cur ? (pr.of ? ((pr.n - 1) + fr) / pr.of : fr) * .8 + .1 : 0)) / n * 100);
+    $('yasub').textContent = `${done} of ${n} done · ${c.imported} imported · ${c.needs_you} need you · ${c.failed} failed`;
+    $('yabody').innerHTML = `<div style="padding:10px 0">${cur ? `<b>${cur.artist ? esc(cur.artist) + ' — ' : ''}${esc(cur.title || cur.album)}</b> <small>${esc(yaPh[cur.phase] || cur.phase)}${pr.of ? ' · video ' + pr.n + ' of ' + pr.of : ''}</small>` : '<b>pausing between items…</b>'}</div>
+      <div class="ytprog"><i style="width:${Math.min(100, pct)}%"></i></div>${r.message ? `<div class="ytban">${esc(r.message)}</div>` : ''}${r.items.map(yaLine).join('')}`;
+    $('yafoot').innerHTML = `<span class="st">you can hide this: it keeps running, also after a reload</span><button id="yahide">hide</button><button id="yastop"${r.message ? ' disabled' : ''}>stop after this item</button>`;
+    $('yahide').onclick = () => yaShow(false); $('yastop').onclick = async () => { $('yastop').disabled = true; const x = await yj('/api/yt/auto/cancel', {}); if (x.ok) yaGot(x.d); else alert(x.d.error); };
+    return;
+  }
+  YA.seen = r.id;
+  const by = s => r.items.map((i, k) => [i, k]).filter(([i]) => i.state === s);
+  const imp = by('imported'), need = by('needs_you'), bad = by('failed'), left = by('pending'), gone = by('undone');
+  const head = {done: 'Finished', cancelled: 'Stopped', stopped: 'Stopped', interrupted: 'Interrupted'}[r.state] || r.state;
+  $('yasub').textContent = `${head}: ${c.imported} imported · ${c.needs_you} need you · ${c.failed} failed` + (left.length ? ` · ${left.length} not started` : '');
+  const links = i => (i.links || []).map(l => `<li>[${esc(l.confidence)}] <a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.title || l.url)}</a> <small>${esc(l.uploader || '')}</small> <button data-open="${esc(l.url)}" data-i="${r.items.indexOf(i)}">open in import panel</button></li>`).join('');
+  $('yabody').innerHTML = (r.message ? `<div class="ytban${r.state === 'stopped' ? ' bad' : ''}">${esc(r.message)}</div>` : '')
+    + (need.length ? `<h3>Needs you (${need.length})</h3><small>Not imported: the match was not confident enough to file without you. Finish these in the import panel.</small>` + need.map(([i]) => `<div class="yar" style="display:block">${yaName(i)}<div class="off">${esc(i.reason)}</div>${(i.reasons || []).length ? `<ul>${i.reasons.map(x => '<li>' + esc(x) + '</li>').join('')}</ul>` : ''}<ul>${links(i)}</ul><button data-open="" data-i="${r.items.indexOf(i)}">open in import panel</button></div>`).join('') : '')
+    + (bad.length ? `<h3>Failed (${bad.length})</h3>` + bad.map(([i]) => `<div class="yar" style="display:block">${yaName(i)}<div class="off">${esc(i.error)}</div></div>`).join('') : '')
+    + (imp.length ? `<h3>Imported (${imp.length})</h3>` + imp.map(([i]) => yaLine(i)).join('') : '')
+    + (gone.length ? `<h3>Undone (${gone.length})</h3><small>taken out of the library again</small>` + gone.map(([i]) => yaLine(i)).join('') : '')
+    + (left.length ? `<h3>Not started (${left.length})</h3>` + left.map(([i]) => yaLine(i)).join('') : '');
+  $('yabody').onclick = e => { const b = e.target.closest('button[data-i]'); if (b) yaToPanel(r.items[+b.dataset.i], b.dataset.open); };
+  $('yafoot').innerHTML = `<span class="st"></span><button id="yaclose">close</button>${c.imported ? '<button id="yaundo">undo everything this run filed</button>' : ''}${bad.length ? `<button class="go" id="yaretry">retry the ${bad.length} failed</button>` : ''}${left.length && r.state !== 'done' ? '<button class="go" id="yaresume">resume</button>' : ''}`;
+  $('yaclose').onclick = async () => { const x = await yj('/api/yt/auto/dismiss', {}); YA.run = null; yaShow(false); };
+  if ($('yaundo')) $('yaundo').onclick = async () => { if (!confirm(`Remove the ${c.imported} item(s) this auto run imported from the library again?`)) return; const x = await yj('/api/yt/auto/undo', {}); if (x.ok) yaGot(x.d); else alert(x.d.error); };
+  if ($('yaretry')) $('yaretry').onclick = async () => { const x = await yj('/api/yt/auto/retry', {}); if (x.ok) { yaGot(x.d); yaPoll(); } else alert(x.d.error + (x.d.hint ? '\n' + x.d.hint : '')); };
+  if ($('yaresume')) $('yaresume').onclick = async () => { const x = await yj('/api/yt/auto/resume', {}); if (x.ok) { yaGot(x.d); yaPoll(); } else alert(x.d.error); };
+}
+async function yaToPanel(it, url) {
+  yaShow(false); await ytOpen(it.kind === 'song' ? 'song' : 'album', {artist: it.artist, title: it.title || '', album: it.album}, it.release ? {release: it.release} : {});
+  if (url && $('ytlink')) { $('ytlink').value = url; ytCanGo(); }
+}
+async function yaResume() { const r = await yj('/api/yt/auto/status'); if (r.ok && r.d.state !== 'idle') { YA.run = r.d; if (r.d.state === 'running') yaPoll(); yaPill(); } }
+
+// wishlist or search: the same page; the search is where new things get onto the wishlist
+function findMode(m) {
+  F.mode = m; $('find').dataset.mode = m; $('fnwish').classList.toggle('on', m === 'wish'); $('fnsearch').classList.toggle('on', m === 'search');
+  if (m === 'wish') { if (W.d) drawWish(); else wishLoad(); } else { findDraw(); $('fq').focus(); }
+}
+$('fnwish').onclick = () => findMode('wish'); $('fnsearch').onclick = () => findMode('search');
+async function wishAdd(btn, artist, album, year, rg, titles) {
+  btn.disabled = true; const r = await yj('/api/wishlist/add', {artist, album, year, rg, tracks: titles});
+  if (!r.ok) { btn.disabled = false; return fmsg('could not add to the wishlist: ' + (r.d.error || ''), true); }
+  btn.textContent = 'on the wishlist ✓'; fmsg('added to the wishlist'); W.d = null; wishLoad();
+}
+const F = {mode: 'wish', artists: [], art: null, albums: [], type: 'album', rg: '', relId: '', rel: null, pressings: []};
+const fmsg = (t, err) => { $('fmsg').textContent = t; $('fmsg').className = err ? 'err' : ''; };
+async function findSearch() {
+  const q = $('fq').value.trim(); if (!q) return; fmsg('searching MusicBrainz…');
+  const r = await yj('/api/find/artists?q=' + encodeURIComponent(q));
+  if (!r.ok) return fmsg('MusicBrainz did not answer: ' + r.d.error + ' — press search to try again', true);
+  F.artists = r.d.artists; F.art = null; F.albums = []; F.rel = null; fmsg(F.artists.length ? 'pick an artist' : 'no artist found'); findDraw();
+  if (F.artists.length === 1 || (F.artists[0] && F.artists[0].score >= 100 && (!F.artists[1] || F.artists[1].score < 90))) findDisc(F.artists[0]);
+}
+async function findDisc(a, quiet) {
+  if (!a) return; F.art = a; if (!quiet) { F.albums = []; F.rel = null; F.rg = ''; } fmsg(quiet ? $('fmsg').textContent : `loading ${a.name}'s releases…`); findDraw();
+  const r = await yj(`/api/find/discography?mbid=${encodeURIComponent(a.mbid)}&name=${encodeURIComponent(a.name)}`);
+  if (!r.ok) return fmsg('MusicBrainz did not answer: ' + r.d.error + ' — click the artist to try again', true);
+  F.albums = r.d.albums; if (!F.albums.some(x => x.type === F.type)) F.type = 'all'; fmsg(`${F.albums.length} releases by ${a.name}`); findDraw();
+}
+async function findOpenRel(rg, release) {
+  if (!rg) return; F.rg = rg; if (!release) F.rel = null; findDraw();
+  const r = await yj(`/api/find/release?rg=${encodeURIComponent(rg)}` + (release ? '&release=' + encodeURIComponent(release) : ''));
+  if (!r.ok) { fmsg('could not load the tracks: ' + r.d.error + ' — click the album to try again', true); return; }
+  F.rel = r.d.release; F.pressings = r.d.pressings; F.relId = F.rel.mbid; fmsg('');
+  const ent = F.albums.find(x => x.mbid === rg); if (ent) ent.ownership = {...F.rel.ownership, approx: false};
+  /* the exact answer replaces the folder-based guess */ findDraw();
+}
+function findDraw() {
+  $('fart').innerHTML = F.artists.map((a, n) => `<div class="it ${F.art && F.art.mbid === a.mbid ? 'sel' : ''}" data-n="${n}"><span class="t"><b>${esc(a.name)}</b><small>${esc([a.type, a.country || a.area, (a.begin || '') + (a.begin || a.end ? '–' : '') + (a.end || (a.begin && !a.ended ? 'now' : '')), a.disambiguation].filter(Boolean).join(' · '))}</small></span></div>`).join('') || '<div class="empty">search for an artist above</div>';
+  $('fart').querySelectorAll('.it').forEach(d => d.onclick = () => findDisc(F.artists[d.dataset.n]));
+  const types = ['all', ...new Set(F.albums.map(x => x.type))], count = t => t === 'all' ? F.albums.length : F.albums.filter(x => x.type === t).length;
+  $('ftypes').innerHTML = F.albums.length ? types.map(t => `<a data-t="${t}" class="${t === F.type ? 'on' : ''}">${t} ${count(t)}</a>`).join('') : '';
+  $('ftypes').querySelectorAll('a').forEach(a => a.onclick = () => { F.type = a.dataset.t; findDraw(); });
+  const shown = F.albums.filter(x => F.type === 'all' || x.type === F.type);
+  $('falb').innerHTML = shown.map(x => `<div class="it ${F.rg === x.mbid ? 'sel' : ''}" data-g="${esc(x.mbid)}"><span class="t"><b>${esc(x.title)}</b>${x.disambiguation ? ' <small style="display:inline">(' + esc(x.disambiguation) + ')</small>' : ''}<small>${esc(x.year || 'undated')} · ${esc(x.type)}</small>${ownChip(x.ownership, x.ownership.approx)}</span></div>`).join('') || `<div class="empty">${F.art ? 'no ' + F.type + ' releases' : 'pick an artist'}</div>`;
+  $('falb').querySelectorAll('.it').forEach(d => d.onclick = () => findOpenRel(d.dataset.g));
+  findDrawTracks();
+}
+function findDrawTracks() {
+  const r = F.rel, h = $('fhead'), el = $('ftr');
+  if (!r) { h.innerHTML = ''; el.innerHTML = `<div class="empty">${F.rg ? 'loading…' : 'pick an album'}</div>`; return; }
+  h.innerHTML = `<div class="ti">${esc(r.title)} <small>${esc(r.artist)} ${esc(r.year || '')}</small> ${ownChip(r.ownership)}</div>
+    ${F.pressings.length > 1 ? `<div><select id="fpress" title="which release (pressing) the track list comes from: single / deluxe / reissue">${F.pressings.map(p => `<option value="${esc(p.mbid)}">${esc([p.year || p.date, p.country, p.tracks + ' tracks', p.format, p.disambiguation, p.status && p.status !== 'Official' ? p.status : ''].filter(Boolean).join(' · '))}</option>`).join('')}</select></div>` : ''}
+    <button class="fimp" id="falbimp">Import album from YouTube</button><button class="fimp wadd" id="falbwish" title="put the tracks you do not own on the wishlist">Add album to wishlist</button>`;
+  if ($('fpress')) { $('fpress').value = r.mbid; $('fpress').onchange = () => findOpenRel(F.rg, $('fpress').value); }
+  const need = r.tracks.filter(t => t.status !== 'owned');
+  if (!need.length) { $('falbwish').disabled = true; $('falbwish').textContent = 'you own all of it'; }
+  $('falbwish').onclick = () => wishAdd($('falbwish'), r.artist, r.title, r.year, r.rg_mbid || F.rg, need.map(t => t.title));
+  $('falbimp').onclick = () => ytOpen('album', {artist: r.artist, album: r.title}, {release: r.mbid, pressings: F.pressings});
+  el.innerHTML = r.tracks.map((t, n) => `<div class="it"><span class="num">${r.disc_total > 1 ? t.disc + '-' : ''}${t.number}</span><span class="t">${esc(t.title)}${t.artist && t.artist !== r.artist ? ' <small style="display:inline">— ' + esc(t.artist) + '</small>' : ''}</span><small>${t.length_ms ? mmss(t.length_ms / 1000) : ''}</small>
+    ${t.status === 'owned' ? `<span class="wch fin" title="${esc(t.rel)}">you own this${t.elsewhere ? ' (on another album)' : ''}</span>` : t.status === 'youtube' ? `<span class="wch yt" title="${esc(t.rel)}">you have a YouTube version</span>` : ''}
+    ${t.status === 'owned' ? '' : `<button class="fimp" data-n="${n}">Import from YouTube</button><button class="fimp wadd" data-w="${n}" title="put this song on the wishlist">+ wishlist</button>`}</div>`).join('');
+  el.querySelectorAll('button[data-w]').forEach(b => b.onclick = () => { const t = r.tracks[b.dataset.w]; wishAdd(b, t.artist || r.artist, r.title, r.year, F.rg, [t.title]); });
+  el.querySelectorAll('button[data-n]').forEach(b => b.onclick = () => { const t = r.tracks[b.dataset.n]; ytOpen('song', {artist: t.artist || r.artist, title: t.title, album: r.title}, {release: r.mbid, relLabel: `${r.title} — ${r.artist}${r.year ? ' (' + r.year + ')' : ''}`}); });
+}
+$('fgo').onclick = findSearch; $('fq').onkeydown = e => { if (e.key === 'Enter') findSearch(); };
+$('tabf').onclick = () => setView('find');
+ytResume();
+yaResume();
 
 (async () => {
   tracks = await (await fetch('/api/library')).json();

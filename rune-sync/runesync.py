@@ -15,7 +15,7 @@ from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-import burn, cleanapply, cleanup, devices, genres, importer, library, loudness, metacheck, outputs, playlists, plays, scans, sonos, spotify
+import burn, cleanapply, cleanup, devices, genres, importer, library, loudness, metacheck, outputs, playlists, plays, scans, sonos, spotify, wanted, wishlist, ytauto, ytfetch, ytsearch, ytweb
 
 HERE = Path(__file__).resolve().parent
 DEFAULT_SRC = "/mnt/greenmedia/music"   # fstab mount of the Green Media drive (see /mnt/gm)
@@ -44,10 +44,16 @@ job = {"state": "idle", "done": 0, "total": 0, "current": "", "errors": [], "fai
        "updated": 0, "removed": 0, "already": 0, "hearts": None, "plays": None, "device": "card"}
 lock = threading.Lock()
 check_lock = threading.Lock()      # one apply/undo from the checks box at a time (#92)
+auto = None      # ytauto.Auto: the page's auto import (a playlist batch run through `web`, one item at a time)
+web = None       # ytweb.Web: the page's YouTube import (one task at a time, background thread)
+yt = None        # ytfetch.Fetcher: YouTube downloads into the staging folder (#102); created at startup
 imp = {"state": "idle", "done": 0, "total": 0, "current": "", "result": None}      # import job (#84)
 
 
 # ---------- indexing ----------
+YT_CODECS = ("aac", "opus", "vorbis")   # what a YouTube import can be: index entries from before the "source" tag are re-probed once, only these (#106)
+
+
 def probe(path):
     try:
         out = subprocess.run(
@@ -102,7 +108,7 @@ def build_index():
     for rel, p in files:
         st = p.stat()
         o = old.get(rel)
-        if o and "bits" in o and "genre" in (o.get("tags") or {}) and "pic" in o and o.get("size") == st.st_size and o.get("mtime") == int(st.st_mtime):
+        if o and "bits" in o and "genre" in (o.get("tags") or {}) and "pic" in o and (o["tags"].get("source") is not None or o.get("codec") not in YT_CODECS) and o.get("size") == st.st_size and o.get("mtime") == int(st.st_mtime):
             res[rel] = o
         else:
             todo.append((rel, p, st))
@@ -989,6 +995,172 @@ def free_space():
     return fs_info()[1]
 
 
+def yt_api(method, path, data=None):
+    """YouTube fetch endpoints (#102) -> (http code, json-able). GET /api/yt/status | /api/yt/deps;
+    POST /api/yt/start {url} | /api/yt/retry | /api/yt/cancel. Thin: ytfetch.Fetcher does the work.
+    POST /api/yt/find (#109, read-only, blocks while yt-dlp searches): {artist, title, length?, album?} for a song, or {artist, album, release?}
+    for an album -> ytsearch.find_links(): ranked suggestions + a `fallback` hint; nothing is downloaded or imported."""
+    if yt is None:
+        return 503, {"error": "YouTube fetch is not available"}
+    try:
+        if method == "GET" and path == "/api/yt/status":
+            return 200, yt.status()
+        if method == "GET" and path == "/api/yt/deps":
+            return 200, ytfetch.check_deps()
+        if method == "POST" and path == "/api/yt/start":
+            url = str((data or {}).get("url") or "").strip()
+            if not re.match(r"https?://", url):
+                return 400, {"error": "give a full http(s) YouTube video or playlist URL"}
+            deps = ytfetch.check_deps()
+            if not deps["ok"]:
+                return 400, {"error": "; ".join(deps["problems"]), "hint": deps["hint"]}
+            return 200, {"id": yt.start(url), "deps": deps}
+        if method == "POST" and path == "/api/yt/find":
+            d = data or {}
+            artist, title, album = (str(d.get(k) or "").strip() for k in ("artist", "title", "album"))
+            if not artist or not (title or album):
+                return 400, {"error": "give artist and a title (song) or an album"}
+            deps = ytfetch.check_deps()
+            if not deps["ok"]:
+                return 400, {"error": "; ".join(deps["problems"]), "hint": deps["hint"]}
+            if title:
+                try:
+                    length = float(d["length"]) if d.get("length") not in (None, "") else None
+                except (TypeError, ValueError):
+                    return 400, {"error": "length is seconds"}
+                target = ytsearch.recording(artist, title, length, album)
+            else:
+                import ytalbum
+                rel, _ = ytalbum.find_release(artist, album, release=str(d.get("release") or "").strip() or None)
+                if not rel:
+                    return 404, {"error": f"MusicBrainz has no release {album!r} by {artist!r}"}
+                target = ytsearch.release(rel["artist"], rel["title"], rel["tracks"])
+            return 200, ytsearch.find_links(target, int(d.get("n") or 4))
+        if method == "POST" and path == "/api/yt/retry":
+            yt.retry()
+            return 200, yt.status()
+        if method == "POST" and path == "/api/yt/cancel":
+            yt.cancel()
+            return 200, yt.status()
+    except RuntimeError as e:
+        return 409, {"error": str(e)}
+    except Exception as e:                 # MusicBrainz down (503) etc.: the page shows the message and offers paste-a-link
+        if path != "/api/yt/find":
+            raise
+        return 502, {"error": str(e)}
+    return 404, {"error": "no such endpoint"}
+
+
+def _after_import():
+    """A file was filed or taken out again: pick it up and refresh the to-buy report's view of the library."""
+    build_index()
+    if tracker:
+        tracker.refresh(force=True)
+
+
+def wishlist_api(method, path, d):
+    """The wishlist (#110) -> (http code, json-able). GET /api/wishlist: the to-buy report (playlist songs missing from the library + hand-added items)
+    and the playlist placements are written back to data/wishlist.json as a side effect.
+    POST /api/wishlist/add {artist, album?, year?, rg?, tracks: [title]}: an album (all its tracks) or a song (one track) | /remove {id, title?}"""
+    if tracker is None:
+        return 503, {"error": "not ready"}
+    store = Path(tracker.dir).parent / "wishlist.json"
+    try:
+        if method == "GET":
+            return 200, wanted.report(index, canon, tracker=tracker, store=store, remember=tracker.ready)
+        if path == "/api/wishlist/add":
+            tracks = [str(t) for t in (d.get("tracks") or [])]
+            ent = wishlist.add(str(d.get("artist") or ""), str(d.get("album") or ""), tracks, str(d.get("year") or ""), str(d.get("rg") or ""), store)
+            return 200, {"ok": True, "id": ent["id"]}
+        if path == "/api/wishlist/remove":
+            return 200, {"ok": wishlist.remove(str(d.get("id") or ""), d.get("title") or None, store)}
+    except ValueError as e:
+        return 400, {"error": str(e)}
+    return 404, {"error": "no such endpoint"}
+
+
+def auto_api(method, path, d):
+    """Auto import of a playlist (#112) -> (http code, json-able). The checklist is the one confirmation: nothing is searched or downloaded before start.
+    POST /api/yt/auto/plan {playlist}: the missing songs/albums as a checklist (read-only) + whether yt-dlp/deno/ffmpeg are fine
+    POST /api/yt/auto/start {playlist, ids: [ticked item ids]}: the items are derived again here from the wishlist, only their ids come from the page
+    GET  /api/yt/auto/status (poll) | POST /api/yt/auto/cancel (after the current item) | resume | retry (failed items only) | undo | dismiss"""
+    if auto is None or tracker is None:
+        return 503, {"error": "not ready"}
+    try:
+        if method == "GET":
+            return 200, auto.status()
+        act = path.rsplit("/", 1)[1]
+        if act in ("plan", "start"):
+            name = str(d.get("playlist") or "")
+            rep = wanted.report(index, canon, tracker=tracker, store=Path(tracker.dir).parent / "wishlist.json")
+            if name not in ytauto.playlist_names(rep):
+                return 404, {"error": f"no playlist {name!r} with missing songs"}
+            p = ytauto.plan_items(rep, name)
+            if act == "plan":
+                return 200, {**p, "deps": ytfetch.check_deps()}
+            return 200, auto.start(name, p["items"], [str(i) for i in d.get("ids") or []])
+        if act in ("cancel", "resume", "undo", "dismiss"):
+            return 200, getattr(auto, act)()
+        if act == "retry":
+            return 200, auto.retry_failed()
+    except RuntimeError as e:
+        return 409, {"error": str(e)}
+    except ytauto.AutoError as e:
+        return 400, {"error": str(e)}
+    return 404, {"error": "no such endpoint"}
+
+
+def web_api(method, path, d):
+    """Page endpoints for the YouTube import (#105) -> (http code, json-able). Thin: ytweb.Web holds the task, the other modules do the work.
+    GET  /api/find/artists?q= | /api/find/discography?mbid=&name=&types=a,b | /api/find/release?rg=&release=   (MusicBrainz + ownership, read-only)
+    POST /api/yt/resolve {artist, title?, album?, release?}: MusicBrainz releases for the picker (song if title, else album)
+    GET  /api/yt/task: the running / reviewed / finished import (poll);  POST /api/yt/import/song | album {...}  start (needs deps ok)
+    POST /api/yt/import/replan {release?, edits?, mapping?, kind?} | confirm | retry | cancel | dismiss | undo"""
+    if web is None:
+        return 503, {"error": "YouTube import is not available"}
+    try:
+        if method == "GET":
+            if path == "/api/yt/task":
+                return 200, web.status()
+            if path == "/api/find/artists":
+                return 200, web.artists(d.get("q", ""))
+            if path == "/api/find/discography":
+                return 200, web.discography(d.get("mbid", ""), d.get("name", ""), [t for t in d.get("types", "").split(",") if t] or None)
+            if path == "/api/find/release":
+                return 200, web.release_tracks(d.get("rg", ""), d.get("release") or None)
+        elif path == "/api/yt/resolve":
+            s = lambda k: str(d.get(k) or "").strip()
+            if s("title"):
+                return 200, web.resolve_song(s("artist"), s("title"), s("album"))
+            return 200, web.resolve_album(s("artist"), s("album"), s("release"))
+        elif path.startswith("/api/yt/import/"):
+            act = path.rsplit("/", 1)[1]
+            if act in ("song", "album"):
+                if auto is not None and auto.active():
+                    return 409, {"error": "an auto import is running: wait for it or stop it first"}
+                deps = ytfetch.check_deps()
+                if not deps["ok"]:
+                    return 400, {"error": "; ".join(deps["problems"]), "hint": deps["hint"]}
+                s = lambda k: str(d.get(k) or "").strip()
+                urls = [u.strip() for u in (d.get("urls") or [s("url")]) if str(u).strip()]
+                if not urls or not all(re.match(r"https?://", u) for u in urls):
+                    return 400, {"error": "give a full http(s) YouTube link (a video for a song, a playlist for an album)"}
+                if act == "song":
+                    return 200, web.start_song(urls[0], s("artist"), s("title"), s("album"), s("release"), d.get("edits"))
+                return 200, web.start_album(urls, s("artist"), s("album"), s("release"), d.get("mapping"), d.get("kind") or None)
+            if act == "replan":
+                return 200, web.replan(d.get("release"), d.get("edits"), d.get("mapping"), d.get("kind") if "kind" in d else None)
+            if act in ("confirm", "retry", "cancel", "dismiss", "undo"):
+                return 200, getattr(web, act)()
+    except RuntimeError as e:
+        return 409, {"error": str(e)}
+    except ytweb.YtImportError as e:
+        return 400, {"error": str(e)}
+    except Exception as e:                 # MusicBrainz down (503 after its retries) etc.: the page shows the message and lets the user retry
+        return 502, {"error": str(e)}
+    return 404, {"error": "no such endpoint"}
+
+
 class H(BaseHTTPRequestHandler):
     def log_message(self, *a):
         pass
@@ -1042,6 +1214,18 @@ class H(BaseHTTPRequestHandler):
         elif u.path == "/api/device":        # the pane's full view of one device
             d = device_detail(q.get("id", ""))
             self.send(json.dumps(d if d else {"error": "no such device"}), code=200 if d else 404)
+        elif u.path in ("/api/yt/status", "/api/yt/deps"):
+            code, body = yt_api("GET", u.path)
+            self.send(json.dumps(body), code=code)
+        elif u.path == "/api/wishlist":
+            code, body = wishlist_api("GET", u.path, q)
+            self.send(json.dumps(body), code=code)
+        elif u.path == "/api/yt/auto/status":
+            code, body = auto_api("GET", u.path, q)
+            return self.send(json.dumps(body), code=code)
+        elif u.path in ("/api/yt/task", "/api/find/artists", "/api/find/discography", "/api/find/release"):
+            code, body = web_api("GET", u.path, q)
+            self.send(json.dumps(body), code=code)
         elif u.path == "/api/outputs":
             self.send(json.dumps(outs.listing()))
         elif u.path == "/api/device/burn":    # live burn status (#83)
@@ -1247,6 +1431,18 @@ class H(BaseHTTPRequestHandler):
                     pl.create(name)
                 pl.add(name, [rel])
             return self.send("{}")
+        if self.path in ("/api/wishlist/add", "/api/wishlist/remove"):
+            code, body = wishlist_api("POST", self.path, data)
+            return self.send(json.dumps(body), code=code)
+        if self.path.startswith("/api/yt/auto/"):
+            code, body = auto_api("POST", self.path, data)
+            return self.send(json.dumps(body), code=code)
+        if self.path.startswith("/api/yt/") and (self.path == "/api/yt/resolve" or self.path.startswith("/api/yt/import/")):
+            code, body = web_api("POST", self.path, data)
+            return self.send(json.dumps(body), code=code)
+        if self.path.startswith("/api/yt/"):
+            code, body = yt_api("POST", self.path, data)
+            return self.send(json.dumps(body), code=code)
         if self.path == "/api/rescan":     # pick up newly bought files, then recheck the Spotify lists
             build_index()
             tracker.refresh(force=True)           # the library only; a device rescan is in the device pane
@@ -1316,10 +1512,13 @@ def main():
     ap.add_argument("--genres-accept", nargs="?", const="", metavar="FILE", help="with --genres: write artist genres into data/genres.json (from FILE, else every suggestion)")
     ap.add_argument("--genres-accept-sure", action="store_true", help="with --genres: write only the unambiguous suggestions")
     ap.add_argument("--genres-tag-json", metavar="FILE", help="with --genres: write the changes for `rune tags --from-json FILE` (dry run) to bring file tags in line")
+    ap.add_argument("--yt-auto", metavar="PLAYLIST", help="auto YouTube import of a playlist's missing songs/albums (#112): show the checklist, ask once, run unattended")
+    ap.add_argument("--dry-run", action="store_true", help="with --yt-auto: only print the checklist")
+    ap.add_argument("--yes", action="store_true", help="with --yt-auto: skip the confirmation question")
     ap.add_argument("--sync-plays", action="store_true", help="only pull the phone's play log (Rune/plays.jsonl) into the desktop store, then exit")
     ap.add_argument("--sync-hearts", action="store_true", help="only merge hearts between the PC Favorites and the phone, then exit")
     a = ap.parse_args()
-    global outs, pl, tracker
+    global outs, pl, tracker, yt, web, auto
     cfg.update(src=a.src, dest=a.dest, dest0=a.dest, auto=(a.dest == DEFAULT_DEST), bitrate=a.bitrate)
     playlists.direct = is_mtp
     speakers, max_vol = outputs.load_speakers(HERE / "data" / "speakers.json")
@@ -1332,6 +1531,13 @@ def main():
     if not Path(a.src).is_dir():
         sys.exit(f"source not found: {a.src} (is Green Media mounted?)")
     build_index()
+    yt = ytfetch.Fetcher()
+    web = ytweb.Web(a.src, index, canon, on_change=_after_import)
+    auto = ytauto.Auto(web)
+    try:
+        yt.resume()                       # an interrupted download carries on; no-op when there is nothing to resume
+    except RuntimeError:
+        pass
     tracker = spotify.Tracker(HERE / "data" / "spotify", index)
     pl = playlists.Playlists(cfg, index, card_path, card_files, tracker, lambda r: canon.get(r, r))
     threading.Thread(target=tracker.refresh, daemon=True).start()
@@ -1343,6 +1549,8 @@ def main():
         n, todo = loudness.scan(index, canon, a.src, a.jobs, lambda d, t: print(f"  measured {d}/{t}", file=sys.stderr, flush=True))
         print(f"measured {n} track(s); {len(loudness.table(index, canon))} of {len(index)} files now have loudness. `rune check loudness` lists what stands out.")
         return
+    if a.yt_auto:
+        sys.exit(ytauto.cli(index, canon, a.src, a))
     if a.check:
         print(scans.cli(a.check, index, canon, a.json, a.all, a.tracks, a.deep))
         return
