@@ -146,16 +146,14 @@ def test_multi_disc_gets_disc_numbers_and_cd_folders(net, tmp_path):
 
 
 # ---------- mismatches are flagged, never mis-numbered ----------
-def test_extra_intro_video_is_flagged_and_numbers_stay_right(net, tmp_path):
+def test_extra_intro_video_is_left_out_by_default_and_numbers_stay_right(net, tmp_path):
     ents = [dict(vid(1), id="intro", url="https://www.youtube.com/watch?v=intro", duration=30, title="Album trailer")] + [
         dict(vid(n), index=n + 1) for n in range(1, 13)]
     fetch = fetcher(tmp_path, durs={"intro": 30})
     lib, plan, res, f = run(tmp_path, ents, fetch=fetch)
-    assert plan["confidence"] == "review" and res is None and f.got == []                   # stopped before downloading anything
-    assert "extra video 1" in plan["reasons"][0] and "intro" in plan["reasons"][0] and [e["id"] for e in plan["extras"]] == ["intro"]
+    assert plan["confidence"] == "high" and [e["id"] for e in plan["extras"]] == ["intro"] and plan["extras"][0]["left_out"]
     assert [r["video"]["id"] for r in plan["tracks"]] == [f"v{n:02d}" for n in range(1, 13)]
-    lib, plan, res, f = run(tmp_path, ents, apply=True, fetch=fetch)                          # reviewed: file what matches
-    assert res["done"] == 12 and "intro" not in f.got
+    assert res["done"] == 12 and "intro" not in f.got                                         # clean: filed straight away, intro never fetched
     assert tagwrite.read_tags(lib / "Radiohead/OK Computer/01 Airbag.m4a")["title"] == ["Airbag"]
     assert not (lib / "Radiohead/OK Computer/13 Trailer.m4a").exists()
 
