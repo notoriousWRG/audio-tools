@@ -15,7 +15,7 @@ from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-import burn, cleanapply, cleanup, devices, genres, importer, library, loudness, metacheck, outputs, playlists, plays, scans, sonos, spotify, ytfetch, ytsearch, ytweb
+import burn, cleanapply, cleanup, devices, genres, importer, library, loudness, metacheck, outputs, playlists, plays, scans, sonos, spotify, wanted, wishlist, ytfetch, ytsearch, ytweb
 
 HERE = Path(__file__).resolve().parent
 DEFAULT_SRC = "/mnt/greenmedia/music"   # fstab mount of the Green Media drive (see /mnt/gm)
@@ -1057,6 +1057,27 @@ def _after_import():
         tracker.refresh(force=True)
 
 
+def wishlist_api(method, path, d):
+    """The wishlist (#110) -> (http code, json-able). GET /api/wishlist: the to-buy report (playlist songs missing from the library + hand-added items)
+    and the playlist placements are written back to data/wishlist.json as a side effect.
+    POST /api/wishlist/add {artist, album?, year?, rg?, tracks: [title]}: an album (all its tracks) or a song (one track) | /remove {id, title?}"""
+    if tracker is None:
+        return 503, {"error": "not ready"}
+    store = Path(tracker.dir).parent / "wishlist.json"
+    try:
+        if method == "GET":
+            return 200, wanted.report(index, canon, tracker=tracker, store=store, remember=tracker.ready)
+        if path == "/api/wishlist/add":
+            tracks = [str(t) for t in (d.get("tracks") or [])]
+            ent = wishlist.add(str(d.get("artist") or ""), str(d.get("album") or ""), tracks, str(d.get("year") or ""), str(d.get("rg") or ""), store)
+            return 200, {"ok": True, "id": ent["id"]}
+        if path == "/api/wishlist/remove":
+            return 200, {"ok": wishlist.remove(str(d.get("id") or ""), d.get("title") or None, store)}
+    except ValueError as e:
+        return 400, {"error": str(e)}
+    return 404, {"error": "no such endpoint"}
+
+
 def web_api(method, path, d):
     """Page endpoints for the YouTube import (#105) -> (http code, json-able). Thin: ytweb.Web holds the task, the other modules do the work.
     GET  /api/find/artists?q= | /api/find/discography?mbid=&name=&types=a,b | /api/find/release?rg=&release=   (MusicBrainz + ownership, read-only)
@@ -1161,6 +1182,9 @@ class H(BaseHTTPRequestHandler):
             self.send(json.dumps(d if d else {"error": "no such device"}), code=200 if d else 404)
         elif u.path in ("/api/yt/status", "/api/yt/deps"):
             code, body = yt_api("GET", u.path)
+            self.send(json.dumps(body), code=code)
+        elif u.path == "/api/wishlist":
+            code, body = wishlist_api("GET", u.path, q)
             self.send(json.dumps(body), code=code)
         elif u.path in ("/api/yt/task", "/api/find/artists", "/api/find/discography", "/api/find/release"):
             code, body = web_api("GET", u.path, q)
@@ -1370,6 +1394,9 @@ class H(BaseHTTPRequestHandler):
                     pl.create(name)
                 pl.add(name, [rel])
             return self.send("{}")
+        if self.path in ("/api/wishlist/add", "/api/wishlist/remove"):
+            code, body = wishlist_api("POST", self.path, data)
+            return self.send(json.dumps(body), code=code)
         if self.path.startswith("/api/yt/") and (self.path == "/api/yt/resolve" or self.path.startswith("/api/yt/import/")):
             code, body = web_api("POST", self.path, data)
             return self.send(json.dumps(body), code=code)

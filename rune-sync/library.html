@@ -257,6 +257,13 @@
   .ytrw { display: grid; grid-template-columns: 34px minmax(0, 1fr) 230px 60px; gap: 8px; align-items: center; padding: 3px 0; border-bottom: 1px solid #fff1; } .ytrw select { width: 100%; }
   .ytrw .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ytrw.xo { opacity: .6; } .off { color: #f77; }
   #ytpill { position: fixed; left: 28px; bottom: 104px; z-index: 12; background: #000e; border: 1px solid var(--accent2); padding: 6px 12px; display: none; gap: 10px; align-items: center; font-size: 14px; } #ytpill.show { display: flex; }
+  /* wishlist (#110): the to-buy list, in the find-music page */
+  #fnav { display: flex; gap: 8px; padding: 0 0 10px; } #fnav a { cursor: pointer; padding: 3px 16px; border: 1px solid #fff3; border-radius: 99px; color: var(--muted); } #fnav a.on { color: var(--fg); border-color: var(--accent); } #fnav small { color: var(--muted); }
+  #find[data-mode=wish] #fbar, #find[data-mode=wish] #fcols { display: none; } #find[data-mode=search] #fwish { display: none; }
+  #fwish { flex: 1; min-height: 0; display: flex; flex-direction: column; } #fwish .wbar { background: transparent; } #wlist { flex: 1; min-height: 0; overflow-y: auto; padding-bottom: 12px; }
+  .wch.man { color: #7dd87d; border-color: #7dd87d88; } .wr .ow button, .fimp.wadd { background: none; border: 1px solid #fff3; color: var(--fg); font: inherit; font-size: 12px; padding: 0 8px; cursor: pointer; margin-left: 4px; } .wr .ow button:hover, .fimp.wadd:hover { border-color: var(--accent2); }
+  .fimp.wadd { background: none !important; border: 1px solid #fff3 !important; color: var(--fg) !important; margin-left: 6px; } .fimp.wadd:disabled { opacity: .5; cursor: default; }
+  .wr .ow { text-align: right; } .wr .pl b { color: var(--fg); font-weight: 400; }
 </style></head><body>
 <header>
   <h1>rune</h1><span class="tabs"><a id="tabc" class="on">collection</a><a id="tabp">playlists</a><a id="tabf" title="find an artist, album or song on MusicBrainz and import it from YouTube">find music</a></span><div id="mgd"><a id="mgbtn" aria-haspopup="menu" aria-expanded="false" title="library management tools">manage</a><div id="mgmenu" role="menu">
@@ -270,7 +277,9 @@
   <section class="col" id="albumscol"><h2>albums</h2><div class="list" id="albums"></div></section>
   <section class="col"><h2>songs</h2><div id="selbar"></div><div class="list" id="songs"></div></section>
 </main>
-<section id="find"><div id="fbar"><input id="fq" type="search" placeholder="artist name" autocomplete="off"><button id="fgo" class="go">search</button><span id="fmsg">search MusicBrainz for an artist, pick an album, then import a song or the whole album from YouTube</span></div>
+<section id="find" data-mode="wish"><div id="fnav"><a id="fnwish" class="on" title="songs and albums you want: missing from your Spotify playlists, plus the ones you added by hand">wishlist <small id="fnwn"></small></a><a id="fnsearch" title="search MusicBrainz for an artist, album or song">search for music</a></div>
+  <div id="fwish"><div class="wsum" id="wsum">loading the wishlist…</div><div class="wbar" id="wbar"></div><div id="wlist"></div></div>
+  <div id="fbar"><input id="fq" type="search" placeholder="artist name" autocomplete="off"><button id="fgo" class="go">search</button><span id="fmsg">search MusicBrainz for an artist, pick an album, then import a song or the whole album from YouTube</span></div>
   <div id="fcols"><section class="col"><h2>artists</h2><div class="list" id="fart"></div></section><section class="col"><h2>albums</h2><div id="ftypes"></div><div class="list" id="falb"></div></section><section class="col"><h2>tracks</h2><div id="fhead"></div><div class="list" id="ftr"></div></section></div></section>
 <a id="devbtn" title="devices: what is plugged in, what is on it, send music to it">devices</a>
 <div id="tray"></div>
@@ -382,7 +391,7 @@ $('nowheart').onclick = () => { const t = byId[queue[st.pos]]; if (t) toggleHear
 function setView(v) {
   view = v; document.body.classList.toggle('pv', v === 'playlists'); document.body.classList.toggle('fv', v === 'find');
   $('tabc').classList.toggle('on', v === 'collection'); $('tabp').classList.toggle('on', v === 'playlists'); $('tabf').classList.toggle('on', v === 'find');
-  if (v === 'find') { findDraw(); $('fq').focus(); return; }
+  if (v === 'find') { findMode(F.mode); return; }
   $('h1c').textContent = v === 'playlists' ? 'playlists' : 'artists';
   if (v === 'playlists') { loadPls(); if (!selPl) selPl = FAV; openPl(selPl); } else draw();
 }
@@ -557,11 +566,10 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && ge) closeG
 $('ge').onclick = e => { if (e.target === $('ge')) closeGe(); };
 $('chkbtn').onclick = async () => { $('ck').classList.add('show'); $('cksub').textContent = 'checking…'; ckData = await (await fetch('/api/check/metadata')).json(); drawCheck(); };
 // cleanup scans (#69 duplicates, #70 albums, #71 album artists): read-only worklists; fixes via `rune tags` / cleanup.json
-const CL = {duplicates: 'duplicate tracks', albums: 'duplicate & split albums', albumartists: 'album artists', titles: 'titles & albums', tracknumbers: 'track numbers', names: 'file & folder names', rules: 'stale rules', covers: 'cover art', integrity: 'file integrity', loudness: 'loudness', orphans: 'playlist orphans', wanted: 'to buy (missing from library)'}; let clKind = 'duplicates', clData = {};
+const CL = {duplicates: 'duplicate tracks', albums: 'duplicate & split albums', albumartists: 'album artists', titles: 'titles & albums', tracknumbers: 'track numbers', names: 'file & folder names', rules: 'stale rules', covers: 'cover art', integrity: 'file integrity', loudness: 'loudness', orphans: 'playlist orphans'}; let clKind = 'duplicates', clData = {};
 function drawCl() {
   const d = clData[clKind], el = $('clres'), tabs = $('cltabs'); tabs.textContent = '';
   for (const k in CL) { const a = document.createElement('a'); const c = (clData[k] || {}).counts; a.textContent = CL[k] + (c ? ' ' + (k === 'albums' ? c.edition_variants + c.split_albums + c.mixed_folders : k === 'duplicates' ? c.songs_duplicated : k === 'albumartists' ? c.albums : c.items) : ''); a.className = k === clKind ? 'on' : ''; a.onclick = () => { clKind = k; loadCl(); }; tabs.append(a); }
-  $('clbox').classList.toggle('wide', clKind === 'wanted'); if (clKind !== 'wanted') { wq.built = null; el.className = ''; }
   if (!d) { el.textContent = 'checking…'; return; }
   $('clsub').textContent = ACT[clKind] ? 'accept, edit or skip; applying writes tags (journalled, undoable here) or edits cleanup.json. Nothing is renamed or moved.' : 'suggestions only: nothing is hidden, moved, renamed or retagged. Fix with  rune tags <file> … (dry run, journalled) or a cleanup.json rule; every check in one go: rune check all';
   if (ACT[clKind]) return drawAct(d, el);
@@ -570,87 +578,12 @@ function drawCl() {
   else if (clKind === 'albums') h = `<div class="d"><b>one album, several tags (${d.editions.length})</b></div>` + d.editions.slice(0, 200).map(e => `<div class="d">${esc(e.artist)} — ${e.variants.map(v => esc(v.album) + ' <small>(' + v.tracks + ')</small>').join(' | ')}<br><small>${esc(e.suggest)}</small></div>`).join('') +
     `<div class="d"><b>one album, several folders (${d.split.length})</b></div>` + d.split.slice(0, 200).map(e => `<div class="d">${esc(e.artist)} — ${esc(e.album)} <small>${e.folders.map(f => esc(f.folder) + ' (' + f.tracks + ')').join('; ')}</small></div>`).join('') +
     `<div class="d"><b>folders mixing albums (${d.mixed.length})</b></div>` + d.mixed.slice(0, 200).map(m => `<div class="d">${esc(m.folder)} <small>${m.tracks} tracks · ${m.albums} albums · ${m.kind}</small>` + m.groups.slice(0, 12).map(g => `<br><small>${esc(g.artist)} — ${esc(g.album)} (${g.tracks}) → ${esc(g.target)}</small>`).join('') + '</div>').join('');
-  else if (clKind === 'wanted') return drawWanted(d, el);
   else if (d.items) h = d.items.slice(0, 400).map(i => `<div class="d"><small>${esc(i.kind)}</small> <b>${esc(i.where)}</b><br>${esc(i.what)}<br><small>→ ${esc(i.suggest)}</small>${i.fix ? `<br><small><code>${esc(i.fix)}</code></small>` : ''}</div>`).join('') + (d.items.length > 400 ? `<div class="d"><small>${d.items.length - 400} more: use  rune check ${clKind} --all</small></div>` : '') +
     (d.notes || []).map(n => `<div class="d"><small>${esc(n)}</small></div>`).join('');
   else h = d.albums.slice(0, 300).map(a => `<div class="d"><b>${esc(a.album)}</b> <small>${esc(a.folder)} · ${a.tracks} tracks · ${a.kind}</small><br>suggest album artist: <b>${esc(a.suggested || '?')}</b> <small>${esc(a.problems.join('; '))}</small></div>`).join('');
   el.innerHTML = h || '<div class="empty">nothing found</div>';
 }
 
-// to-buy report (#106): artist > album > song rows, filterable. Every row carries stable data-* hooks for the right-click actions (#105):
-//   data-kind = artist | album | song, data-id (ar:/al:/t: + key), data-artist, data-album, data-year, and for a song (or a one-song album row) data-uri,
-//   data-title, data-status (missing | youtube), data-rel (the library file of the YouTube copy). A right-click fires a cancelable 'wantedmenu'
-//   event on document ({detail: {kind, id, el, x, y, data}}); a listener that handles it calls preventDefault() to suppress the browser menu.
-const wq = {q: '', st: 'all', own: 'all', sort: 'rank', va: true, open: new Set(), limit: 60, built: null};
-function wantedView(d) {
-  const q = wq.q.trim().toLowerCase(), out = [];
-  for (const g of d.artists) {
-    if (!wq.va && g.va) continue;
-    const albums = [];
-    for (const a of g.albums) {
-      if (wq.own === 'finish' && !a.owned_album) continue;
-      if (wq.own === 'have' && !(a.owned_artist && !a.owned_album)) continue;
-      if (wq.own === 'new' && a.owned_artist) continue;
-      const hit = !q || (g.artist + ' ' + a.album).toLowerCase().includes(q);
-      const songs = a.songs.filter(t => (wq.st === 'all' || t.status === wq.st) && (hit || t.title.toLowerCase().includes(q)));
-      if (songs.length) albums.push({a, songs});
-    }
-    if (albums.length) out.push({g, albums, n: albums.reduce((n, x) => n + x.songs.length, 0), pl: Math.max(...albums.map(x => x.a.playlists.length))});
-  }
-  if (wq.sort === 'az') out.sort((x, y) => x.g.va - y.g.va || x.g.artist.localeCompare(y.g.artist, undefined, {sensitivity: 'base'}));
-  else if (wq.sort === 'pl') out.sort((x, y) => x.g.va - y.g.va || y.pl - x.pl || y.n - x.n);
-  return out;                                           // 'rank' keeps the report order: most missing songs, then most playlists
-}
-const wattrs = o => Object.entries(o).filter(([, v]) => v !== undefined && v !== null && v !== '').map(([k, v]) => ` data-${k}="${esc(v)}"`).join('');
-const wown = a => a.owned_album ? `<span class="wch fin">finish it (own ${a.owned_album})</span>` : a.owned_artist ? `<span class="wch have">own ${a.owned_artist} by artist</span>` : `<span class="wch">new artist</span>`;
-const wpl = l => `${l.length} playlist${l.length > 1 ? 's' : ''}`;
-const wst = t => t.status === 'youtube' ? '<span class="wch yt" title="only a YouTube copy in the library: still worth buying">YouTube copy</span>' : '';
-function drawWanted(d, el) {
-  const box = $('clbox'); box.classList.add('wide'); $('clsub').textContent = 'songs on your Spotify playlists that are not in the library. A YouTube copy does not count as owning a song. Suggestions only; nothing here changes the library.';
-  if (!wq.built || wq.built.d !== d) {
-    el.textContent = ''; el.className = 'wnt';
-    el.innerHTML = `<div class="wsum"><b>${d.missing_songs} songs from ${d.playlists} Spotify playlists are not in the library</b> <small>${d.counts.items} albums · ${d.counts.artists} artists${d.youtube_songs ? ' · ' + d.youtube_songs + ' have a YouTube copy' : ''}</small></div>
-      <div class="wbar"><input type="search" id="wq" placeholder="filter artist, album, song" value="${esc(wq.q)}">
-      <select id="wst"><option value="all">all songs</option><option value="missing">missing</option><option value="youtube">have a YouTube version</option></select>
-      <select id="wown"><option value="all">any ownership</option><option value="finish">finish an album I own</option><option value="have">artist in library, new album</option><option value="new">new artist</option></select>
-      <select id="wsort"><option value="rank">best to buy first</option><option value="pl">most playlists</option><option value="az">artist A–Z</option></select>
-      <label><input type="checkbox" id="wva"> compilations &amp; soundtracks</label><button id="wexp">expand all</button><span class="wn" id="wn"></span></div><div id="wlist"></div>`;
-    wq.built = {d};
-    const ch = () => { wq.q = $('wq').value; wq.st = $('wst').value; wq.own = $('wown').value; wq.sort = $('wsort').value; wq.va = $('wva').checked; wq.limit = 60; paintWanted(); };
-    $('wst').value = wq.st; $('wown').value = wq.own; $('wsort').value = wq.sort; $('wva').checked = wq.va;
-    for (const id of ['wq', 'wst', 'wown', 'wsort', 'wva']) $(id).oninput = ch;
-    $('wexp').onclick = () => { const all = $('wexp').textContent === 'expand all'; $('wexp').textContent = all ? 'collapse all' : 'expand all'; wq.open = all ? new Set(wq.view.flatMap(x => x.albums.filter(y => y.songs.length > 1).map(y => y.a.id))) : new Set(); paintWanted(); };
-    const lst = $('wlist');
-    lst.onclick = e => { const r = e.target.closest('.wr.al[data-multi]'); if (!r) return; const id = r.dataset.id; wq.open.has(id) ? wq.open.delete(id) : wq.open.add(id); paintWanted(true); };
-    lst.oncontextmenu = e => {
-      const r = e.target.closest('.wr'); if (!r) return;
-      const ev = new CustomEvent('wantedmenu', {cancelable: true, detail: {kind: r.dataset.kind, id: r.dataset.id, el: r, x: e.clientX, y: e.clientY, data: {...r.dataset}}});
-      if (!document.dispatchEvent(ev)) e.preventDefault();       // placeholder until #105: no menu yet, the browser's own stays
-    };
-  }
-  paintWanted();
-}
-function paintWanted(keep) {
-  const d = clData.wanted, lst = $('wlist'), top = $('clres').scrollTop; wq.view = wantedView(d);
-  const total = wq.view.reduce((n, x) => n + x.n, 0); let h = '';
-  for (const {g, albums, n} of wq.view.slice(0, wq.limit)) {
-    const yt = albums.reduce((k, x) => k + x.songs.filter(t => t.status === 'youtube').length, 0);
-    h += `<div class="wr ar"${wattrs({kind: 'artist', id: g.id, artist: g.artist})}><span class="nm"><b>${esc(g.artist)}</b></span><span class="ct">${n} song${n > 1 ? 's' : ''}</span><span class="pl"></span><span class="ow">${yt ? `<span class="wch yt">${yt} YouTube</span>` : ''}${g.va ? ' <span class="wch va">compilation</span>' : ''}</span></div>`;
-    for (const {a, songs} of albums) {
-      const yr = a.year ? ` <small>(${esc(a.year)})</small>` : '', plt = a.playlists.join(', ');
-      if (songs.length === 1) { const t = songs[0];       // one song: a single row that is both the song and its album
-        h += `<div class="wr al"${wattrs({kind: 'album', id: a.id, artist: a.artist, album: a.album, year: a.year, uri: t.uri, title: t.title, status: t.status, rel: t.rel})}><span class="nm" title="${esc(t.title)}"><span class="tw"></span>${esc(t.title)} ${wst(t)} <small>· ${esc(a.album)}${a.year ? ' (' + esc(a.year) + ')' : ''}</small></span><span class="ct">1 song</span><span class="pl" title="${esc(t.playlists.join(', '))}">${wpl(t.playlists)}: ${esc(t.playlists.join(', '))}</span><span class="ow">${wown(a)}</span></div>`; continue; }
-      const op = wq.open.has(a.id), ytn = songs.filter(t => t.status === 'youtube').length;
-      h += `<div class="wr al" data-multi="1"${wattrs({kind: 'album', id: a.id, artist: a.artist, album: a.album, year: a.year})}><span class="nm" title="${esc(a.album)}"><span class="tw">${op ? '▾' : '▸'}</span>${esc(a.album)}${yr}${ytn ? ` <span class="wch yt">${ytn} YouTube</span>` : ''}</span><span class="ct">${songs.length} songs</span><span class="pl" title="${esc(plt)}">${wpl(a.playlists)}: ${esc(plt)}</span><span class="ow">${wown(a)}</span></div>`;
-      if (op) for (const t of songs) h += `<div class="wr so"${wattrs({kind: 'song', id: t.id, artist: a.artist, album: a.album, year: a.year, uri: t.uri, title: t.title, status: t.status, rel: t.rel})}><span class="nm" title="${esc(t.title)}">${esc(t.title)} ${wst(t)}</span><span class="ct"></span><span class="pl" title="${esc(t.playlists.join(', '))}">${wpl(t.playlists)}: ${esc(t.playlists.join(', '))}</span><span class="ow"></span></div>`;
-    }
-  }
-  if (wq.view.length > wq.limit) h += `<div class="wmore"><button id="wmore">show ${Math.min(60, wq.view.length - wq.limit)} more artists</button> <small>${wq.view.length - wq.limit} not shown</small></div>`;
-  lst.innerHTML = h || '<div class="empty">nothing matches</div>';
-  $('wn').textContent = `${total} song${total == 1 ? '' : 's'} · ${wq.view.length} artist${wq.view.length == 1 ? '' : 's'}` + (wq.view.length > wq.limit ? ` (first ${wq.limit} shown)` : '');
-  if ($('wmore')) $('wmore').onclick = () => { wq.limit += 60; paintWanted(true); };
-  if (keep) $('clres').scrollTop = top;
-}
 // in-page apply (#92): accept / edit / skip, then 'apply accepted'. The server re-runs the check and applies only what is still suggested.
 const ACT = {titles: 1, tracknumbers: 1, rules: 1}; let clAcc = {}, clVal = {}, clMsg = '', clBatches = [];
 const ikey = i => [i.where, i.what, i.suggest].join(' | ');
@@ -1533,18 +1466,18 @@ function ytCancelled(t) { $('ytbody').innerHTML = '<div style="padding:10px 0">C
 function ytUndone(t) { $('ytbody').innerHTML = `<div style="padding:10px 0">Removed ${(t.result || {}).undone || 0} file(s) from the library again.</div>`; ytFoot('<button id="ytclose">close</button>', ''); ytAct('ytclose', ytDismissClose); }
 // what changed in the library: the to-buy report and the find page re-ask, the collection reloads
 function ytChanged() {
-  delete clData.wanted; wq.built = null; if ($('cl').classList.contains('show') && clKind === 'wanted') loadCl();
+  W.d = null; if (view === 'find' && F.mode === 'wish') wishLoad();
   reloadLib(); if (view === 'find') { findOpenRel(F.rg, F.relId); findDisc(F.art, true); }
 }
 async function ytResume() { const r = await yj('/api/yt/task'); if (r.ok && r.d.state !== 'idle') { YT.task = r.d; if (r.d.state === 'working') ytPoll(); ytPill(); } }
 $('yt').onclick = e => { if (e.target === $('yt')) ytShow(false); };
 $('yt').onkeydown = $('find').onkeydown = e => { e.stopPropagation(); if (e.key === 'Escape' && $('yt').classList.contains('show')) ytShow(false); };
 
-// right-click in the to-buy list: the report fires 'wantedmenu' (#106); a song or a one-song album row imports a song, an album row the whole album
+// right-click in the wishlist: the list fires 'wantedmenu' (#106); a song or a one-song album row imports a song, an album row the whole album
 function ytMenuHide() { $('ytmenu').style.display = 'none'; document.querySelectorAll('.wr.ctx').forEach(x => x.classList.remove('ctx')); }
 document.addEventListener('wantedmenu', e => {
   const {kind, data, x, y, el} = e.detail, items = [];
-  if (kind === 'song' || (kind === 'album' && data.uri)) items.push(['Import from YouTube', () => ytOpen('song', {artist: data.artist, title: data.title, album: data.album}, {})]);
+  if (kind === 'song' || (kind === 'album' && data.title)) items.push(['Import from YouTube', () => ytOpen('song', {artist: data.artist, title: data.title, album: data.album}, {})]);
   else if (kind === 'album') items.push(['Import album from YouTube', () => ytOpen('album', {artist: data.artist, album: data.album}, {})], ['(imports everything missing on this album)', null]);
   if (!items.length) return;
   e.preventDefault(); ytMenuHide(); el.classList.add('ctx');
@@ -1555,7 +1488,142 @@ document.addEventListener('wantedmenu', e => {
 document.addEventListener('click', ytMenuHide); document.addEventListener('keydown', e => { if (e.key === 'Escape') ytMenuHide(); }, true);
 
 // ---- find music: artist -> albums -> tracks (MusicBrainz), ownership from the library
-const F = {artists: [], art: null, albums: [], type: 'album', rg: '', relId: '', rel: null, pressings: []};
+
+// ---- wishlist (#110): what you want and do not have. Computed from your Spotify playlists (songs missing from the library) plus what you added by hand
+// from the search; each song says which playlists it came from and its position there. GET /api/wishlist is the same data as `rune check wanted`.
+// Every row carries stable data-* hooks for the right-click actions (#105): data-kind = artist | album | song, data-id (ar:/al:/t: + key), data-artist,
+// data-album, data-year, and for a song (or a one-song album row) data-uri, data-title, data-status (missing | youtube), data-rel (the YouTube copy).
+// A right-click fires a cancelable 'wantedmenu' event on document ({detail: {kind, id, el, x, y, data}}); a listener that handles it calls preventDefault().
+const W = {d: null, busy: false}, wq = {q: '', st: 'all', own: 'all', pl: '', by: 'artist', sort: 'rank', va: true, open: new Set(), limit: 60};
+async function wishLoad() {
+  if (W.busy) return; W.busy = true;
+  const r = await yj('/api/wishlist'); W.busy = false;
+  if (!r.ok) { $('wsum').textContent = 'could not load the wishlist: ' + (r.d.error || ''); return; }
+  W.d = r.d; $('fnwn').textContent = r.d.missing_songs; drawWish();
+}
+function wantedView(d) {
+  const q = wq.q.trim().toLowerCase(), out = [];
+  for (const g of d.artists) {
+    if (!wq.va && g.va) continue;
+    const albums = [];
+    for (const a of g.albums) {
+      if (wq.own === 'finish' && !a.owned_album) continue;
+      if (wq.own === 'have' && !(a.owned_artist && !a.owned_album)) continue;
+      if (wq.own === 'new' && a.owned_artist) continue;
+      const hit = !q || (g.artist + ' ' + a.album).toLowerCase().includes(q);
+      const songs = a.songs.filter(t => (wq.st === 'all' || t.status === wq.st) && (hit || t.title.toLowerCase().includes(q)) &&
+        (!wq.pl || (wq.pl === '@manual' ? t.manual.length : t.playlists.includes(wq.pl))));
+      if (songs.length) albums.push({a, songs});
+    }
+    if (albums.length) out.push({g, albums, n: albums.reduce((n, x) => n + x.songs.length, 0), pl: Math.max(...albums.map(x => x.a.playlists.length))});
+  }
+  const cmp = (x, y) => x.g.artist.localeCompare(y.g.artist, undefined, {sensitivity: 'base'});
+  if (wq.sort === 'az') out.sort((x, y) => x.g.va - y.g.va || cmp(x, y));
+  else if (wq.sort === 'pl') out.sort((x, y) => x.g.va - y.g.va || y.pl - x.pl || y.n - x.n);
+  return out;                                           // 'rank' keeps the report order: most missing songs, then most playlists
+}
+const wattrs = o => Object.entries(o).filter(([, v]) => v !== undefined && v !== null && v !== '').map(([k, v]) => ` data-${k}="${esc(v)}"`).join('');
+const wown = a => a.owned_album ? `<span class="wch fin">finish it (own ${a.owned_album})</span>` : a.owned_artist ? `<span class="wch have">own ${a.owned_artist} by artist</span>` : `<span class="wch">new artist</span>`;
+const wst = t => t.status === 'youtube' ? '<span class="wch yt" title="only a YouTube copy in the library: still worth buying">YouTube copy</span>' : '';
+const wman = on => on ? '<span class="wch man" title="added by hand from the search">added by hand</span>' : '';
+const wpos = (t, n) => t.placement && t.placement[n] ? ` #${t.placement[n]}` : '';
+// playlist cell of a song: "Mix #4, Road trip #12" (with the position each playlist has it at); of an album: the playlist names
+function wplc(names, t) {
+  if (!names.length) return '<span class="pl"></span>';
+  const txt = names.map(n => n + (t ? wpos(t, n) : '')).join(', ');
+  return `<span class="pl" title="${esc(txt)}">${names.length} playlist${names.length > 1 ? 's' : ''}: ${esc(txt)}</span>`;
+}
+const wrm = songs => { const ids = songs.flatMap(t => t.manual.map(id => [id, songs.length === 1 ? t.title : ''])); return ids.length ? `<button class="wx" data-rm="${esc(JSON.stringify(ids))}" title="take what you added by hand off the wishlist (songs from a playlist stay until you own them)">remove</button>` : ''; };
+function wsongRow(g, a, t, cls) {
+  return `<div class="wr ${cls}"${wattrs({kind: 'song', id: t.id, artist: a.artist, album: a.album, year: a.year, uri: t.uri, title: t.title, status: t.status, rel: t.rel})}><span class="nm" title="${esc(t.title)}">${esc(t.title)} ${wst(t)} ${wman(t.manual.length)}${cls === 'so' ? '' : ` <small>· ${esc(a.artist)}${a.album ? ' — ' + esc(a.album) : ''}</small>`}</span><span class="ct"></span>${wplc(t.playlists, t)}<span class="ow">${wrm([t])}</span></div>`;
+}
+function wishBar(d) {
+  const pls = d.playlist_list.map(p => `<option value="${esc(p.name)}">${esc(p.name)} (${p.songs})</option>`).join('');
+  $('wbar').innerHTML = `<input type="search" id="wq" placeholder="filter artist, album, song" value="${esc(wq.q)}">
+    <select id="wby" title="how to browse"><option value="artist">by artist</option><option value="album">by album</option><option value="song">by song</option></select>
+    <select id="wpl" title="only songs from one playlist (songs show their position there)"><option value="">all playlists</option>${pls}${d.manual_songs ? `<option value="@manual">added by hand (${d.manual_songs})</option>` : ''}</select>
+    <select id="wst"><option value="all">all songs</option><option value="missing">missing</option><option value="youtube">have a YouTube version</option></select>
+    <select id="wown"><option value="all">any ownership</option><option value="finish">finish an album I own</option><option value="have">artist in library, new album</option><option value="new">new artist</option></select>
+    <select id="wsort"><option value="rank">best to buy first</option><option value="pl">most playlists</option><option value="az">A–Z</option></select>
+    <label><input type="checkbox" id="wva"> compilations &amp; soundtracks</label><button id="wexp">expand all</button><span class="wn" id="wn"></span>`;
+  $('wby').value = wq.by; $('wpl').value = wq.pl; $('wst').value = wq.st; $('wown').value = wq.own; $('wsort').value = wq.sort; $('wva').checked = wq.va;
+  if ($('wpl').value !== wq.pl) wq.pl = '';
+  const ch = () => { wq.q = $('wq').value; wq.by = $('wby').value; wq.pl = $('wpl').value; wq.st = $('wst').value; wq.own = $('wown').value; wq.sort = $('wsort').value; wq.va = $('wva').checked; wq.limit = 60; paintWanted(); };
+  for (const id of ['wq', 'wby', 'wpl', 'wst', 'wown', 'wsort', 'wva']) $(id).oninput = ch;
+  $('wexp').onclick = () => { const all = $('wexp').textContent === 'expand all'; $('wexp').textContent = all ? 'collapse all' : 'expand all'; wq.open = all ? new Set(wq.view.flatMap(x => x.albums.filter(y => y.songs.length > 1).map(y => y.a.id))) : new Set(); paintWanted(); };
+}
+function drawWish() {
+  const d = W.d; if (!d) return;
+  $('wsum').innerHTML = `<b>${d.missing_songs} songs you want and do not own</b> <small>${d.counts.items} albums · ${d.counts.artists} artists · from ${d.playlists} Spotify playlists${d.manual_songs ? ' + ' + d.manual_songs + ' added by hand' : ''}${d.youtube_songs ? ' · ' + d.youtube_songs + ' have a YouTube copy' : ''}. A YouTube copy does not count as owning a song. Right-click a row to import it from YouTube.</small>`;
+  wishBar(d);
+  const lst = $('wlist');
+  lst.onclick = async e => {
+    const x = e.target.closest('button.wx'), go = e.target.closest('button.wgo');
+    if (x) { for (const [id, title] of JSON.parse(x.dataset.rm)) await yj('/api/wishlist/remove', {id, title}); return wishLoad(); }
+    if (go) { $('fq').value = go.dataset.artist; findMode('search'); return findSearch(); }
+    const r = e.target.closest('.wr.al[data-multi]'); if (!r) return; const id = r.dataset.id; wq.open.has(id) ? wq.open.delete(id) : wq.open.add(id); paintWanted(true);
+  };
+  lst.oncontextmenu = e => {
+    const r = e.target.closest('.wr'); if (!r) return;
+    const ev = new CustomEvent('wantedmenu', {cancelable: true, detail: {kind: r.dataset.kind, id: r.dataset.id, el: r, x: e.clientX, y: e.clientY, data: {...r.dataset}}});
+    if (!document.dispatchEvent(ev)) e.preventDefault();
+  };
+  paintWanted();
+}
+function paintWanted(keep) {
+  const d = W.d, lst = $('wlist'), top = lst.scrollTop; if (!d) return; wq.view = wantedView(d);
+  const total = wq.view.reduce((n, x) => n + x.n, 0); let h = '', shown = 0, units = 'artist';
+  const albumRow = (g, a, songs, indent) => {
+    const yr = a.year ? ` <small>(${esc(a.year)})</small>` : '', plt = a.playlists;
+    if (songs.length === 1) { const t = songs[0];       // one song: a single row that is both the song and its album
+      return `<div class="wr al"${wattrs({kind: 'album', id: a.id, artist: a.artist, album: a.album, year: a.year, uri: t.uri, title: t.title, status: t.status, rel: t.rel})}><span class="nm" title="${esc(t.title)}"><span class="tw"></span>${esc(t.title)} ${wst(t)} ${wman(t.manual.length)} <small>· ${indent ? esc(a.artist) + ' — ' : ''}${esc(a.album || 'no album')}${a.year ? ' (' + esc(a.year) + ')' : ''}</small></span><span class="ct">1 song</span>${wplc(t.playlists, t)}<span class="ow">${indent ? '' : wown(a)}${wrm([t])}</span></div>`; }
+    const op = wq.open.has(a.id), ytn = songs.filter(t => t.status === 'youtube').length;
+    let o = `<div class="wr al" data-multi="1"${wattrs({kind: 'album', id: a.id, artist: a.artist, album: a.album, year: a.year})}><span class="nm" title="${esc(a.album)}"><span class="tw">${op ? '▾' : '▸'}</span>${indent ? esc(a.artist) + ' — ' : ''}${esc(a.album || 'no album')}${yr}${ytn ? ` <span class="wch yt">${ytn} YouTube</span>` : ''} ${wman(songs.some(t => t.manual.length))}</span><span class="ct">${songs.length} songs</span>${wplc(plt)}<span class="ow">${indent ? '' : wown(a)}${wrm(songs)}</span></div>`;
+    if (op) for (const t of songs) o += wsongRow(g, a, t, 'so');
+    return o;
+  };
+  if (wq.by === 'artist') {
+    for (const {g, albums, n} of wq.view.slice(0, wq.limit)) {
+      const yt = albums.reduce((k, x) => k + x.songs.filter(t => t.status === 'youtube').length, 0);
+      h += `<div class="wr ar"${wattrs({kind: 'artist', id: g.id, artist: g.artist})}><span class="nm"><b>${esc(g.artist)}</b></span><span class="ct">${n} song${n > 1 ? 's' : ''}</span><span class="pl"></span><span class="ow">${yt ? `<span class="wch yt">${yt} YouTube</span>` : ''}${g.va ? ' <span class="wch va">compilation</span>' : ''}<button class="wgo" data-artist="${esc(g.artist)}" title="search MusicBrainz for this artist">find more</button></span></div>`;
+      for (const {a, songs} of albums) h += albumRow(g, a, songs, false);
+    }
+    shown = Math.min(wq.limit, wq.view.length); units = 'artist';
+  } else if (wq.by === 'album') {
+    const flat = wq.view.flatMap(x => x.albums.map(y => ({g: x.g, ...y})));
+    if (wq.sort === 'rank') flat.sort((x, y) => y.songs.length - x.songs.length || y.a.playlists.length - x.a.playlists.length);
+    else if (wq.sort === 'pl') flat.sort((x, y) => y.a.playlists.length - x.a.playlists.length || y.songs.length - x.songs.length);
+    else flat.sort((x, y) => x.a.album.localeCompare(y.a.album, undefined, {sensitivity: 'base'}));
+    for (const {g, a, songs} of flat.slice(0, wq.limit)) h += albumRow(g, a, songs, true);
+    shown = Math.min(wq.limit, flat.length); units = 'album'; wq.flatN = flat.length;
+  } else {
+    const flat = wq.view.flatMap(x => x.albums.flatMap(y => y.songs.map(t => ({g: x.g, a: y.a, t}))));
+    const byPos = wq.pl && wq.pl !== '@manual';
+    if (byPos) flat.sort((x, y) => (x.t.placement[wq.pl] || 1e9) - (y.t.placement[wq.pl] || 1e9));      // one playlist chosen: its own order
+    else if (wq.sort === 'az') flat.sort((x, y) => x.t.title.localeCompare(y.t.title, undefined, {sensitivity: 'base'}));
+    else if (wq.sort === 'pl') flat.sort((x, y) => y.t.playlists.length - x.t.playlists.length);
+    for (const {g, a, t} of flat.slice(0, wq.limit)) h += wsongRow(g, a, t, 'al');
+    shown = Math.min(wq.limit, flat.length); units = 'song'; wq.flatN = flat.length;
+  }
+  const count = wq.by === 'artist' ? wq.view.length : wq.flatN;
+  if (count > wq.limit) h += `<div class="wmore"><button id="wmore">show ${Math.min(60, count - wq.limit)} more ${units}s</button> <small>${count - wq.limit} not shown</small></div>`;
+  lst.innerHTML = h || `<div class="empty">${d.missing_songs ? 'nothing matches' : 'nothing on the wishlist: add songs and albums from the search'}</div>`;
+  $('wn').textContent = `${total} song${total == 1 ? '' : 's'}` + (wq.by === 'artist' ? ` · ${wq.view.length} artist${wq.view.length == 1 ? '' : 's'}` : '') + (count > wq.limit ? ` (first ${wq.limit} shown)` : '');
+  if ($('wmore')) $('wmore').onclick = () => { wq.limit += 60; paintWanted(true); };
+  if (keep) lst.scrollTop = top;
+}
+// wishlist or search: the same page; the search is where new things get onto the wishlist
+function findMode(m) {
+  F.mode = m; $('find').dataset.mode = m; $('fnwish').classList.toggle('on', m === 'wish'); $('fnsearch').classList.toggle('on', m === 'search');
+  if (m === 'wish') { if (W.d) drawWish(); else wishLoad(); } else { findDraw(); $('fq').focus(); }
+}
+$('fnwish').onclick = () => findMode('wish'); $('fnsearch').onclick = () => findMode('search');
+async function wishAdd(btn, artist, album, year, rg, titles) {
+  btn.disabled = true; const r = await yj('/api/wishlist/add', {artist, album, year, rg, tracks: titles});
+  if (!r.ok) { btn.disabled = false; return fmsg('could not add to the wishlist: ' + (r.d.error || ''), true); }
+  btn.textContent = 'on the wishlist ✓'; fmsg('added to the wishlist'); W.d = null; wishLoad();
+}
+const F = {mode: 'wish', artists: [], art: null, albums: [], type: 'album', rg: '', relId: '', rel: null, pressings: []};
 const fmsg = (t, err) => { $('fmsg').textContent = t; $('fmsg').className = err ? 'err' : ''; };
 async function findSearch() {
   const q = $('fq').value.trim(); if (!q) return; fmsg('searching MusicBrainz…');
@@ -1594,12 +1662,16 @@ function findDrawTracks() {
   if (!r) { h.innerHTML = ''; el.innerHTML = `<div class="empty">${F.rg ? 'loading…' : 'pick an album'}</div>`; return; }
   h.innerHTML = `<div class="ti">${esc(r.title)} <small>${esc(r.artist)} ${esc(r.year || '')}</small> ${ownChip(r.ownership)}</div>
     ${F.pressings.length > 1 ? `<div><select id="fpress" title="which release (pressing) the track list comes from: single / deluxe / reissue">${F.pressings.map(p => `<option value="${esc(p.mbid)}">${esc([p.year || p.date, p.country, p.tracks + ' tracks', p.format, p.disambiguation, p.status && p.status !== 'Official' ? p.status : ''].filter(Boolean).join(' · '))}</option>`).join('')}</select></div>` : ''}
-    <button class="fimp" id="falbimp">Import album from YouTube</button>`;
+    <button class="fimp" id="falbimp">Import album from YouTube</button><button class="fimp wadd" id="falbwish" title="put the tracks you do not own on the wishlist">Add album to wishlist</button>`;
   if ($('fpress')) { $('fpress').value = r.mbid; $('fpress').onchange = () => findOpenRel(F.rg, $('fpress').value); }
+  const need = r.tracks.filter(t => t.status !== 'owned');
+  if (!need.length) { $('falbwish').disabled = true; $('falbwish').textContent = 'you own all of it'; }
+  $('falbwish').onclick = () => wishAdd($('falbwish'), r.artist, r.title, r.year, r.rg_mbid || F.rg, need.map(t => t.title));
   $('falbimp').onclick = () => ytOpen('album', {artist: r.artist, album: r.title}, {release: r.mbid, pressings: F.pressings});
   el.innerHTML = r.tracks.map((t, n) => `<div class="it"><span class="num">${r.disc_total > 1 ? t.disc + '-' : ''}${t.number}</span><span class="t">${esc(t.title)}${t.artist && t.artist !== r.artist ? ' <small style="display:inline">— ' + esc(t.artist) + '</small>' : ''}</span><small>${t.length_ms ? mmss(t.length_ms / 1000) : ''}</small>
     ${t.status === 'owned' ? `<span class="wch fin" title="${esc(t.rel)}">you own this${t.elsewhere ? ' (on another album)' : ''}</span>` : t.status === 'youtube' ? `<span class="wch yt" title="${esc(t.rel)}">you have a YouTube version</span>` : ''}
-    ${t.status === 'owned' ? '' : `<button class="fimp" data-n="${n}">Import from YouTube</button>`}</div>`).join('');
+    ${t.status === 'owned' ? '' : `<button class="fimp" data-n="${n}">Import from YouTube</button><button class="fimp wadd" data-w="${n}" title="put this song on the wishlist">+ wishlist</button>`}</div>`).join('');
+  el.querySelectorAll('button[data-w]').forEach(b => b.onclick = () => { const t = r.tracks[b.dataset.w]; wishAdd(b, t.artist || r.artist, r.title, r.year, F.rg, [t.title]); });
   el.querySelectorAll('button[data-n]').forEach(b => b.onclick = () => { const t = r.tracks[b.dataset.n]; ytOpen('song', {artist: t.artist || r.artist, title: t.title, album: r.title}, {release: r.mbid, relLabel: `${r.title} — ${r.artist}${r.year ? ' (' + r.year + ')' : ''}`}); });
 }
 $('fgo').onclick = findSearch; $('fq').onkeydown = e => { if (e.key === 'Enter') findSearch(); };
