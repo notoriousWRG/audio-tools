@@ -15,7 +15,7 @@ from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-import burn, cleanapply, cleanup, devices, genres, importer, library, loudness, metacheck, outputs, playlists, plays, scans, sonos, spotify, wanted, wishlist, ytauto, ytfetch, ytsearch, ytweb
+import autosync, burn, cleanapply, cleanup, devices, genres, importer, library, loudness, metacheck, outputs, playlists, plays, scans, sonos, spotify, wanted, wishlist, ytauto, ytfetch, ytsearch, ytweb
 
 HERE = Path(__file__).resolve().parent
 DEFAULT_SRC = "/mnt/greenmedia/music"   # fstab mount of the Green Media drive (see /mnt/gm)
@@ -675,6 +675,57 @@ def sync_hearts():
     HEARTS_SEEN.parent.mkdir(parents=True, exist_ok=True)
     HEARTS_SEEN.write_text(json.dumps(sorted(h["result"])))
     return {"to_pc": len(h["to_pc_add"]) + len(h["to_pc_rm"]), "to_phone": to_phone, "unmatched": h["unmatched"]}
+
+
+# ---------- automatic card sync (#113) ----------
+def auto_plan(rewrite=True, reserve=autosync.DEFAULT_RESERVE):
+    """What an automatic sync would do right now (read-only). See autosync.plan."""
+    _cov.clear()
+    cf = card_files() if Path(cfg["dest"]).is_dir() else {}
+    rels, seen = [], set()
+    for rel in sorted(index):
+        cp = card_path(rel)
+        if cp in cf and cp not in seen:
+            seen.add(cp)
+            rels.append(canon.get(rel, rel))
+    plays_n = plays.pending(cfg["dest"])
+    try:
+        drift_n = library_drift()["n"]
+    except Exception:
+        drift_n = 0
+    pls = []
+    for n in pl.names():
+        st = pl.device_state(n)
+        pls.append({"name": n, "state": st["state"],
+                    "missing": [r for r in pl.tracks_of(n) if r in index and card_path(r) not in cf] if st["state"] != "none" else []})
+    return autosync.plan(rels, card_path, cf, fp_of, devices.load_sent(), lambda r: est_size(index[canon.get(r, r)]), pls,
+                         drift_n, hearts_pending(), plays_n, free_space(), reserve, rewrite)
+
+
+def auto_run(rewrite=True, reserve=autosync.DEFAULT_RESERVE, dry=False):
+    """Bring the card in line with the computer: tags/covers of what is on it, library.json, loaded playlists (and
+    the songs they gained), hearts, and the play log. Returns the plan plus, unless dry, the job's outcome.
+    Never deletes anything on the card."""
+    find_card()
+    if job["state"] == "running":
+        raise RuntimeError("a send is already running")
+    if not Path(cfg["dest"]).is_dir():
+        raise RuntimeError(f"{cfg['dest']} is not mounted (phone locked or unplugged?)")
+    p = auto_plan(rewrite, reserve)
+    out = {"plan": p, "summary": autosync.summary(p)}
+    if dry:
+        return out
+    names = p["playlists"] + [n for n in p["playlists_new"] if n not in p["playlists"]]
+
+    def after():
+        for n in names:
+            pl.write_card(n)
+    todo = (p["changed"] if p["fits"] else []) + p["new"]
+    rw = p["rewrite"] if p["fits"] else []
+    run_job(todo, (), after, rw, True, 0)
+    out["job"] = {k: job[k] for k in ("copied", "encoded", "updated", "hearts", "plays", "errors", "failed")}
+    autosync.record({"summary": out["summary"], "job": out["job"], "dropped": len(p["dropped"])})
+    return out
 
 
 # ---------- devices and sending (#88) ----------
@@ -1513,9 +1564,13 @@ def main():
     ap.add_argument("--genres-accept-sure", action="store_true", help="with --genres: write only the unambiguous suggestions")
     ap.add_argument("--genres-tag-json", metavar="FILE", help="with --genres: write the changes for `rune tags --from-json FILE` (dry run) to bring file tags in line")
     ap.add_argument("--yt-auto", metavar="PLAYLIST", help="auto YouTube import of a playlist's missing songs/albums (#112): show the checklist, ask once, run unattended")
-    ap.add_argument("--dry-run", action="store_true", help="with --yt-auto: only print the checklist")
+    ap.add_argument("--dry-run", action="store_true", help="with --yt-auto or --auto-sync: only print what would happen")
     ap.add_argument("--yes", action="store_true", help="with --yt-auto: skip the confirmation question")
     ap.add_argument("--sync-plays", action="store_true", help="only pull the phone's play log (Rune/plays.jsonl) into the desktop store, then exit")
+    ap.add_argument("--auto-sync", action="store_true", help="bring the card in line with the computer (tags, library.json, playlists, hearts) and pull the play log, then exit (#113); never deletes on the card")
+    ap.add_argument("--no-rewrite", action="store_true", help="with --auto-sync: do not re-send files whose tags or cover changed (library.json and playlists only)")
+    ap.add_argument("--reserve-mb", type=int, default=autosync.DEFAULT_RESERVE // 2**20, help="with --auto-sync: MB to leave free on the card (default 512)")
+    ap.add_argument("--sync-history", action="store_true", help="print what the last automatic syncs did, then exit")
     ap.add_argument("--sync-hearts", action="store_true", help="only merge hearts between the PC Favorites and the phone, then exit")
     a = ap.parse_args()
     global outs, pl, tracker, yt, web, auto
@@ -1566,6 +1621,21 @@ def main():
     if a.cleanup_report:
         for g in cleanup.rebuild(index):
             print(" | ".join(f"{n} ({c})" for n, c in sorted(g.items(), key=lambda kv: -kv[1])))
+        return
+    if a.sync_history:
+        for r in autosync.history():
+            print(time.strftime("%Y-%m-%d %H:%M", time.localtime(r["ts"])), r.get("summary", ""))
+        return
+    if a.auto_sync:
+        try:
+            r = auto_run(not a.no_rewrite, a.reserve_mb * 2**20, a.dry_run)
+        except RuntimeError as e:
+            sys.exit(str(e))
+        print(("would do: " if a.dry_run else "") + r["summary"])
+        if r.get("job"):
+            for e in r["job"]["errors"]:
+                print("  problem:", e, file=sys.stderr)
+            print("done; safe to remove the card" if not r["job"]["errors"] else "done with problems (see above)")
         return
     if a.sync_plays:
         print("plays:", plays.pull(a.dest) or "no play log on the card")
