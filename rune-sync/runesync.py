@@ -777,6 +777,12 @@ def auto_run(rewrite=True, reserve=autosync.DEFAULT_RESERVE, dry=False, deep=Fal
     def after():
         for n in names:
             pl.write_card(n)
+    d = Path(cfg["dest"])
+    try:                                    # kept copies, so "undo last sync" can put these back (never audio)
+        autosync.snapshot([d / "library.json", d / playlists.CARD_DIR / HEARTS_FILE, HEARTS_SEEN, pl._file(playlists.FAVORITES)]
+                          + [pl._card_file(n) for n in names], out["summary"])
+    except OSError as e:
+        raise RuntimeError(f"could not keep a copy for undo, so nothing was changed: {e}")
     todo = (p["changed"] if p["fits"] else []) + p["new"]
     rw = p["rewrite"] if p["fits"] else []
     run_job(todo, (), after, rw, True, 0, deep)
@@ -784,6 +790,34 @@ def auto_run(rewrite=True, reserve=autosync.DEFAULT_RESERVE, dry=False, deep=Fal
     autosync.record({"summary": out["summary"], "job": {**out["job"], "verify": {"checked": (out["job"]["verify"] or {}).get("checked"),
                      "bad": len((out["job"]["verify"] or {}).get("bad", []))}}, "dropped": len(p["dropped"])})
     return out
+
+
+def _write_bytes(f, data):
+    """Write one small file back onto the card (or the PC): atomic by rename, straight over the old one on MTP."""
+    f = Path(f)
+    f.parent.mkdir(parents=True, exist_ok=True)
+    if is_mtp() and str(f).startswith(str(cfg["dest"])):
+        f.unlink(missing_ok=True)
+        f.write_bytes(data)
+        return
+    tmp = f.with_name(f.name + ".part")
+    tmp.write_bytes(data)
+    tmp.replace(f)
+
+
+def auto_undo():
+    """Undo the last automatic sync's changes to playlists, library.json and hearts. Songs it copied stay on the card."""
+    if job["state"] == "running":
+        raise RuntimeError("a send is already running")
+    find_card()
+    if not Path(cfg["dest"]).is_dir():
+        raise RuntimeError(f"{cfg['dest']} is not mounted (phone locked or unplugged?)")
+    r = autosync.restore(_write_bytes)
+    if r is None:
+        raise RuntimeError("nothing to undo")
+    card_cache["t"] = 0
+    autosync.record({"summary": f"undid: {r['summary']}", "undo": True})
+    return r
 
 
 def auto_present():
@@ -807,6 +841,11 @@ def card_sync_api(method, data=None):
                 return 409, {"error": "a sync is already running"}
         elif act == "not-now":
             watcher.decline()
+        elif act == "undo":
+            try:
+                auto_undo()
+            except (RuntimeError, OSError) as e:
+                return 400, {"error": str(e)}
         elif act == "preview":
             try:
                 return 200, auto_settings_run(dry=True)
@@ -814,7 +853,9 @@ def card_sync_api(method, data=None):
                 return 400, {"error": str(e)}
         else:
             autosync.save_settings({k: v for k, v in data.items() if k != "act"})
-    return 200, {**watcher.status(), "history": autosync.history(last=5)}
+    last = autosync.last_snapshot()
+    return 200, {**watcher.status(), "history": autosync.history(last=5),
+                 "undo": {"ts": last[1]["ts"], "summary": last[1]["summary"]} if last else None}
 
 
 # ---------- devices and sending (#88) ----------
@@ -1668,6 +1709,7 @@ def main():
     ap.add_argument("--verify-deep", action="store_true", help="with --auto-sync: also compare file contents (hash of copies, length of encodes); slow")
     ap.add_argument("--watch", action="store_true", help="no page: watch for the card and sync it by the saved auto-sync setting (auto | ask | off; `--auto-mode`), until Ctrl-C (#113)")
     ap.add_argument("--auto-mode", choices=autosync.MODES, help="save the auto-sync mode (auto: sync when the card connects; ask: show what it would do first; off), then continue")
+    ap.add_argument("--undo-sync", action="store_true", help="put back the playlists, library.json and hearts the last automatic sync rewrote, then exit (songs it copied stay on the card)")
     ap.add_argument("--sync-history", action="store_true", help="print what the last automatic syncs did, then exit")
     ap.add_argument("--sync-hearts", action="store_true", help="only merge hearts between the PC Favorites and the phone, then exit")
     a = ap.parse_args()
@@ -1722,6 +1764,13 @@ def main():
         return
     if a.auto_mode:
         autosync.save_settings({"mode": a.auto_mode})
+    if a.undo_sync:
+        try:
+            r = auto_undo()
+        except (RuntimeError, OSError) as e:
+            sys.exit(str(e))
+        print(f"undid: {r['summary']} ({r['restored']} files put back, {r['removed']} removed; copied songs stay on the card)")
+        return
     if a.sync_history:
         for r in autosync.history():
             print(time.strftime("%Y-%m-%d %H:%M", time.localtime(r["ts"])), r.get("summary", ""))

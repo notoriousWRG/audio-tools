@@ -208,3 +208,29 @@ def test_failure_is_reported_and_not_retried_every_poll():
     r.ticks(6)
     s = r.w.status()
     assert r.ran == 1 and s["state"] == "error" and s["error"] == "phone locked"
+
+
+# ---------- undo snapshots ----------
+def test_snapshot_restore_roundtrip_and_absent_files(tmp_path):
+    root, a, b = tmp_path / "undo", tmp_path / "a.m3u", tmp_path / "new.m3u"
+    a.write_bytes("caf\xe9 old".encode("cp1252"))                     # not utf-8: bytes must survive untouched
+    autosync.snapshot([a, b], "first", root)
+    a.write_text("changed")
+    b.write_text("created by the sync")
+    writes = []
+    r = autosync.restore(lambda f, d: (writes.append(f), f.write_bytes(d)), root)
+    assert a.read_bytes() == "caf\xe9 old".encode("cp1252") and not b.exists()
+    assert (r["restored"], r["removed"], r["summary"]) == (1, 1, "first")
+    assert autosync.restore(lambda f, d: None, root) is None        # already undone
+
+
+def test_undo_takes_the_newest_snapshot_and_keeps_only_a_few(tmp_path):
+    root, f = tmp_path / "undo", tmp_path / "f.txt"
+    for i in range(autosync.KEEP_UNDO + 3):
+        f.write_text(f"v{i}")
+        autosync.snapshot([f], f"s{i}", root)
+    assert len([d for d in root.iterdir()]) == autosync.KEEP_UNDO
+    assert autosync.last_snapshot(root)[1]["summary"] == f"s{autosync.KEEP_UNDO + 2}"
+    f.write_text("latest")
+    autosync.restore(lambda p, d: p.write_bytes(d), root)
+    assert f.read_text() == f"v{autosync.KEEP_UNDO + 2}"

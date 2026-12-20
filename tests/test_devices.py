@@ -103,6 +103,7 @@ def rig(tmp_path, monkeypatch):
     monkeypatch.setattr(rs, "COVERCACHE", tmp_path / "covers.json")
     import autosync
     monkeypatch.setattr(autosync, "HISTORY", tmp_path / "history.jsonl")
+    monkeypatch.setattr(autosync, "UNDO_DIR", tmp_path / "undo")
     monkeypatch.setattr(rs.plays, "LIB_CACHE", tmp_path / "libcache.json", raising=False)
     monkeypatch.setattr(rs, "card_cache", {"t": 0.0, "files": {}})
     rs.cfg.clear()
@@ -205,3 +206,27 @@ def test_auto_run_follows_tags_and_playlists_without_deleting(rig, tmp_path):
     assert rs.auto_run(dry=True)["plan"]["empty"]                       # and a second run has nothing left to do
     assert (src / "A/B/01 one.flac").exists()
     assert autosync.history()[-1]["summary"] == r["summary"]
+
+
+@pytestmark_engine
+def test_undo_puts_back_playlists_and_library_json_but_not_songs(rig):
+    import playlists
+    rs, src, dest = rig
+    rs.pl = playlists.Playlists(rs.cfg, rs.index, rs.card_path, rs.card_files, None, lambda r: rs.canon.get(r, r))
+    rs.pl.create("Mix")
+    rs.pl.add("Mix", ["A/B/01 one.flac"])
+    rs.run_job(rs.pick_files(["A/B/01 one.flac"]), (), lambda: rs.pl.write_card("Mix"), (), False, 0)
+    before_pl = (dest / "Playlists/Mix.m3u").read_text()
+    before_lib = (dest / "library.json").read_text()
+    with pytest.raises(RuntimeError, match="nothing to undo"):
+        rs.auto_undo()
+
+    rs.pl.add("Mix", ["A/B/02 two.flac"])
+    rs.auto_run()
+    assert (dest / "Playlists/Mix.m3u").read_text() != before_pl
+    rs.auto_undo()
+    assert (dest / "Playlists/Mix.m3u").read_text() == before_pl
+    assert (dest / "library.json").read_text() == before_lib
+    assert (dest / "A/B/02 two.opus").exists()                       # audio is never undone
+    with pytest.raises(RuntimeError, match="nothing to undo"):       # one step: the same snapshot is not used twice
+        rs.auto_undo()

@@ -10,7 +10,7 @@ library since). What comes back from the phone: the play log, and hearts (merged
 Conflict rules: the computer wins for metadata and playlists, the phone wins for plays, hearts merge (three-way).
 Nothing is ever deleted on the card: removing a song from a playlist rewrites only the card's .m3u.
 """
-import json, threading, time
+import json, os, shutil, threading, time
 from pathlib import Path
 
 import devices
@@ -114,6 +114,70 @@ def history(path=None, last=20):
         except ValueError:
             continue
     return rows[-last:]
+
+
+# ---------- undo: kept copies of what a sync rewrites ----------
+UNDO_DIR = Path.home() / ".cache" / "rune-sync" / "undo"
+KEEP_UNDO = 5
+
+
+def snapshot(paths, summary, root=None):
+    """Keep the current content of `paths` (those that exist; the rest are remembered as absent) before a sync
+    rewrites them. Only small text files: playlists, library.json, the hearts base. Never audio. Keeps the newest
+    KEEP_UNDO snapshots. Returns the snapshot folder."""
+    root = Path(root or UNDO_DIR)
+    d = root / f"{time.time_ns()}"
+    d.mkdir(parents=True)
+    entries = []
+    for i, p in enumerate(paths):
+        p = Path(p)
+        try:
+            data = p.read_bytes()
+        except OSError:
+            entries.append({"target": str(p), "backup": None})
+            continue
+        (d / f"{i}.bak").write_bytes(data)
+        entries.append({"target": str(p), "backup": f"{i}.bak"})
+    (d / "manifest.json").write_text(json.dumps({"ts": int(time.time()), "summary": summary, "entries": entries, "undone": False}))
+    for old in sorted(x for x in root.iterdir() if x.is_dir())[:-KEEP_UNDO]:
+        shutil.rmtree(old, ignore_errors=True)
+    return d
+
+
+def last_snapshot(root=None):
+    """(folder, manifest) of the newest snapshot that has not been undone, or None."""
+    root = Path(root or UNDO_DIR)
+    if not root.is_dir():
+        return None
+    for d in sorted((x for x in root.iterdir() if x.is_dir()), reverse=True):
+        try:
+            m = json.loads((d / "manifest.json").read_text())
+        except (OSError, ValueError):
+            continue
+        return None if m.get("undone") else (d, m)
+    return None
+
+
+def restore(write, root=None):
+    """Put back the files of the newest snapshot (a file that did not exist before is removed) and mark it undone.
+    `write(path, data: bytes)` writes one file the way the card needs. Audio is not touched. Returns
+    {restored, removed, summary} or None when there is nothing to undo."""
+    last = last_snapshot(root)
+    if last is None:
+        return None
+    d, m = last
+    restored = removed = 0
+    for e in m["entries"]:
+        t = Path(e["target"])
+        if e["backup"]:
+            write(t, (d / e["backup"]).read_bytes())
+            restored += 1
+        elif t.exists():
+            t.unlink()
+            removed += 1
+    m["undone"] = True
+    (d / "manifest.json").write_text(json.dumps(m))
+    return {"restored": restored, "removed": removed, "summary": m.get("summary", ""), "ts": m["ts"]}
 
 
 # ---------- verify after copy ----------

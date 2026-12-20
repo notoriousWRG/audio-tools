@@ -871,10 +871,13 @@ function renderCs(add) {
     m === 'off' ? 'off: nothing happens when the card connects' : 'when the card connects, tags, playlists and hearts are brought in line with the computer and the play log comes back; nothing is deleted';
   const b = add(`<b>keep the card up to date</b> <select id="csmode">${['ask', 'auto', 'off'].map(x => `<option value="${x}"${x === m ? ' selected' : ''}>${{ask: 'ask first', auto: 'sync automatically', off: 'off'}[x]}</option>`).join('')}</select>` +
     `<br><small>${note}</small><br><button class="go" id="csnow"${busy ? ' disabled' : ''}>sync now</button><button class="plain" id="cspre"${busy ? ' disabled' : ''}>what would change</button>` +
-    (st === 'ask' ? '<button class="plain" id="csno">not now</button>' : ''), 'dban');
+    (st === 'ask' ? '<button class="plain" id="csno">not now</button>' : '') +
+    (cs.undo ? `<button class="plain" id="csundo" title="${esc(cs.undo.summary)}"${busy ? ' disabled' : ''}>undo last sync</button>` : ''), 'dban');
   b.querySelector('#csmode').onchange = e => csPost({mode: e.target.value});
   b.querySelector('#csnow').onclick = async () => { const j = await csPost({act: 'now'}); if (!j.error) { sending = true; watchSend(); } };
   b.querySelector('#cspre').onclick = async () => { const j = await csPost({act: 'preview'}); if (j.summary) lastNote('would do: ' + j.summary); };
+  const un = b.querySelector('#csundo');
+  if (un) un.onclick = async () => { if (!confirm('Put back the playlists, library info and hearts from before the last sync? Songs it copied stay on the card.')) return; const j = await csPost({act: 'undo'}); if (!j.error) { lastNote('last sync undone'); loadDevs(true); loadPls(); } };
   const no = b.querySelector('#csno'); if (no) no.onclick = () => csPost({act: 'not-now'});
 }
 async function loadDetail() {
