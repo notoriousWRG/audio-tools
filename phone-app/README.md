@@ -20,10 +20,12 @@ the UI is text-first with big touch rows and no app bar.
   artist, genre or playlist row for play next / add to queue (all its songs, in order). "Play next" goes
   right after the current song and after earlier "play next" songs; with shuffle on it is the next song in
   the real shuffle order (the service slots the songs into ExoPlayer's shuffle order itself).
-- **Editable queue** (now playing > queue): long-press a row for up / down / remove; tap still jumps to
-  it. Up/down buttons rather than drag-to-reorder: on a 3" screen a drag has to auto-scroll through a long
-  queue and fights the list's own scrolling, while a tap per step is precise. Edits are persisted like
-  the rest of the queue (kill/restore keeps them). Not done: save queue as playlist.
+- **Editable queue** (now playing > queue, #129): swipe a row left or right to remove it (undo bar for 8 s;
+  the playing row is fixed and not swipeable); press and hold a row, or drag its grip (three lines), to move
+  it: the row lifts, a bar shows where it will land, the list scrolls at its edges. Tap the grip for
+  up / down / remove buttons; TalkBack gets "Remove from queue" / "Move up" / "Move down" actions on each row.
+  With system animations off the swipe and lift animations are skipped. Edits are persisted like the rest of
+  the queue (kill/restore keeps them). Not done: save queue as playlist. Index math is in `QueueEdit.kt` (unit tested).
 - **Now playing gestures**: swipe the art/title left = next song, right = previous song (slides out and
   back in), down = leave now playing. Only the art block listens, so the seek bar and the pivot's
   sideways swipe are unaffected.

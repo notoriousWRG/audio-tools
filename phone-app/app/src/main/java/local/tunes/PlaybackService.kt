@@ -69,7 +69,8 @@ class PlaybackService : MediaLibraryService() {
                 val cmds = MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS.buildUpon()
                     .add(SessionCommand(SHUFFLE_FROM_CURRENT, Bundle.EMPTY))
                     .add(SessionCommand(ADD_ITEMS, Bundle.EMPTY))
-                    .add(SessionCommand(MOVE_ITEM, Bundle.EMPTY)).build()
+                    .add(SessionCommand(MOVE_ITEM, Bundle.EMPTY))
+                    .add(SessionCommand(RESTORE_ITEM, Bundle.EMPTY)).build()
                 // no "back/forward 10 s" buttons: without them Android Auto (and the notification) show previous / next
                 val players = MediaSession.ConnectionResult.DEFAULT_PLAYER_COMMANDS.buildUpon()
                     .remove(Player.COMMAND_SEEK_BACK).remove(Player.COMMAND_SEEK_FORWARD).build()
@@ -82,6 +83,7 @@ class PlaybackService : MediaLibraryService() {
                 when (cmd.customAction) {
                     ADD_ITEMS -> addItems(player, args)
                     MOVE_ITEM -> moveItem(player, args.getInt(FROM), args.getInt(TO))
+                    RESTORE_ITEM -> restoreItem(player, args)
                 }
                 if (cmd.customAction == SHUFFLE_FROM_CURRENT) {
                     // "arm": a queue replacement is about to arrive, so reshuffle once it has landed (setMediaItems is
@@ -215,6 +217,18 @@ class PlaybackService : MediaLibraryService() {
         }
     }
 
+    /** Undo of a queue removal: put one song (ITEMS) back at playlist index FROM, or in shuffle right after the song at window TO (its old predecessor). */
+    private fun restoreItem(p: ExoPlayer, args: Bundle) {
+        val w = args.getInt(FROM); val pred = args.getInt(TO)
+        addItems(p, Bundle(args).apply { putBoolean(NEXT, false) })   // lands at the end
+        val added = p.mediaItemCount - 1
+        if (added < 1) return
+        if (p.shuffleModeEnabled) {
+            // the predecessor's window index shifted down by one if the song had been below it
+            QueueEdit.restoreTarget(playOrder(p, true), added, if (pred > w) pred - 1 else pred)?.let { moveItem(p, added, it) }
+        } else moveItem(p, added, w.coerceIn(0, added))
+    }
+
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession? = session
 
     override fun onTaskRemoved(rootIntent: Intent?) {
@@ -238,6 +252,7 @@ class PlaybackService : MediaLibraryService() {
         const val ARM = "arm"
         const val ADD_ITEMS = "local.tunes.ADD_ITEMS"      // args: ITEMS (json), NEXT
         const val MOVE_ITEM = "local.tunes.MOVE_ITEM"      // args: FROM, TO (window indexes)
+        const val RESTORE_ITEM = "local.tunes.RESTORE_ITEM" // args: ITEMS (json, one song), FROM (old window index), TO (old predecessor's window index)
         const val ITEMS = "items"; const val NEXT = "next"; const val FROM = "from"; const val TO = "to"
         const val PLAY_NEXT = "playNext"
     }

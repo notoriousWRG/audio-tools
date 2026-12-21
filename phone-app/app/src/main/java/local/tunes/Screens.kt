@@ -460,40 +460,7 @@ fun NowPlaying(app: AppState) {
 
     BackHandler(enabled = showQueue) { showQueue = false }
     if (showQueue) {
-        // Now playing first, then what comes next; songs earlier in the play order are not shown
-        val q = remember(Playback.queueVersion, Playback.shuffle, Playback.index) {
-            Playback.queue().let { all -> all.drop(all.indexOfFirst { it.index == Playback.index }.coerceAtLeast(0)) }
-        }
-        val st = rememberLazyListState()
-        // long-press a row to edit it: move up / down in the play order, or remove (tap still jumps to it)
-        var sel by remember { mutableStateOf<Int?>(null) }
-        Column(Modifier.fillMaxSize()) {
-            Heading("queue", if (q.size > 1) "${songsLabel(q.size)} · long-press to edit" else songsLabel(q.size))
-            LazyColumn(Modifier.weight(1f), state = st) {
-                itemsIndexed(q) { k, e ->
-                    val m = e.item
-                    PlainRow(
-                        m.mediaMetadata.title?.toString() ?: "", sub = m.mediaMetadata.artist?.toString(),
-                        color = if (e.index == Playback.index) Accent else Color.White,
-                        onLong = { sel = if (sel == e.index) null else e.index },
-                    ) { Playback.jumpTo(e.index) }
-                    if (sel == e.index) {
-                        Row(Modifier.fillMaxWidth().background(Faint).padding(horizontal = 12.dp)) {
-                            if (k >= 2) QueueOp(R.drawable.ic_up, "up") {
-                                Playback.move(e.index, q[k - 1].index)
-                                if (!Playback.shuffle) sel = q[k - 1].index   // without shuffle the song takes the other's playlist slot
-                            }
-                            if (k >= 1 && k < q.size - 1) QueueOp(R.drawable.ic_down, "down") {
-                                Playback.move(e.index, q[k + 1].index)
-                                if (!Playback.shuffle) sel = q[k + 1].index
-                            }
-                            QueueOp(R.drawable.ic_close, "remove", Heart) { sel = null; Playback.remove(e.index) }
-                        }
-                    }
-                }
-            }
-            ActionRow("back" to { showQueue = false })
-        }
+        QueueScreen { showQueue = false }
         return
     }
 
@@ -577,7 +544,7 @@ fun NowPlaying(app: AppState) {
 }
 
 @Composable
-private fun QueueOp(icon: Int, label: String, color: Color = Accent, onClick: () -> Unit) {
+fun QueueOp(icon: Int, label: String, color: Color = Accent, onClick: () -> Unit) {
     Row(
         Modifier.clickable { onClick() }.heightIn(min = 44.dp).padding(end = 16.dp).semantics { contentDescription = "Move $label".takeIf { label != "remove" } ?: "Remove from queue" },
         verticalAlignment = Alignment.CenterVertically,
