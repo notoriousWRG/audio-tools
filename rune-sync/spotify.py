@@ -108,7 +108,7 @@ class Matcher:
         """-> (rel, ("exact", durdiff) | ("fuzzy", score)) or (None, None)."""
         title = row["Track Name"]
         artists = [x.strip() for x in re.split(r";", row["Artist Name(s)"]) if x.strip()]
-        artists += [x.strip() for x in re.split(r";", row["Album Artist Name(s)"]) if x.strip()]
+        artists += [x.strip() for x in re.split(r";", row.get("Album Artist Name(s)") or "") if x.strip()]
         album = row["Album Name"]
         cands = []
         for idx, key in ((self.by_strict, norm(title)), (self.by_loose, loose(title))):
@@ -123,9 +123,19 @@ class Matcher:
         return best, ("exact", abs(self.dur(best) - want))
 
 
+# Newer Exportify exports name some columns differently (and start with a BOM); map them onto the old names.
+ALIASES = {"Duration (ms)": "Track Duration (ms)", "Release Date": "Album Release Date"}
+
+
 def read_csv(path):
-    with open(path, newline="", encoding="utf-8") as f:
-        return list(csv.DictReader(f))
+    with open(path, newline="", encoding="utf-8-sig") as f:
+        rows = list(csv.DictReader(f))
+    for row in rows:
+        for new, old in ALIASES.items():
+            if new in row and old not in row:
+                row[old] = row[new]
+        row.setdefault("Album Artist Name(s)", "")
+    return rows
 
 
 class Tracker:
