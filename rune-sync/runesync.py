@@ -1067,6 +1067,80 @@ def start_player_remove(paths):
     return 200, {"total": len(paths)}
 
 
+# ---- send queue (#118): sends asked for while one is running wait their turn and start by themselves
+sendq = {"items": [], "results": [], "current": None, "active": False}      # guarded by `lock`
+
+
+def _queue_start(item):
+    if item["id"] == "player":
+        return start_player_send(item["files"], item.get("plists"))
+    return start_send(item["files"], after=item.get("after"))
+
+
+def _queue_wait_idle(started):
+    """Block until the shared job is not running. After a start, give its thread a moment to flip it to running."""
+    t0 = time.time()
+    while started and job["state"] != "running" and time.time() - t0 < 5:
+        time.sleep(0.05)
+    while job["state"] == "running":
+        time.sleep(0.3)
+
+
+def _queue_drain():
+    """One at a time, in order. A send that fails (or cannot start) is recorded with what was left unsent; the queue goes on."""
+    while True:
+        _queue_wait_idle(False)
+        with lock:
+            if not sendq["items"]:
+                sendq["current"], sendq["active"] = None, False
+                return
+            item = sendq["items"].pop(0)
+            sendq["current"] = item
+        res = {"id": item["id"], "label": item["label"], "n": len(item["files"]), "sent": 0, "unsent": [], "errors": []}
+        try:
+            code, body = _queue_start(item)
+            if code != 200:
+                res["unsent"], res["errors"] = list(item["files"]), [body.get("error", f"could not start (HTTP {code})")]
+            else:
+                _queue_wait_idle(bool(body.get("total")))
+                with lock:
+                    res.update(sent=job["copied"] + job["encoded"] + job["updated"], unsent=list(job["failed"]), errors=list(job["errors"]))
+        except Exception as e:
+            res["unsent"], res["errors"] = list(item["files"]), [str(e)]
+        with lock:
+            sendq["results"].append(res)
+
+
+def enqueue_send(did, rels, label="", after=None, plists=None):
+    """Start the send now if nothing is running, else queue it. Returns (http code, body)."""
+    rels = list(rels)
+    with lock:
+        busy = job["state"] == "running" or sendq["active"]
+        if busy:
+            sendq["items"].append({"id": did, "files": rels, "label": label or did, "after": after, "plists": plists})
+            if not sendq["active"]:
+                sendq["active"] = True
+                threading.Thread(target=_queue_drain, daemon=True).start()
+            return 200, {"queued": len(sendq["items"])}
+        sendq["results"] = []                                   # a fresh run: forget the last queue's summary
+    return _queue_start({"id": did, "files": rels, "after": after, "plists": plists})
+
+
+def queue_cancel(i):
+    with lock:
+        if 0 <= i < len(sendq["items"]):
+            sendq["items"].pop(i)
+            return True
+    return False
+
+
+def queue_view():
+    with lock:
+        cur = sendq["current"]
+        return {"active": sendq["active"], "current": cur and {"label": cur["label"], "n": len(cur["files"])},
+                "items": [{"label": it["label"], "n": len(it["files"])} for it in sendq["items"]], "results": list(sendq["results"])}
+
+
 def player_device():
     root = player_root()
     if root is None:
@@ -1563,7 +1637,7 @@ class H(BaseHTTPRequestHandler):
         elif u.path == "/api/devices":       # light list for polling; ?refresh=1 (the pane's button) re-detects first
             if q.get("refresh"):
                 card_cache["t"] = 0
-            self.send(json.dumps({"devices": device_list(), "busy": job["state"] == "running"}))
+            self.send(json.dumps({"devices": device_list(), "busy": job["state"] == "running" or sendq["active"]}))
         elif u.path == "/api/device":        # the pane's full view of one device
             d = device_detail(q.get("id", ""))
             self.send(json.dumps(d if d else {"error": "no such device"}), code=200 if d else 404)
@@ -1633,7 +1707,9 @@ class H(BaseHTTPRequestHandler):
             self.send(json.dumps(imp))
         elif self.path == "/api/progress":
             with lock:
-                self.send(json.dumps(job))
+                body = dict(job)
+            body["queue"] = queue_view()
+            self.send(json.dumps(body))
         else:
             self.send("not found", "text/plain", 404)
 
@@ -1761,18 +1837,16 @@ class H(BaseHTTPRequestHandler):
                     if not data.get("on"):
                         m6player.remove_playlist(root, name)
                     else:
-                        code, body = start_player_send(pl.tracks_of(name), {name: pl.tracks_of(name)})
+                        code, body = enqueue_send("player", pl.tracks_of(name), f"playlist {name} → MP3 player", plists={name: pl.tracks_of(name)})
                         if code != 200:
                             return self.send(json.dumps(body), code=code)
                 elif act == "device":
                     if not data.get("on"):
                         pl.remove_card(name)
                     else:
-                        if job["state"] == "running":
-                            return self.send(json.dumps({"error": "a sync is already running"}), code=409)
                         if not Path(cfg["dest"]).is_dir():
                             return self.send(json.dumps({"error": f"{cfg['dest']} is not mounted"}), code=400)
-                        code, body = start_send(pl.tracks_of(name), after=lambda: pl.write_card(name))
+                        code, body = enqueue_send("card", pl.tracks_of(name), f"playlist {name} → card", after=lambda: pl.write_card(name))
                         if code != 200:
                             return self.send(json.dumps(body), code=code)
                 else:
@@ -1828,16 +1902,18 @@ class H(BaseHTTPRequestHandler):
                     if act == "plan":
                         return self.send(json.dumps(player_plan(data.get("files", []))))
                     if act == "send":
-                        code, body = start_player_send(data.get("files", []))
+                        code, body = enqueue_send("player", data.get("files", []), "MP3 player")
                     else:
                         code, body = start_player_remove(data.get("paths", []))
                     return self.send(json.dumps(body), code=code)
+                if act == "unqueue":
+                    return self.send(json.dumps({"ok": queue_cancel(int(data.get("index", -1)))}))
                 if did != "card" and act in ("send", "plan", "remove", "legacy"):
                     return self.send(json.dumps({"error": "this device can't be sent to yet"}), code=400)
                 if act == "plan":
                     return self.send(json.dumps(send_plan(data.get("files", []))))
                 if act == "send":
-                    code, body = start_send(data.get("files", []))
+                    code, body = enqueue_send("card", data.get("files", []), "card")
                     return self.send(json.dumps(body), code=code)
                 if act == "remove":
                     find_card()
@@ -1851,7 +1927,7 @@ class H(BaseHTTPRequestHandler):
                 if act == "legacy":                          # the retired wanted list: send it once, or drop it
                     files = selected_files(load_sel())
                     if data.get("act") == "send":
-                        code, body = start_send(files)
+                        code, body = enqueue_send("card", files, "old wanted list → card")
                         if code != 200:
                             return self.send(json.dumps(body), code=code)
                     LEGACY.unlink(missing_ok=True)
