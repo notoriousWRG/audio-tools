@@ -16,7 +16,7 @@ A small manifest, `rune-player.json` on the player, records what we wrote (sourc
 what is unchanged, rewrites what changed, and `ls` can tell ours from foreign files. Nothing is ever deleted by `send`.
 Needs ffmpeg/ffprobe and mutagen. Pure helpers are tested without a player (tests/test_m6player.py).
 """
-import argparse, json, os, re, shutil, subprocess, sys, tempfile, unicodedata
+import argparse, json, os, re, shutil, subprocess, sys, tempfile, time, unicodedata
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -114,11 +114,10 @@ def find_src(arg=None):
 
 def find_player(arg=None):
     """The M6's mount point: --dest, else a mount under /media/<user> that has the firmware's MUSIC.LIB."""
-    cands = [Path(arg)] if arg else sorted(Path("/media").glob("*/*"))
-    for c in cands:
-        if (c / "MUSIC.LIB").exists():
-            return c
-    sys.exit("no player found (needs a mounted disk with MUSIC.LIB); pass --dest DIR")
+    r = find_player_quiet(arg)
+    if r is None:
+        sys.exit("no player found (needs a mounted disk with MUSIC.LIB); pass --dest DIR")
+    return r
 
 
 def tags_of(path):
@@ -225,7 +224,7 @@ def plan(src, rels, root, manifest, kbps=DEFAULT_KBPS, probe=tags_of):
         n = est_bytes(dur, kbps, copy, br) if state != "same" else 0
         total += n
         tracks.append({"rel": rel, "dev": dev, "state": state, "tags": tags, "fp": fp, "bytes": n,
-                       "lrc": str(lrc) if lrc.exists() else "", "dur": dur})
+                       "lrc": str(lrc) if lrc.exists() else "", "dur": dur, "codec": codec})
     try:
         free = shutil.disk_usage(root).free
     except OSError:
@@ -290,10 +289,114 @@ def write_playlist(root, name, dev_paths):
     return f
 
 
+def twin_key(rel):
+    p = Path(rel)
+    return (unicodedata.normalize("NFC", str(p.parent)), p.stem.lower())
+
+
+def twin_index(m):
+    return {twin_key(r): v["dev"] for r, v in m["files"].items()}
+
+
+def dev_path_for(m, rel, tw=None):
+    """Device path of a library track in manifest `m` (the exact source, or its FLAC/ALAC twin), or None.
+    Pass tw=twin_index(m) when looking up many tracks."""
+    f = m["files"].get(rel)
+    if f:
+        return f["dev"]
+    return (tw if tw is not None else twin_index(m)).get(twin_key(rel))
+
+
+def playlist_file(root, name):
+    return Path(root) / PLAYLIST_DIR / f"{playlists.clean_name(name)}.m3u"
+
+
+def playlist_paths(root, m, rels):
+    """Device paths for a playlist's tracks, in order, for those that are on the player. Pure apart from file exists."""
+    out, tw = [], twin_index(m)
+    for r in rels:
+        d = dev_path_for(m, r, tw)
+        if d and (Path(root) / d).exists():
+            out.append(d)
+    return out
+
+
+def playlist_state(root, name, rels, m=None):
+    """The page's per-playlist state for the player: {state: none|current|stale, missing: tracks not on the player}."""
+    m = m or load_manifest(root)
+    paths = playlist_paths(root, m, rels)
+    missing = len(rels) - len(paths)
+    f = playlist_file(root, name)
+    if not f.is_file():
+        return {"state": "none", "missing": missing}
+    try:
+        same = f.read_bytes() == m3u_text(paths).encode("utf-8")
+    except OSError:
+        same = False
+    return {"state": "current" if same and not missing else "stale", "missing": missing}
+
+
+def remove_playlist(root, name):
+    f = playlist_file(root, name)
+    if f.is_file():
+        f.unlink()
+    m = load_manifest(root)
+    if m.get("playlists", {}).pop(name, None) is not None:
+        save_manifest(root, m)
+
+
+def execute(src, root, p, m, kbps, progress=lambda t, err=None: None):
+    """Write what plan `p` says: every track that is not 'same', one at a time, saving the manifest after each.
+    `progress(track, error_or_None)` is called after each. Returns (written, [errors])."""
+    done, errors = 0, []
+    cache = {"_dir": tempfile.mkdtemp(prefix="m6art-")}
+    stage = Path(tempfile.mkdtemp(prefix="m6stage-"))
+    try:
+        for t in p["tracks"]:
+            if t["state"] == "same":
+                continue
+            err = None
+            try:
+                tmp = stage / "x.mp3"
+                tmp.unlink(missing_ok=True)
+                sf = Path(src) / t["rel"]
+                encode(sf, tmp, t["tags"], t.get("codec") or tags_of(sf)[2], kbps, small_cover(src, str(Path(t["rel"]).parent), cache))
+                dst = Path(root) / t["dev"]
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                part = dst.with_name(dst.name + ".part")
+                shutil.copyfile(tmp, part)
+                if part.stat().st_size != tmp.stat().st_size:
+                    raise OSError("short write")
+                part.replace(dst)
+                if t["lrc"]:
+                    shutil.copyfile(t["lrc"], dst.with_suffix(".lrc"))
+                m["files"][t["rel"]] = {"dev": t["dev"], "fp": t["fp"]}
+                save_manifest(root, m)                        # after each file: a pulled cable loses at most one
+                done += 1
+            except Exception as e:
+                err = f"{t['rel']}: {e}"
+                errors.append(err)
+            progress(t, err)
+    finally:
+        shutil.rmtree(cache["_dir"], ignore_errors=True)
+        shutil.rmtree(stage, ignore_errors=True)
+    m["last_send"] = int(time.time())
+    save_manifest(root, m)
+    return done, errors
+
+
+def write_playlists(root, m, plists):
+    """plists: {name: [library rels in order]}. Writes Playlists/<name>.m3u for the tracks that are on the player."""
+    for n, rs in plists.items():
+        f = write_playlist(root, n, playlist_paths(root, m, rs))
+        m.setdefault("playlists", {})[n] = str(f.relative_to(root))
+    save_manifest(root, m)
+
+
 def send(src, root, rels, plists, kbps, apply, reserve=RESERVE, out=print):
     """Plan, then (with apply) write. `plists` is {name: [rels in order]}. Returns the plan with 'done'/'errors' added."""
     m = load_manifest(root)
-    allrels = list(dict.fromkeys(list(rels) + [r for v in plists.values() for r in v]))
+    allrels = dedupe_twins(list(rels) + [r for v in plists.values() for r in v])
     p = plan(src, allrels, root, m, kbps)
     counts = {s: sum(1 for t in p["tracks"] if t["state"] == s) for s in ("new", "changed", "same")}
     out(f"{len(allrels)} tracks: {counts['new']} new, {counts['changed']} changed, {counts['same']} already there; "
@@ -310,44 +413,67 @@ def send(src, root, rels, plists, kbps, apply, reserve=RESERVE, out=print):
     if not apply:
         out("dry run: nothing written (add --apply)")
         return p
-    byrel = {t["rel"]: t for t in p["tracks"]}
-    cache = {"_dir": tempfile.mkdtemp(prefix="m6art-")}
-    stage = Path(tempfile.mkdtemp(prefix="m6stage-"))
-    try:
-        for t in p["tracks"]:
-            if t["state"] == "same":
-                continue
-            try:
-                tmp = stage / "x.mp3"
-                tmp.unlink(missing_ok=True)
-                sf = Path(src) / t["rel"]
-                encode(sf, tmp, t["tags"], tags_of(sf)[2], kbps, small_cover(src, str(Path(t["rel"]).parent), cache))
-                dst = Path(root) / t["dev"]
-                dst.parent.mkdir(parents=True, exist_ok=True)
-                part = dst.with_name(dst.name + ".part")
-                shutil.copyfile(tmp, part)
-                if part.stat().st_size != tmp.stat().st_size:
-                    raise OSError("short write")
-                part.replace(dst)
-                if t["lrc"]:
-                    shutil.copyfile(t["lrc"], dst.with_suffix(".lrc"))
-                m["files"][t["rel"]] = {"dev": t["dev"], "fp": t["fp"]}
-                p["done"] += 1
-                save_manifest(root, m)                        # after each file: a pulled cable loses at most one
-            except Exception as e:
-                p["errors"].append(f"{t['rel']}: {e}")
-                out(f"  FAILED {t['rel']}: {e}")
-        for n, rs in plists.items():
-            devp = [byrel[r]["dev"] for r in rs if r in m["files"] and (Path(root) / m["files"][r]["dev"]).exists()]
-            f = write_playlist(root, n, devp)
-            m.setdefault("playlists", {})[n] = str(f.relative_to(root))
-        save_manifest(root, m)
-        os.sync()
-    finally:
-        shutil.rmtree(cache["_dir"], ignore_errors=True)
-        shutil.rmtree(stage, ignore_errors=True)
+    def say(t, err):
+        if err:
+            out(f"  FAILED {err}")
+    p["done"], p["errors"] = execute(src, root, p, m, kbps, say)
+    write_playlists(root, m, plists)
+    os.sync()
     out(f"wrote {p['done']} tracks, {len(plists)} playlists, {len(p['errors'])} errors; eject before unplugging")
     return p
+
+
+def remove_tracks(root, paths):
+    """Delete tracks (device paths) we wrote, with their .lrc, drop them from the manifest, and remove emptied folders.
+    Only paths in the manifest are touched. Returns the number removed."""
+    root = Path(root).resolve()
+    m = load_manifest(root)
+    by_dev = {v["dev"]: k for k, v in m["files"].items()}
+    n, dirs = 0, set()
+    for dp in paths:
+        rel = by_dev.get(dp)
+        f = (root / dp).resolve()
+        if rel is None or root not in f.parents:
+            continue
+        f.unlink(missing_ok=True)
+        f.with_suffix(".lrc").unlink(missing_ok=True)
+        del m["files"][rel]
+        dirs.add(f.parent)
+        n += 1
+    save_manifest(root, m)
+    for d in sorted(dirs, key=lambda x: -len(x.parts)):
+        while d != root and d.is_dir() and not any(d.iterdir()):
+            d.rmdir()
+            d = d.parent
+    return n
+
+
+def device_view(root, est=lambda rel: 0):
+    """What the Devices tab shows about the player: {tracks, albums, on: [library rels], contents: [{p, b, r}], last_send,
+    other: count of files we did not write, clean: count of test/factory files `clean` would remove}."""
+    m = load_manifest(root)
+    contents, on = [], []
+    for rel, v in sorted(m["files"].items(), key=lambda kv: kv[1]["dev"]):
+        f = Path(root) / v["dev"]
+        try:
+            size = f.stat().st_size
+        except OSError:
+            continue
+        contents.append({"p": v["dev"], "b": size, "r": rel})
+        on.append(rel)
+    return {"tracks": len(contents), "albums": len({str(Path(c["p"]).parent) for c in contents}), "on": on, "contents": contents,
+            "last_send": m.get("last_send")}
+
+
+def find_player_quiet(arg=None):
+    """Like find_player but returns None when nothing is mounted."""
+    for c in ([Path(arg)] if arg else sorted(Path("/media").glob("*/*"))):
+        try:
+            if (c / "MUSIC.LIB").exists():
+                return c
+        except OSError:
+            pass
+    return None
 
 
 def listing(root):

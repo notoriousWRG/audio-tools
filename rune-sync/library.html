@@ -373,15 +373,16 @@ function row(cls, html, onclick, ondbl, onadd, tl) {
 }
 let plSp = null, view = 'collection', pls = {lists: [], favs: new Set()}, selPl = null, plEntries = [], psel = new Set(), panchor = 0;
 const FAV = 'Favorites';
-const devTitle = {none: 'not on phone — click to copy playlist + tracks to the card', current: 'on phone and up to date — click to remove from phone (tracks stay)',
-  stale: 'on phone but out of date — click to update', gap: 'on phone, but some tracks are not on the card yet — click to update'};
+const devTitle = {none: 'not on the device — click to copy playlist + tracks', current: 'on the device and up to date — click to remove the playlist (tracks stay)',
+  stale: 'on the device but out of date — click to update', gap: 'on the device, but some tracks are not there yet — click to update'};
 async function loadPls() {
   try { const r = await (await fetch('/api/playlists')).json(); pls = {lists: r.lists, favs: new Set(r.favs)}; } catch (e) { return; }
   if (selPl && !plList().some(l => l.name === selPl)) selPl = null;
   syncHearts(); if (view === 'playlists') drawPlaylists();
 }
 const plList = () => [{name: FAV, n: 0, bad: 0, device: {state: 'none', missing: 0}}, ...pls.lists.filter(l => l.name !== FAV)].map(l => pls.lists.find(x => x.name === l.name) || l);
-const devKey = l => l.device.state === 'none' ? 'none' : l.device.state === 'stale' ? 'stale' : l.device.missing ? 'gap' : 'current';
+const plDev = l => active === 'player' ? (l.player || {state: 'none', missing: 0}) : l.device;      // this playlist's state on the active device
+const devKey = l => { const x = plDev(l); return x.state === 'none' ? 'none' : x.state === 'stale' ? 'stale' : x.missing ? 'gap' : 'current'; };
 function heartBtn(t) {
   const b = document.createElement('button'); b.className = 'hb' + (pls.favs.has(t.id) ? ' on' : ''); b.textContent = '♥'; b.dataset.hid = t.id;
   b.title = 'favorite'; b.onclick = e => { e.stopPropagation(); toggleHeart(t); }; b.ondblclick = e => e.stopPropagation(); return b;
@@ -701,7 +702,7 @@ function drawPlaylists() {
   }), {}));
   for (const l of plList()) {
     const k = devKey(l);
-    const d = row(l.name === selPl ? 'sel' : '', `<span class="t">${esc(l.name)}<br><small>${l.n} songs${l.bad ? ` · ${l.bad} broken` : ''}${l.device.missing && l.device.state !== 'none' ? ` · ${l.device.missing} not on card` : ''}</small>${l.sp && l.sp.missing ? `<div class="pbar" title="${l.sp.have} of ${l.sp.total} in your library"><i style="width:${Math.round(100 * l.sp.have / l.sp.total)}%"></i></div>` : ''}</span>`,
+    const d = row(l.name === selPl ? 'sel' : '', `<span class="t">${esc(l.name)}<br><small>${l.n} songs${l.bad ? ` · ${l.bad} broken` : ''}${plDev(l).missing && plDev(l).state !== 'none' ? ` · ${plDev(l).missing} not on ${active === 'player' ? 'player' : 'card'}` : ''}</small>${l.sp && l.sp.missing ? `<div class="pbar" title="${l.sp.have} of ${l.sp.total} in your library"><i style="width:${Math.round(100 * l.sp.have / l.sp.total)}%"></i></div>` : ''}</span>`,
       () => openPl(l.name), () => plPlay(l.name));
     const b = document.createElement('button'); b.className = 'ph ' + ({none: '', current: 'on', stale: 'add', gap: 'part'}[k]); b.innerHTML = PHONE; b.title = devTitle[k];
     b.onclick = e => { e.stopPropagation(); plDevice(l, k); }; b.ondblclick = e => e.stopPropagation(); if (l.n) d.append(b);
@@ -795,9 +796,9 @@ function plPlay(name) {
   if (list.length) playList(list);
 }
 async function plDevice(l, k) {
-  if (k === 'current') { await post('/api/playlist/device', {name: l.name, on: false}); return loadPls(); }
+  if (k === 'current') { await post('/api/playlist/device', {name: l.name, on: false, id: active}); return loadPls(); }
   if (sending) return;
-  const r = await fetch('/api/playlist/device', {method: 'POST', body: JSON.stringify({name: l.name, on: true})});
+  const r = await fetch('/api/playlist/device', {method: 'POST', body: JSON.stringify({name: l.name, on: true, id: active})});
   if (!r.ok) { alert((await r.json()).error); return; }
   sending = true; openDev(); watchSend();
 }
@@ -883,7 +884,7 @@ function renderDev() {
   const add = (html, cls) => { const d = document.createElement('div'); if (cls) d.className = cls; d.innerHTML = html; el.append(d); return d; };
   if (!devs.length) add('<small>no devices found</small>');
   for (const d of devs) {
-    const c = add(`<span class="st">${esc(d.state)}</span><b>${esc(d.label)}</b><br><small>${{card: 'SD card', mtp: 'phone, file transfer', disc: 'optical drive'}[d.kind] || d.kind}${d.mounted && d.tracks ? ` · ${d.tracks} ${d.kind === 'disc' ? 'audio tracks' : 'songs'}` : ''}</small>`, 'dcard' + (d.id === active ? ' act' : '') + (d.mounted ? ' ok' : ''));
+    const c = add(`<span class="st">${esc(d.state)}</span><b>${esc(d.label)}</b><br><small>${{card: 'SD card', mtp: 'phone, file transfer', player: 'MP3 player', disc: 'optical drive'}[d.kind] || d.kind}${d.mounted && d.tracks ? ` · ${d.tracks} ${d.kind === 'disc' ? 'audio tracks' : 'songs'}` : ''}</small>`, 'dcard' + (d.id === active ? ' act' : '') + (d.mounted ? ' ok' : ''));
     c.onclick = () => { if (active === d.id) return; active = d.id; dd = null; reveal = null; dsel = new Set(); loadDetail(); };
   }
   const d = actDev(); if (!d) return;
@@ -898,8 +899,10 @@ function renderDev() {
   const act = add('', 'dact'), btn = (label, fn, disabled) => { const b = document.createElement('button'); b.textContent = label; b.disabled = !!disabled; b.onclick = fn; act.append(b); };
   const run = async (a, msg) => { const r = await fetch('/api/device/action', {method: 'POST', body: JSON.stringify({id: active, action: a})}); const j = await r.json(); if (!r.ok) alert(j.error); else if (msg) msg(j); loadDevs(true); };
   if (d.kind !== 'disc') {
-    btn(dd && dd.hearts ? `♥ sync hearts (${dd.hearts})` : '♥ sync hearts', () => run('hearts', j => { if (j.hearts) lastNote(`hearts: ${j.hearts.to_pc} to PC, ${j.hearts.to_phone} to phone`); loadPls(); }), !d.mounted || sending);
-    btn('rescan device', () => run('rescan'), !d.mounted || sending);
+    if (d.kind !== 'player') {
+      btn(dd && dd.hearts ? `♥ sync hearts (${dd.hearts})` : '♥ sync hearts', () => run('hearts', j => { if (j.hearts) lastNote(`hearts: ${j.hearts.to_pc} to PC, ${j.hearts.to_phone} to phone`); loadPls(); }), !d.mounted || sending);
+      btn('rescan device', () => run('rescan'), !d.mounted || sending);
+    }
     btn('open folder', () => run('open'), !d.mounted);
   }
   btn('eject', () => run('eject'), !d.mounted || sending);
@@ -929,6 +932,14 @@ function renderDev() {
     const al = dd.drift.albums, b = add(`<b>${dd.drift.n} songs</b> have newer info in your library than on the phone (${al.length} album${al.length > 1 ? 's' : ''}). No audio is re-sent. ` +
       `<button class="go">update phone info</button><details class="dg"><summary><span>which</span></summary><div>${al.map(a => `<div><small>${esc(a.artist)} — ${esc(a.album)}: ${a.n} · ${a.fields.join(', ')}</small></div>`).join('')}</div></details>`, 'dban');
     b.querySelector('.go').onclick = async () => { const r = await fetch('/api/device/action', {method: 'POST', body: JSON.stringify({id: active, action: 'library'})}); if (!r.ok) return alert((await r.json()).error); lastNote('phone info updated'); loadDevs(true); };
+  }
+  if (dd && dd.clean) {
+    const b = add(`${dd.clean} test or factory demo file${dd.clean > 1 ? 's' : ''} on the player (not from Rune). <button class="go">remove them</button>`, 'dban');
+    b.querySelector('.go').onclick = async () => {
+      if (!confirm(`Delete ${dd.clean} factory demo / test files from ${devLabel()}? The player's own library files are kept.`)) return;
+      const r = await fetch('/api/device/action', {method: 'POST', body: JSON.stringify({id: active, action: 'clean'})});
+      if (!r.ok) return alert((await r.json()).error); const j = await r.json(); lastNote(`removed ${j.removed} files`); loadDevs(true);
+    };
   }
   if (dd && dd.art) add(`<small>${dd.art} cover${dd.art > 1 ? 's' : ''} will be added on the next send</small>`);
   add('', 'prg').id = 'devprog'; paintProg();

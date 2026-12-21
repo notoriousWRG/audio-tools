@@ -28,9 +28,21 @@ Code: `rune-sync/player.py`, tests `tests/test_m6player.py`, probe script `rune-
   Tags are right; this is the firmware's display. Possible later option: drop a leading "The " / shorten artist tags for this device.
 - Accents, apostrophes and covers display correctly.
 
+## In the Devices tab (2026-12-20)
+The M6 is a second device next to the phone card and the discs (id `player`, kind "MP3 player"; listed only while mounted).
+- Same flows as the card: select artists/albums/songs -> tray "send to M6" (plan: new / updated / already there / MB, refuses
+  when it won't fit); library icons show what is on it; "on this device" list with find, select and "remove from device"
+  (only files rune wrote, plus their `.lrc`); progress and retry use the shared send job (`device: "player"`).
+- Playlists: the playlist phone-icon button acts on the active device. The player's own state (none / current / stale / gap)
+  comes from comparing the `.m3u` on the player with what would be written now; removing a playlist deletes only its `.m3u`.
+- Pane: capacity, songs and albums, last send, open folder, eject; no hearts / rescan / library.json (phone-only). A banner
+  offers "remove them" when the factory demo songs or test-pack files are still on the player (`clean` action).
+- Code: `runesync.py` (player_* functions, `/api/device/*` and `/api/playlist/device` take `id: "player"`), `player.py`
+  (execute, remove_tracks, playlist_state, device_view), `library.html`. Tests: `tests/test_m6devices.py`.
+
 ## Not done / open
 - Non-ASCII characters inside playlist paths: the apostrophe tracks play from the playlist; accents in paths still unverified.
 - Which tag the Artists menu groups by (we write TPE1 = track artist, TPE2 = album artist): still unknown, the sent albums were single-artist; check with a compilation.
 - Multi-genre tracks write only the first genre.
-- No library cleanup rules (`cleanup.json` aliases) applied to names/tags yet; no Devices-pane / web UI entry; no per-device selection memory.
-- Phase 2 (see the analysis in the session): generalise the single "card" into device profiles so the M6 appears in the Devices pane.
+- No library cleanup rules (`cleanup.json` aliases) applied to names/tags yet; no auto sync (#113) for the player.
+- Only one player at a time (the first mounted disk with `MUSIC.LIB`); the card code is still the single-card original.
