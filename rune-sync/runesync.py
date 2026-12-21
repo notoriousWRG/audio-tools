@@ -15,7 +15,8 @@ from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-import autosync, burn, cleanapply, cleanup, coverfix, devices, genres, importer, library, loudness, metacheck, outputs, playlists, plays, scans, sonos, spotify, wanted, wishlist, ytauto, ytfetch, ytsearch, ytweb
+import player as m6player
+import autosync, burn, cleanapply, cleanup, devices, genres, importer, library, loudness, metacheck, outputs, playlists, plays, scans, sonos, spotify, wanted, wishlist, ytauto, ytfetch, ytsearch, ytweb
 
 HERE = Path(__file__).resolve().parent
 DEFAULT_SRC = "/mnt/greenmedia/music"   # fstab mount of the Green Media drive (see /mnt/gm)
@@ -958,8 +959,150 @@ def card_device():
             "rev": f"{state}:{len(cf)}:{free}"}
 
 
+# ---------- the M6 (third-party MP3 player, see PLAN-m6.md and player.py) ----------
+PLAYER_KBPS = 192
+
+
+def player_root():
+    return m6player.find_player_quiet()
+
+
+def _player_probe(path):
+    """player.plan's probe, answered from the library index (no ffprobe per selected song)."""
+    i = index[str(Path(path).relative_to(cfg["src"]))]
+    return i.get("tags") or {}, float(i.get("dur") or 0), i.get("codec") or "", int(i.get("br") or 0)
+
+
+def player_pick(rels):
+    return m6player.dedupe_twins(sorted({r for r in rels if r in index}))
+
+
+def player_plan_obj(rels):
+    root = player_root()
+    if root is None:
+        raise ValueError("the MP3 player is not mounted")
+    p = m6player.plan(cfg["src"], player_pick(rels), root, m6player.load_manifest(root), PLAYER_KBPS, probe=_player_probe)
+    by = {s: [t["rel"] for t in p["tracks"] if t["state"] == s] for s in ("new", "changed", "same")}
+    free = p["free"]
+    return p, {**by, "bytes": p["bytes"], "free": free, "rewrite": [],
+               "fits": free is None or p["bytes"] <= max(0, free - m6player.RESERVE)}
+
+
+def player_plan(rels):
+    return player_plan_obj(rels)[1]
+
+
+def start_player_send(rels, plists=None):
+    """Plan + start a send to the MP3 player. Returns (http code, body); the job is the shared `job` (device 'player')."""
+    root = player_root()
+    if job["state"] == "running":
+        return 409, {"error": "a send is already running"}
+    if root is None:
+        return 400, {"error": "the MP3 player is not mounted"}
+    plists = plists or {}
+    everything = list(rels) + [r for v in plists.values() for r in v]
+    p, summ = player_plan_obj(everything)
+    if not summ["fits"]:
+        return 400, {"error": f"not enough room on the player: need {summ['bytes'] // 10**6} MB, {(summ['free'] or 0) // 10**6} MB free"}
+    todo = len(summ["new"]) + len(summ["changed"])
+    with lock:
+        job.update(state="running", done=0, total=todo, current="", errors=[], failed=[], copied=0, encoded=0, skipped=0,
+                   updated=0, removed=0, hearts=None, plays=None, device="player", already=len(summ["same"]))
+
+    def work():
+        try:
+            m = m6player.load_manifest(root)
+
+            def prog(t, err):
+                with lock:
+                    job["done"] += 1
+                    job["current"] = t["rel"]
+                    if err:
+                        job["failed"].append(t["rel"])
+                        job["errors"].append(err)
+                    elif t["state"] == "changed":
+                        job["updated"] += 1
+                    else:
+                        job["encoded"] += 1
+            m6player.execute(cfg["src"], root, p, m, PLAYER_KBPS, prog)
+            try:
+                m6player.write_playlists(root, m, plists)
+            except Exception as e:
+                with lock:
+                    job["errors"].append(f"playlist: {e}")
+            subprocess.run(["sync"])
+        except Exception as e:
+            with lock:
+                job["errors"].append(str(e))
+        finally:
+            with lock:
+                job.update(state="done", current="")
+    threading.Thread(target=work, daemon=True).start()
+    return 200, {"total": todo, "new": len(summ["new"]), "changed": len(summ["changed"]), "already": len(summ["same"])}
+
+
+def start_player_remove(paths):
+    root = player_root()
+    if job["state"] == "running":
+        return 409, {"error": "a send is already running"}
+    if root is None:
+        return 400, {"error": "the MP3 player is not mounted"}
+    with lock:
+        job.update(state="running", done=0, total=len(paths), current="", errors=[], failed=[], copied=0, encoded=0, skipped=0,
+                   updated=0, removed=0, hearts=None, plays=None, device="player", already=0)
+
+    def work():
+        try:
+            n = m6player.remove_tracks(root, paths)
+            subprocess.run(["sync"])
+            with lock:
+                job["removed"], job["done"] = n, len(paths)
+        except Exception as e:
+            with lock:
+                job["errors"].append(str(e))
+        finally:
+            with lock:
+                job.update(state="done", current="")
+    threading.Thread(target=work, daemon=True).start()
+    return 200, {"total": len(paths)}
+
+
+def player_device():
+    root = player_root()
+    if root is None:
+        return None
+    m = m6player.load_manifest(root)
+    try:
+        u = shutil.disk_usage(root)
+        cap = {"total": u.total, "free": u.free, "used": u.total - u.free}
+    except OSError:
+        cap = None
+    devp = [v["dev"] for v in m["files"].values()]
+    return {"id": "player", "kind": "player", "label": root.name or "MP3 player", "state": "ready", "mounted": True,
+            "path": str(root), "fs": fs_type(root), "capacity": cap, "tracks": len(devp),
+            "albums": len({str(Path(d).parent) for d in devp}), "can_send": True, "last_send": m.get("last_send"), "slow": False,
+            "note": "one-way: MP3 + tags + lyrics + playlists; no hearts or play log", "rev": f"ready:{len(devp)}:{cap and cap['free']}"}
+
+
+def player_playlist_states():
+    """{playlist name: {state, missing}} for the player, or {} when it is not mounted."""
+    root = player_root()
+    if root is None:
+        return {}
+    m = m6player.load_manifest(root)
+    return {n: m6player.playlist_state(root, n, pl.tracks_of(n), m) for n in pl.names()}
+
+
+def player_detail(d):
+    root = Path(d["path"])
+    v = m6player.device_view(root)
+    on = set(v["on"]) | {canon.get(r, r) for r in v["on"]}
+    return {**d, **v, "on": sorted(on), "drift": {"n": 0, "albums": []}, "hearts": 0, "art": 0, "legacy": 0,
+            "clean": len(m6player.clean_plan(root)["files"])}
+
+
 def device_list():
-    out = [card_device()] + devices.optical_drives()
+    out = [card_device()] + [d for d in [player_device()] if d] + devices.optical_drives()
     for d in out:
         d.setdefault("rev", d["state"])
     return out
@@ -1055,6 +1198,8 @@ def device_detail(did):
     d = next((x for x in device_list() if x["id"] == did), None)
     if d is None:
         return None
+    if did == "player":
+        return player_detail(d)
     if did != "card":
         return {**d, "on": [], "contents": []}
     cf = card_files() if d["mounted"] and not scanning["on"] else {}
@@ -1118,6 +1263,26 @@ def device_rescan():
 
 
 def device_action(did, act):
+    if did == "player":
+        d = player_device()
+        if d is None:
+            raise ValueError("the MP3 player is not mounted")
+        if act == "open":
+            subprocess.Popen(["xdg-open", d["path"]], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            return {}
+        if act == "rescan":                       # nothing to rescan: the manifest on the player is the inventory
+            return {}
+        if act == "eject":
+            subprocess.run(["sync"])
+            r = subprocess.run(["gio", "mount", "-e", d["path"]], capture_output=True, text=True, timeout=60)
+            if r.returncode:
+                raise ValueError((r.stderr or r.stdout).strip() or "could not eject")
+            return {}
+        if act == "clean":                        # test-pack and factory demo files; never the firmware's index
+            if job["state"] == "running":
+                raise ValueError("a send is already running")
+            return {"removed": len(m6player.clean(d["path"], True, out=lambda *_: None)["files"])}
+        raise ValueError(f"unknown action: {act}")
     if did == "card":
         if act == "hearts":
             if not Path(cfg["dest"]).is_dir():
@@ -1382,7 +1547,11 @@ class H(BaseHTTPRequestHandler):
             ct = {".png": "image/png", ".webp": "image/webp"}.get(f.suffix.lower(), "image/jpeg")
             self.send(f.read_bytes(), ct)
         elif u.path == "/api/playlists":
-            self.send(json.dumps({"lists": pl.summary(), "favs": pl.tracks_of(playlists.FAVORITES)}))
+            ps = player_playlist_states()
+            lists = pl.summary()
+            for l in lists:
+                l["player"] = ps.get(l["name"]) or ({"state": "none", "missing": 0} if ps or player_root() else None)
+            self.send(json.dumps({"lists": lists, "favs": pl.tracks_of(playlists.FAVORITES)}))
         elif u.path == "/api/playlist":
             try:
                 self.send(json.dumps(pl.view(q.get("name", ""))))
@@ -1585,6 +1754,16 @@ class H(BaseHTTPRequestHandler):
                     pl.remove(name, data.get("files", []), data.get("raws", []))
                 elif act == "delete":
                     pl.delete(name)
+                elif act == "device" and data.get("id") == "player":
+                    root = player_root()
+                    if root is None:
+                        return self.send(json.dumps({"error": "the MP3 player is not mounted"}), code=400)
+                    if not data.get("on"):
+                        m6player.remove_playlist(root, name)
+                    else:
+                        code, body = start_player_send(pl.tracks_of(name), {name: pl.tracks_of(name)})
+                        if code != 200:
+                            return self.send(json.dumps(body), code=code)
                 elif act == "device":
                     if not data.get("on"):
                         pl.remove_card(name)
@@ -1645,6 +1824,14 @@ class H(BaseHTTPRequestHandler):
             act = self.path.rsplit("/", 1)[1]
             did = data.get("id", "card")
             try:
+                if did == "player" and act in ("plan", "send", "remove"):
+                    if act == "plan":
+                        return self.send(json.dumps(player_plan(data.get("files", []))))
+                    if act == "send":
+                        code, body = start_player_send(data.get("files", []))
+                    else:
+                        code, body = start_player_remove(data.get("paths", []))
+                    return self.send(json.dumps(body), code=code)
                 if did != "card" and act in ("send", "plan", "remove", "legacy"):
                     return self.send(json.dumps({"error": "this device can't be sent to yet"}), code=400)
                 if act == "plan":
