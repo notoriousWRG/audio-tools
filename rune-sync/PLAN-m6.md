@@ -22,9 +22,15 @@ Code: `rune-sync/player.py`, tests `tests/test_m6player.py`, probe script `rune-
 - `rune-player.json` on the player records source, device path and fingerprint of each file: a re-send skips unchanged files and
   rewrites changed ones; a foreign file at the target path is never overwritten.
 
+## First real send (2026-12-20, "Brave And Strong", 9 tracks)
+- Playlist listed and plays, but **not in playlist order** (firmware reorders; not blocking, cause unknown: maybe sorted by path/title).
+- Artist/album menu rows are **truncated at about 12 characters** ("The Avett Br", "The New Resp", "Joff Bush &"); the song screen shows full names.
+  Tags are right; this is the firmware's display. Possible later option: drop a leading "The " / shorten artist tags for this device.
+- Accents, apostrophes and covers display correctly.
+
 ## Not done / open
-- Non-ASCII characters inside playlist paths (the test lists were ASCII): encoding unverified. Check with an accented title.
-- Which tag the Artists menu groups by (we write TPE1 = track artist, TPE2 = album artist): check with a compilation.
+- Non-ASCII characters inside playlist paths: the apostrophe tracks play from the playlist; accents in paths still unverified.
+- Which tag the Artists menu groups by (we write TPE1 = track artist, TPE2 = album artist): still unknown, the sent albums were single-artist; check with a compilation.
 - Multi-genre tracks write only the first genre.
 - No library cleanup rules (`cleanup.json` aliases) applied to names/tags yet; no Devices-pane / web UI entry; no per-device selection memory.
 - Phase 2 (see the analysis in the session): generalise the single "card" into device profiles so the M6 appears in the Devices pane.
