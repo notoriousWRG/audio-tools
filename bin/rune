@@ -3,6 +3,7 @@
 #   rune plays   print listening totals from the phone's play log (see rune-sync/plays.py)
 #   rune check metadata [--field genre] [--tracks] [--all] [--json] [--artists-no-genre]   read-only worklist of missing tags/covers
 #   rune check duplicates|albums|albumartists|titles|tracknumbers|names|rules|covers|integrity|loudness|orphans|wanted|all [--json] [--all] [--tracks] [--deep]   read-only library checks ('all' runs every one; integrity --deep decodes every file)
+#   rune fix covers [--apply] [--lowres] [--extract-embedded]  |  rune fix covers-undo [--apply]   fill missing album covers from MusicBrainz/Cover Art Archive; dry run unless --apply (rune-sync/coverfix.py)
 #   rune loudness [--jobs N]   measure ReplayGain for tracks not measured yet; gains ship to the phone in library.json (rune-sync/loudness.py)
 #   rune genres  [--genres-worklist [FILE]] [--genres-accept [FILE]] [--genres-accept-sure] [--genres-tag-json FILE]  genre vocabulary + per-artist genres (rune-sync/genres.py)
 #   rune import  FOLDER [--apply] [--copy] [--undo]   check tags, propose fixes, file new music into the library (rune-sync/importer.py)
@@ -21,6 +22,8 @@ if [ "$1" = yt-album ]; then shift; exec python3 "$here/../rune-sync/ytalbum.py"
 if [ "$1" = yt-find ]; then shift; exec python3 "$here/../rune-sync/ytsearch.py" "$@"; fi
 if [ "$1" = yt-auto ]; then p="$2"; shift 2; exec python3 "$here/../rune-sync/runesync.py" --no-browser --yt-auto "$p" "$@"; fi
 if [ "$1" = tags ]; then shift; exec python3 "$here/../rune-sync/tagwrite.py" "$@"; fi
+if [ "$1" = fix ] && [ "$2" = covers ]; then shift 2; exec python3 "$here/../rune-sync/runesync.py" --no-browser --fix-covers "$@"; fi
+if [ "$1" = fix ] && [ "$2" = covers-undo ]; then shift 2; exec python3 "$here/../rune-sync/runesync.py" --no-browser --undo-covers "$@"; fi
 if [ "$1" = genres ]; then shift; exec python3 "$here/../rune-sync/runesync.py" --no-browser --genres "$@"; fi
 if [ "$1" = loudness ]; then shift; exec python3 "$here/../rune-sync/runesync.py" --no-browser --loudness-scan "$@"; fi
 if [ "$1" = check ] && [ "$2" = metadata ]; then shift 2; exec python3 "$here/../rune-sync/runesync.py" --no-browser --check-metadata "$@"; fi
