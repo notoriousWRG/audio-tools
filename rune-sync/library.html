@@ -6,37 +6,41 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="/fonts.css">
 <style>
-  :root { --accent:#0f9f7a; --accent2:#8a7cf5; --fg:#eef3f7; --muted:#8e9aaa; --bg:#060a12;
-          --panel:rgba(0,0,0,.45); --bg-image:none; }
+  /* design tokens: themes/<name>/theme.json is the source (see DESIGN.md); these are only the first-paint fallbacks (aurora) */
+  :root { --accent:#0f9f7a; --accent2:#8a7cf5; --fg:#eef3f7; --muted:#8e9aaa; --bg:#060a12; --panel:rgba(4,8,16,.5); --bg-image:none;
+          --ok:#7dd87d; --warn:#e8b04a; --bad:#ff6b6b; --info:#9fb4ff;
+          --surface:#101014; --surface-2:rgba(11,15,26,.95); --scrim:rgba(0,0,0,.7); --line:rgba(255,255,255,.2); --tint:rgba(255,255,255,.07); --tint-2:rgba(255,255,255,.13);
+          --font:Selawik, "Segoe UI", "Open Sans", system-ui, sans-serif; --font-display:Uncial, Selawik, "Segoe UI", system-ui, sans-serif;
+          --s1:4px; --s2:8px; --s3:14px; --s4:18px; --s5:28px; --radius:6px; --motion-slow:2.4s; }
   * { box-sizing: border-box; }
   html, body { height: 100%; margin: 0; }
-  body { font: 300 15px Selawik, "Segoe UI", "Open Sans", system-ui, sans-serif; color: var(--fg);
+  body { font: 300 15px var(--font); color: var(--fg);
          background: var(--bg) var(--bg-image) center/cover fixed; display: flex; flex-direction: column; overflow: hidden; }
   header { display: flex; align-items: baseline; gap: 28px; padding: 14px 28px 4px; }
   @font-face { font-family: Uncial; src: url(/fonts/UncialAntiqua-Regular.ttf); }
-  header h1, .col h2, #queue h2, #mmbox h2, header .tabs a { font-family: Uncial, Selawik, "Segoe UI", system-ui, sans-serif; font-weight: 400; }
+  header h1, .col h2, #queue h2, #mmbox h2, header .tabs a { font-family: var(--font-display); font-weight: 400; }
   header h1 { font-size: 34px; margin: 0; letter-spacing: 0; background: linear-gradient(90deg, #3ef2a6, #22d3ee, #9b8cff); -webkit-background-clip: text; background-clip: text; color: transparent; }
   header a { color: var(--muted); text-decoration: none; font-size: 20px; }
   header a:hover { color: var(--fg); }
-  header input#q { margin-left: auto; background: #0008; border: 1px solid #fff3; color: var(--fg); padding: 6px 10px;
+  header input#q { margin-left: auto; background: #0008; border: 1px solid var(--line); color: var(--fg); padding: 6px 10px;
                  font: inherit; width: 220px; border-radius: 0; }
   main { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1.2fr 2fr; gap: 18px; padding: 8px 28px 0; }
   .col { display: flex; flex-direction: column; min-height: 0; background: var(--panel); }
   .col h2 { font-weight: 300; font-size: 26px; margin: 0; padding: 8px 14px 6px; color: var(--muted); text-transform: lowercase; }
   .list { overflow-y: auto; flex: 1; padding-bottom: 12px; }
-  .list::-webkit-scrollbar { width: 8px; } .list::-webkit-scrollbar-thumb { background: #fff3; }
+  .list::-webkit-scrollbar { width: 8px; } .list::-webkit-scrollbar-thumb { background: var(--line); }
   .it { display: flex; align-items: center; gap: 10px; padding: 5px 14px; cursor: default; user-select: none; position: relative; }
-  .it:hover { background: #fff1; }
+  .it:hover { background: var(--tint); }
   .it.sel { background: linear-gradient(90deg, var(--accent), var(--accent2)); color: #fff; }
   .it.playing .t { color: var(--accent2); } .it.sel.playing .t { color: #fff; font-weight: 600; }
   .it .t { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .it small { color: var(--muted); } .it.sel small { color: #fffc; }
-  .it .add { visibility: hidden; border: 0; background: #fff2; color: inherit; width: 22px; height: 22px; cursor: pointer; font-size: 15px; line-height: 1; padding: 0; }
+  .it .add { visibility: hidden; border: 0; background: var(--tint-2); color: inherit; width: 22px; height: 22px; cursor: pointer; font-size: 15px; line-height: 1; padding: 0; }
   .it:hover .add { visibility: visible; }
-  .art { width: 44px; height: 44px; background: #fff1 center/cover; flex: none; }
+  .art { width: 44px; height: 44px; background: var(--tint) center/cover; flex: none; }
   .num { width: 24px; text-align: right; color: var(--muted); flex: none; } .it.sel .num { color: #fffc; }
   .alb { padding: 6px 14px; }
-  #now { height: 92px; display: flex; align-items: center; gap: 16px; padding: 10px 28px; background: #000c; border-top: 1px solid #fff2; }
+  #now { height: 92px; display: flex; align-items: center; gap: 16px; padding: 10px 28px; background: #000c; border-top: 1px solid var(--tint-2); }
   #now .art { width: 72px; height: 72px; }
   #meta { width: 260px; flex: 0 1 260px; min-width: 110px; overflow: hidden; }
   #meta div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -53,21 +57,21 @@
   /* the input itself is a tall transparent hit area (clicks within ~14px of the bar seek); only the 4px track is drawn */
   input[type=range] { -webkit-appearance: none; appearance: none; background: transparent; height: 32px; margin: 0; flex: 1; cursor: pointer; }
   /* --p (set from JS) is how much of the track is filled; the fill uses the same gradient as the selection highlight */
-  input[type=range]::-webkit-slider-runnable-track { height: 4px; background: linear-gradient(90deg, var(--accent), var(--accent2)) 0 / var(--p, 0%) 100% no-repeat #fff3; }
-  input[type=range]::-moz-range-track { height: 4px; background: linear-gradient(90deg, var(--accent), var(--accent2)) 0 / var(--p, 0%) 100% no-repeat #fff3; }
+  input[type=range]::-webkit-slider-runnable-track { height: 4px; background: linear-gradient(90deg, var(--accent), var(--accent2)) 0 / var(--p, 0%) 100% no-repeat var(--line); }
+  input[type=range]::-moz-range-track { height: 4px; background: linear-gradient(90deg, var(--accent), var(--accent2)) 0 / var(--p, 0%) 100% no-repeat var(--line); }
   input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; margin-top: -4px; background: var(--accent2); border-radius: 50%; }
   input[type=range]::-moz-range-thumb { width: 12px; height: 12px; background: var(--accent2); border: 0; border-radius: 50%; }
   .seek input[type=range] { min-width: 0; }
   #vol { width: 90px; flex: none; }
-  #out { background: #000a; color: inherit; border: 1px solid #fff3; border-radius: 4px; padding: 5px 6px; font: inherit; font-size: 13px; width: 96px; flex: none; text-overflow: ellipsis; }
+  #out { background: #000a; color: inherit; border: 1px solid var(--line); border-radius: 4px; padding: 5px 6px; font: inherit; font-size: 13px; width: 96px; flex: none; text-overflow: ellipsis; }
   #qbtn { background: none; border: 0; color: var(--muted); font: inherit; font-size: 16px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
   #qbtn svg { width: 20px; height: 20px; }
   #qlist .it .rmq { visibility: hidden; border: 0; background: none; color: var(--muted); width: 22px; height: 22px; cursor: pointer; padding: 2px; flex: none; }
-  #qlist .it .rmq svg { width: 100%; height: 100%; } #qlist .it:hover .rmq { visibility: visible; } #qlist .it .rmq:hover { color: #f55; }
+  #qlist .it .rmq svg { width: 100%; height: 100%; } #qlist .it:hover .rmq { visibility: visible; } #qlist .it .rmq:hover { color: var(--bad); }
   #qlist .it.dragging { opacity: .4; } #qlist .it.over { box-shadow: inset 0 2px 0 var(--accent2); } #qlist .it[draggable=true] { cursor: grab; }
   #qbtn:hover, #qbtn.on { color: var(--accent2); }
   #queue { position: fixed; right: 28px; bottom: 100px; width: 380px; max-height: 60vh; display: none; flex-direction: column;
-           background: #000e; border: 1px solid #fff3; }
+           background: #000e; border: 1px solid var(--line); }
   #queue.show { display: flex; }
   #queue { background: #000f; padding-bottom: 6px; }
   #queue h2 { display: flex; justify-content: space-between; align-items: center; padding: 16px 18px 12px; }
@@ -80,43 +84,43 @@
   .ph svg { width: 14px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; }
   .it:hover .ph { color: #fff9; }
   .ph.on { color: var(--accent2); } .ph.on svg { fill: currentColor; }
-  .ph.add { color: #7dd87d; } .ph.part { color: var(--accent2); } .ph.rm { color: #f55; }
+  .ph.add { color: var(--ok); } .ph.part { color: var(--accent2); } .ph.rm { color: var(--bad); }
   .it.sel .ph.on, .it.sel .ph.add, .it.sel .ph.part, .it.sel .ph.rm { color: #fff; }
   .ph.rm svg { stroke-dasharray: 3 2; }
   :root { --dw: min(440px, 94vw); }
   #devbtn { position: fixed; right: 0; top: 50%; transform: translateY(-50%); z-index: 9; cursor: pointer; writing-mode: vertical-rl; padding: 16px 9px; font-size: 17px;
-            background: #000d; border: 1px solid #fff3; border-right: 0; border-radius: 8px 0 0 8px; color: var(--muted); text-decoration: none; transition: right .18s; }
+            background: #000d; border: 1px solid var(--line); border-right: 0; border-radius: 8px 0 0 8px; color: var(--muted); text-decoration: none; transition: right .18s; }
   #devbtn:hover, #devbtn.on { color: var(--fg); } body.devopen #devbtn { right: var(--dw); }
-  #devbtn i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #7dd87d; margin-top: 8px; }
+  #devbtn i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--ok); margin-top: 8px; }
   #mgd { position: relative; } #mgbtn { cursor: pointer; } #mgbtn::after { content: " ▾"; font-size: 14px; } #mgd.open #mgbtn { color: var(--fg); }
-  #mgmenu { display: none; position: absolute; left: 0; top: calc(100% + 6px); z-index: 15; min-width: 210px; background: #0b0f1af2; border: 1px solid #fff3; border-radius: 8px; padding: 4px 0; box-shadow: 0 8px 28px #000a; }
+  #mgmenu { display: none; position: absolute; left: 0; top: calc(100% + 6px); z-index: 15; min-width: 210px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; padding: 4px 0; box-shadow: 0 8px 28px #000a; }
   #mgd.open #mgmenu { display: block; } #mgmenu a { display: block; padding: 6px 16px; font-size: 16px; cursor: pointer; white-space: nowrap; } #mgmenu a:hover { background: linear-gradient(90deg, var(--accent), var(--accent2)); color: #fff; }
-  #mgmenu .msep { display: block; padding: 8px 16px 2px; margin-top: 4px; border-top: 1px solid #fff2; color: var(--muted); font-size: 12px; }
-  .gain { color: #7dd87d; } .loss { color: #f55; }
+  #mgmenu .msep { display: block; padding: 8px 16px 2px; margin-top: 4px; border-top: 1px solid var(--tint-2); color: var(--muted); font-size: 12px; }
+  .gain { color: var(--ok); } .loss { color: var(--bad); }
   .it.picked { background: #8a7cf533; box-shadow: inset 3px 0 var(--accent2); } .it.picked.sel { background: linear-gradient(90deg, var(--accent), var(--accent2)); }
-  #tray { display: none; align-items: center; gap: 14px; padding: 8px 28px; background: #000d; border-top: 1px solid #fff2; font-size: 15px; }
+  #tray { display: none; align-items: center; gap: 14px; padding: 8px 28px; background: #000d; border-top: 1px solid var(--tint-2); font-size: 15px; }
   #tray.show { display: flex; } #tray b { font-weight: 600; } #tray .sum { flex: 1; color: var(--muted); }
   #tray button, #dev button.go { border: 0; background: linear-gradient(90deg, var(--accent), var(--accent2)); color: #fff; padding: 5px 14px; font: inherit; cursor: pointer; }
-  #tray button.plain, #dev button.plain { background: #fff2; color: var(--fg); }
+  #tray button.plain, #dev button.plain { background: var(--tint-2); color: var(--fg); }
   #tray button:disabled, #dev button:disabled { opacity: .4; cursor: default; }
-  #tray select { background: #000a; border: 1px solid #fff3; color: var(--fg); padding: 4px 8px; font: inherit; }
-  #dev { position: fixed; right: 0; top: 58px; bottom: 92px; width: var(--dw); z-index: 8; display: none; flex-direction: column; background: #0b0d12f2; border-left: 1px solid #fff3; }
+  #tray select { background: #000a; border: 1px solid var(--line); color: var(--fg); padding: 4px 8px; font: inherit; }
+  #dev { position: fixed; right: 0; top: 58px; bottom: 92px; width: var(--dw); z-index: 8; display: none; flex-direction: column; background: #0b0d12f2; border-left: 1px solid var(--line); }
   #dev.show { display: flex; }
-  #devhd { display: flex; align-items: center; gap: 8px; padding: 10px 16px 4px; } #devhd h2 { flex: 1; margin: 0; font: 400 24px Uncial, Selawik, "Segoe UI", system-ui, sans-serif; }
-  #devhd button, .dact button { background: none; border: 1px solid #fff3; color: var(--muted); padding: 3px 11px; font: inherit; font-size: 14px; cursor: pointer; border-radius: 6px; }
+  #devhd { display: flex; align-items: center; gap: 8px; padding: 10px 16px 4px; } #devhd h2 { flex: 1; margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 24px; }
+  #devhd button, .dact button { background: none; border: 1px solid var(--line); color: var(--muted); padding: 3px 11px; font: inherit; font-size: 14px; cursor: pointer; border-radius: 6px; }
   #devhd button:hover, .dact button:hover { color: var(--fg); border-color: var(--accent2); }
   #devbody { flex: 1; overflow-y: auto; padding: 4px 16px 12px; font-size: 14px; }
-  .dcard { padding: 9px 12px; margin: 6px 0; border: 1px solid #fff2; cursor: pointer; border-radius: 6px; } .dcard:hover { border-color: #fff5; }
+  .dcard { padding: 9px 12px; margin: 6px 0; border: 1px solid var(--tint-2); cursor: pointer; border-radius: 6px; } .dcard:hover { border-color: #fff5; }
   .dcard.act { border-color: var(--accent2); background: #8a7cf51a; } .dcard b { font-weight: 600; } .dcard small, #devbody small, .dsum { color: var(--muted); }
-  .dcard .st { float: right; color: var(--muted); } .dcard.ok .st { color: #7dd87d; }
+  .dcard .st { float: right; color: var(--muted); } .dcard.ok .st { color: var(--ok); }
   #devbody { overflow-x: hidden; } .dsum { word-break: break-all; } #dev button { border: 0; }
   .brow { display: flex; align-items: center; gap: 4px; } .brow small { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .brow button { padding: 0 6px; }
-  .dsum input { background: #000a; border: 1px solid #fff3; color: var(--fg); padding: 3px 6px; font: inherit; width: 45%; }
+  .dsum input { background: #000a; border: 1px solid var(--line); color: var(--fg); padding: 3px 6px; font: inherit; width: 45%; }
   .dsum div { padding: 1px 0; } .dsum b { color: var(--fg); font-weight: 400; }
   .dact { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
-  .dban { padding: 8px 10px; margin: 8px 0; background: #fff1; border-radius: 6px; } .dban button { margin-left: 6px; }
-  #devprog { margin: 8px 0; color: var(--accent2); } #devprog .err { color: #f55; font-size: 13px; } #devprog .fl { max-height: 90px; overflow-y: auto; }
-  #devfind { width: 100%; background: #000a; border: 1px solid #fff3; color: var(--fg); padding: 5px 8px; font: inherit; margin: 6px 0; }
+  .dban { padding: 8px 10px; margin: 8px 0; background: var(--tint); border-radius: 6px; } .dban button { margin-left: 6px; }
+  #devprog { margin: 8px 0; color: var(--accent2); } #devprog .err { color: var(--bad); font-size: 13px; } #devprog .fl { max-height: 90px; overflow-y: auto; }
+  #devfind { width: 100%; background: #000a; border: 1px solid var(--line); color: var(--fg); padding: 5px 8px; font: inherit; margin: 6px 0; }
   details.dg > summary { cursor: pointer; padding: 3px 0; list-style: none; display: flex; gap: 8px; align-items: center; } details.dg > summary::-webkit-details-marker { display: none; }
   details.dg > summary::before { content: '▸'; color: var(--muted); width: 10px; } details.dg[open] > summary::before { content: '▾'; }
   details.dg > div { padding-left: 18px; } .dt { display: flex; gap: 8px; align-items: center; padding: 1px 0; } .dt span, details.dg > summary span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -127,7 +131,7 @@
   .hb { border: 0; background: none; padding: 0 3px; width: 22px; color: #fff4; cursor: pointer; font-size: 16px; flex: none; line-height: 1; }
   .it:hover .hb { color: #fff9; } .hb.on { color: var(--accent); } .it.sel .hb.on, .it.sel .hb { color: #fff; }
   #nowheart { font-size: 22px; width: 30px; }
-  .pbar { height: 4px; background: #fff2; margin-top: 4px; } .pbar i { display: block; height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); }
+  .pbar { height: 4px; background: var(--tint-2); margin-top: 4px; } .pbar i { display: block; height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); }
   .it.sel .pbar { background: #0004; } .it.sel .pbar i { background: #fff; }
   .gone { opacity: .42; } .gone .num { color: var(--muted); }
   .spbar { padding: 8px 14px 12px; color: var(--muted); } .spbar b { color: var(--fg); font-weight: 400; }
@@ -136,142 +140,155 @@
   .lnk { border: 0; background: none; color: var(--accent2); cursor: pointer; font: inherit; font-size: 13px; padding: 0 6px; visibility: hidden; white-space: nowrap; }
   .it:hover .lnk { visibility: visible; } .gone .lnk { opacity: 1; }
   .gone:hover { opacity: .85; }
-  #mm { position: fixed; inset: 0; background: #000b; z-index: 20; display: none; align-items: center; justify-content: center; }
+  #mm { position: fixed; inset: 0; background: var(--scrim); z-index: 20; display: none; align-items: center; justify-content: center; }
   #mm.show, #ck.show { display: flex; }
-  #ck { position: fixed; inset: 0; background: #000b; z-index: 20; display: none; align-items: center; justify-content: center; }
-  #ckbox { width: min(820px, 94vw); max-height: 86vh; display: flex; flex-direction: column; background: #101014; border: 1px solid #fff3; }
-  #ckbox h2 { margin: 0; padding: 14px 18px 2px; font-weight: 300; font-size: 24px; font-family: Uncial, Selawik, "Segoe UI", system-ui, sans-serif; }
+  #ck { position: fixed; inset: 0; background: var(--scrim); z-index: 20; display: none; align-items: center; justify-content: center; }
+  #ckbox { width: min(820px, 94vw); max-height: 86vh; display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); }
+  #ckbox h2 { margin: 0; padding: 14px 18px 2px; font-weight: 300; font-size: 24px; font-family: var(--font-display); }
   #ckbox .sub { padding: 0 18px 8px; color: var(--muted); font-size: 14px; }
   #cktabs { padding: 0 18px 8px; display: flex; flex-wrap: wrap; gap: 6px; }
-  #cktabs a { cursor: pointer; padding: 3px 10px; border: 1px solid #fff3; color: var(--muted); font-size: 14px; } #cktabs a.on { color: var(--fg); border-color: var(--accent); }
-  #ckres { overflow-y: auto; flex: 1; padding: 0 18px 8px; font-size: 14px; } #ckres .d { padding: 4px 0; border-bottom: 1px solid #fff1; } #ckres small { color: var(--muted); }
-  #cl { position: fixed; inset: 0; background: #000b; z-index: 20; display: none; align-items: center; justify-content: center; } #cl.show { display: flex; }
-  #clbox { width: min(900px, 94vw); max-height: 86vh; display: flex; flex-direction: column; background: #101014; border: 1px solid #fff3; }
+  #cktabs a { cursor: pointer; padding: 3px 10px; border: 1px solid var(--line); color: var(--muted); font-size: 14px; } #cktabs a.on { color: var(--fg); border-color: var(--accent); }
+  #ckres { overflow-y: auto; flex: 1; padding: 0 18px 8px; font-size: 14px; } #ckres .d { padding: 4px 0; border-bottom: 1px solid var(--tint); } #ckres small { color: var(--muted); }
+  #cl { position: fixed; inset: 0; background: var(--scrim); z-index: 20; display: none; align-items: center; justify-content: center; } #cl.show { display: flex; }
+  #clbox { width: min(900px, 94vw); max-height: 86vh; display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); }
   #clbox h2 { margin: 0; padding: 14px 18px 2px; font-weight: 300; font-size: 24px; } #clbox .sub { padding: 0 18px 8px; color: var(--muted); font-size: 14px; }
-  #cltabs { padding: 0 18px 8px; display: flex; flex-wrap: wrap; gap: 6px; } #cltabs a { cursor: pointer; padding: 3px 10px; border: 1px solid #fff3; color: var(--muted); font-size: 14px; } #cltabs a.on { color: var(--fg); border-color: var(--accent); }
+  #cltabs { padding: 0 18px 8px; display: flex; flex-wrap: wrap; gap: 6px; } #cltabs a { cursor: pointer; padding: 3px 10px; border: 1px solid var(--line); color: var(--muted); font-size: 14px; } #cltabs a.on { color: var(--fg); border-color: var(--accent); }
   #clbox.wide { width: min(1180px, 96vw); } #clres.wnt { padding: 0 18px 8px; }
-  .wbar { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; padding: 6px 0 10px; position: sticky; top: 0; background: #101014; z-index: 2; border-bottom: 1px solid #fff2; }
-  .wbar input, .wbar select { width: auto; background: #000a; border: 1px solid #fff3; color: var(--fg); padding: 3px 8px; font: inherit; } .wbar input[type=search] { width: 200px; } .wbar input[type=checkbox] { width: auto; margin-right: 4px; }
+  .wbar { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; padding: 6px 0 10px; position: sticky; top: 0; background: var(--surface); z-index: 2; border-bottom: 1px solid var(--tint-2); }
+  .wbar input, .wbar select { width: auto; background: #000a; border: 1px solid var(--line); color: var(--fg); padding: 3px 8px; font: inherit; } .wbar input[type=search] { width: 200px; } .wbar input[type=checkbox] { width: auto; margin-right: 4px; }
   .wbar label { color: var(--muted); font-size: 13px; cursor: pointer; } .wbar .wn { color: var(--muted); font-size: 13px; margin-left: auto; }
-  .wbar button { background: none; border: 1px solid #fff3; color: var(--fg); padding: 2px 10px; font: inherit; cursor: pointer; }
+  .wbar button { background: none; border: 1px solid var(--line); color: var(--fg); padding: 2px 10px; font: inherit; cursor: pointer; }
   .wsum { padding: 8px 0 4px; } .wsum small { color: var(--muted); }
-  .wr { display: grid; grid-template-columns: minmax(0, 1fr) 64px minmax(0, 27%) 150px; gap: 0 12px; align-items: baseline; padding: 3px 8px; border-bottom: 1px solid #fff1; }
-  .wr:hover { background: #fff1; } .wr.ctx { background: #8a7cf533; }
-  .wr.ar { background: #ffffff0d; margin-top: 8px; border-bottom: 1px solid #fff3; font-size: 15px; cursor: pointer; } .wr.ar b { font-weight: 600; }
+  .wr { display: grid; grid-template-columns: minmax(0, 1fr) 64px minmax(0, 27%) 150px; gap: 0 12px; align-items: baseline; padding: 3px 8px; border-bottom: 1px solid var(--tint); }
+  .wr:hover { background: var(--tint); } .wr.ctx { background: #8a7cf533; }
+  .wr.ar { background: #ffffff0d; margin-top: 8px; border-bottom: 1px solid var(--line); font-size: 15px; cursor: pointer; } .wr.ar b { font-weight: 600; }
   .wr.al { padding-left: 24px; cursor: pointer; } .wr.so { padding-left: 52px; color: #cfd6de; font-size: 13.5px; }
   .wr .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .wr .nm small { color: var(--muted); } .wr .pl, .wr .ow { color: var(--muted); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .wr .tw { color: var(--muted); display: inline-block; width: 14px; } .wr .ct { color: var(--muted); font-size: 13px; text-align: right; }
-  .wch { display: inline-block; font-size: 11.5px; padding: 0 7px; border: 1px solid #fff3; border-radius: 9px; color: var(--muted); white-space: nowrap; }
-  .wch.yt { color: #e8b04a; border-color: #e8b04a88; } .wch.fin { color: var(--accent); border-color: var(--accent); } .wch.have { color: #9fb4ff; border-color: #9fb4ff66; } .wch.va { color: var(--muted); }
+  .wch { display: inline-block; font-size: 11.5px; padding: 0 7px; border: 1px solid var(--line); border-radius: 9px; color: var(--muted); white-space: nowrap; }
+  .wch.yt { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 53%, transparent); } .wch.fin { color: var(--accent); border-color: var(--accent); } .wch.have { color: var(--info); border-color: color-mix(in srgb, var(--info) 40%, transparent); } .wch.va { color: var(--muted); }
   .wr.hid { display: none; } .wmore { padding: 10px 0; }
-  #clres { overflow-y: auto; flex: 1; padding: 0 18px 8px; font-size: 14px; } #clres .d { padding: 5px 0; border-bottom: 1px solid #fff1; } #clres small { color: var(--muted); } #clres .best { color: var(--accent); }
-  #clclose { align-self: flex-end; margin: 0 18px 14px; background: none; border: 1px solid #fff3; color: var(--muted); padding: 5px 14px; font: inherit; cursor: pointer; }
-  #ip { position: fixed; inset: 0; background: #000b; z-index: 20; display: none; align-items: center; justify-content: center; } #ip.show { display: flex; }
-  #ipbox { width: min(940px, 95vw); max-height: 88vh; display: flex; flex-direction: column; background: #101014; border: 1px solid #fff3; }
+  #clres { overflow-y: auto; flex: 1; padding: 0 18px 8px; font-size: 14px; } #clres .d { padding: 5px 0; border-bottom: 1px solid var(--tint); } #clres small { color: var(--muted); } #clres .best { color: var(--accent); }
+  #clclose { align-self: flex-end; margin: 0 18px 14px; background: none; border: 1px solid var(--line); color: var(--muted); padding: 5px 14px; font: inherit; cursor: pointer; }
+  #ip { position: fixed; inset: 0; background: var(--scrim); z-index: 20; display: none; align-items: center; justify-content: center; } #ip.show { display: flex; }
+  #ipbox { width: min(940px, 95vw); max-height: 88vh; display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); }
   #ipbox h2 { margin: 0; padding: 14px 18px 2px; font-weight: 300; font-size: 24px; } #ipbox .sub { padding: 0 18px 8px; color: var(--muted); font-size: 14px; }
-  #ipbar { display: flex; gap: 8px; padding: 0 18px 10px; } #ippath { flex: 1; padding: 7px 10px; background: #000a; border: 1px solid #fff3; color: var(--fg); font: inherit; }
-  #ipbox button { background: none; border: 1px solid #fff3; color: var(--fg); padding: 5px 14px; font: inherit; cursor: pointer; } #ipbox button.go { border-color: var(--accent); } #ipbox button:disabled { opacity: .4; cursor: default; }
-  #ipres { overflow-y: auto; flex: 1; padding: 0 18px 8px; font-size: 14px; } #ipres .al { padding: 8px 0; border-bottom: 1px solid #fff1; } #ipres small { color: var(--muted); } #ipres .iss { color: #e8b04a; } #ipres .tr { padding-left: 24px; } #ipres .bad { color: #e0707a; }
+  #ipbar { display: flex; gap: 8px; padding: 0 18px 10px; } #ippath { flex: 1; padding: 7px 10px; background: #000a; border: 1px solid var(--line); color: var(--fg); font: inherit; }
+  #ipbox button { background: none; border: 1px solid var(--line); color: var(--fg); padding: 5px 14px; font: inherit; cursor: pointer; } #ipbox button.go { border-color: var(--accent); } #ipbox button:disabled { opacity: .4; cursor: default; }
+  #ipres { overflow-y: auto; flex: 1; padding: 0 18px 8px; font-size: 14px; } #ipres .al { padding: 8px 0; border-bottom: 1px solid var(--tint); } #ipres small { color: var(--muted); } #ipres .iss { color: var(--warn); } #ipres .tr { padding-left: 24px; } #ipres .bad { color: #e0707a; }
   #ipres .chg { padding-left: 24px; color: var(--muted); font-size: 13px; }
   #ipfoot { display: flex; gap: 12px; align-items: center; padding: 8px 18px 14px; } #ipfoot .st { flex: 1; color: var(--muted); font-size: 14px; }
-  #ckclose { align-self: flex-end; margin: 0 18px 14px; background: none; border: 1px solid #fff3; color: var(--muted); padding: 5px 14px; font: inherit; cursor: pointer; }
-  #mmbox { width: min(720px, 92vw); max-height: 82vh; display: flex; flex-direction: column; background: #101014; border: 1px solid #fff3; }
+  #ckclose { align-self: flex-end; margin: 0 18px 14px; background: none; border: 1px solid var(--line); color: var(--muted); padding: 5px 14px; font: inherit; cursor: pointer; }
+  #mmbox { width: min(720px, 92vw); max-height: 82vh; display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); }
   #mmbox h2 { margin: 0; padding: 14px 18px 2px; font-weight: 300; font-size: 24px; }
   #mmbox .sub { padding: 0 18px 10px; color: var(--muted); font-size: 14px; }
-  #mmq { margin: 0 18px 10px; padding: 8px 10px; background: #000a; border: 1px solid #fff3; color: var(--fg); font: inherit; }
+  #mmq { margin: 0 18px 10px; padding: 8px 10px; background: #000a; border: 1px solid var(--line); color: var(--fg); font: inherit; }
   #mmres { overflow-y: auto; flex: 1; padding-bottom: 8px; }
   #mmres .it { cursor: pointer; } #mmres .it:hover { background: linear-gradient(90deg, var(--accent), var(--accent2)); }
-  #mmclose { align-self: flex-end; margin: 0 18px 14px; background: none; border: 1px solid #fff3; color: var(--muted); padding: 5px 14px; font: inherit; cursor: pointer; }
-  .missing .t { color: #f77; text-decoration: line-through; opacity: .8; }
+  #mmclose { align-self: flex-end; margin: 0 18px 14px; background: none; border: 1px solid var(--line); color: var(--muted); padding: 5px 14px; font: inherit; cursor: pointer; }
+  .missing .t { color: var(--bad); text-decoration: line-through; opacity: .8; }
   .x { border: 0; background: none; color: inherit; cursor: pointer; font-size: 16px; visibility: hidden; padding: 0 6px; }
   .it:hover .x { visibility: visible; }
-  .dev { font-size: 12px; margin-left: 6px; } .dev.cur { color: var(--accent2); } .dev.old, .dev.gap { color: #7dd87d; }
+  .dev { font-size: 12px; margin-left: 6px; } .dev.cur { color: var(--accent2); } .dev.old, .dev.gap { color: var(--ok); }
   .tool { padding: 8px 14px; color: var(--muted); cursor: pointer; } .tool:hover { color: var(--fg); }
-  #selbar { display: none; align-items: center; gap: 10px; padding: 5px 14px; background: #fff1; font-size: 13px; }
+  #selbar { display: none; align-items: center; gap: 10px; padding: 5px 14px; background: var(--tint); font-size: 13px; }
   #selbar.show { display: flex; } #selbar b { flex: 1; font-weight: 600; }
   #selbar button { border: 0; background: linear-gradient(90deg, var(--accent), var(--accent2)); color: #fff; padding: 4px 10px; cursor: pointer; font: inherit; }
-  #selbar button.plain { background: #fff2; }
-  #menu { position: fixed; z-index: 9; background: #111; border: 1px solid #fff3; min-width: 190px; max-height: 60vh; overflow-y: auto; display: none; }
+  #selbar button.plain { background: var(--tint-2); }
+  #menu { position: fixed; z-index: 9; background: #111; border: 1px solid var(--line); min-width: 190px; max-height: 60vh; overflow-y: auto; display: none; }
   #menu div { padding: 6px 14px; cursor: pointer; } #menu div:hover { background: linear-gradient(90deg, var(--accent), var(--accent2)); }
   #menu .sep { color: var(--muted); font-size: 12px; cursor: default; padding-top: 8px; } #menu .sep:hover { background: none; }
   .empty { padding: 14px; color: var(--muted); }
   /* genre dropdown (#79): same dark/rounded look as the header controls, own popup so the option list is themed too */
   #gdd { position: relative; }
-  #gbtn { background: #0008; border: 1px solid #fff3; color: var(--fg); padding: 6px 30px 6px 12px; font: inherit; border-radius: 8px; cursor: pointer; min-width: 150px; text-align: left; position: relative; white-space: nowrap; }
+  #gbtn { background: #0008; border: 1px solid var(--line); color: var(--fg); padding: 6px 30px 6px 12px; font: inherit; border-radius: 8px; cursor: pointer; min-width: 150px; text-align: left; position: relative; white-space: nowrap; }
   #gbtn::after { content: ""; position: absolute; right: 11px; top: 50%; width: 7px; height: 7px; margin-top: -6px; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform .15s; }
   #gbtn:hover, #gdd.open #gbtn { border-color: var(--accent2); } #gbtn:hover::after, #gdd.open #gbtn::after { border-color: var(--accent2); }
   #gdd.open #gbtn::after { transform: rotate(-135deg); margin-top: -2px; }
   #gbtn:focus-visible { outline: 2px solid var(--accent2); outline-offset: 1px; }
-  #glist { display: none; position: absolute; right: 0; top: calc(100% + 4px); z-index: 15; min-width: 100%; max-height: 62vh; overflow-y: auto; background: #0b0f1af2; border: 1px solid #fff3; border-radius: 8px; padding: 4px 0; box-shadow: 0 8px 28px #000a; }
+  #glist { display: none; position: absolute; right: 0; top: calc(100% + 4px); z-index: 15; min-width: 100%; max-height: 62vh; overflow-y: auto; background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; padding: 4px 0; box-shadow: 0 8px 28px #000a; }
   #gdd.open #glist { display: block; }
   #glist div { padding: 6px 14px; cursor: pointer; white-space: nowrap; display: flex; gap: 18px; justify-content: space-between; }
   #glist div small { color: var(--muted); } #glist div.cur { color: var(--accent2); }
   #glist div.hi { background: linear-gradient(90deg, var(--accent), var(--accent2)); color: #fff; } #glist div.hi small { color: #fffc; }
-  #glist div.sep { border-top: 1px solid #fff2; margin-top: 4px; padding-top: 8px; color: var(--muted); }
+  #glist div.sep { border-top: 1px solid var(--tint-2); margin-top: 4px; padding-top: 8px; color: var(--muted); }
   #glist div.sep.hi { color: #fff; }
   /* genre editor (#81) */
-  #ge { position: fixed; inset: 0; background: #000b; z-index: 20; display: none; align-items: center; justify-content: center; } #ge.show { display: flex; }
-  #gebox { width: min(760px, 94vw); max-height: 86vh; display: flex; flex-direction: column; background: #101014; border: 1px solid #fff3; border-radius: 8px; }
-  #gebox h2 { margin: 0; padding: 14px 18px 2px; font-weight: 400; font-size: 24px; font-family: Uncial, Selawik, "Segoe UI", system-ui, sans-serif; }
+  #ge { position: fixed; inset: 0; background: var(--scrim); z-index: 20; display: none; align-items: center; justify-content: center; } #ge.show { display: flex; }
+  #gebox { width: min(760px, 94vw); max-height: 86vh; display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
+  #gebox h2 { margin: 0; padding: 14px 18px 2px; font-weight: 400; font-size: 24px; font-family: var(--font-display); }
   #gebox .sub { padding: 0 18px 8px; color: var(--muted); font-size: 14px; }
   #gebody { overflow-y: auto; flex: 1; padding: 0 18px 8px; font-size: 14px; }
-  #gebody .tg { padding: 8px 0; border-bottom: 1px solid #fff1; } #gebody .tg small { color: var(--muted); }
+  #gebody .tg { padding: 8px 0; border-bottom: 1px solid var(--tint); } #gebody .tg small { color: var(--muted); }
   #gebody .tg .lbl { display: flex; gap: 10px; align-items: baseline; } #gebody .tg .lbl b { flex: 1; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
-  .chip { cursor: pointer; padding: 2px 11px; border: 1px solid #fff3; border-radius: 99px; color: var(--muted); user-select: none; }
+  .chip { cursor: pointer; padding: 2px 11px; border: 1px solid var(--line); border-radius: 99px; color: var(--muted); user-select: none; }
   .chip input { position: absolute; opacity: 0; pointer-events: none; }
   .chip:hover { border-color: var(--accent2); color: var(--fg); }
   .chip.on { border-color: transparent; background: linear-gradient(90deg, var(--accent), var(--accent2)); color: #fff; }
-  .chip.dim.on { background: #fff2; color: var(--fg); border-color: #fff3; }
+  .chip.dim.on { background: var(--tint-2); color: var(--fg); border-color: var(--line); }
   .chip:focus-within { outline: 2px solid var(--accent2); outline-offset: 1px; }
-  #gebody button, #gefoot button { background: none; border: 1px solid #fff3; color: var(--muted); padding: 3px 12px; font: inherit; cursor: pointer; border-radius: 6px; }
+  #gebody button, #gefoot button { background: none; border: 1px solid var(--line); color: var(--muted); padding: 3px 12px; font: inherit; cursor: pointer; border-radius: 6px; }
   #gebody button:hover, #gefoot button:hover { color: var(--fg); border-color: var(--accent2); }
   #gefoot { display: flex; align-items: center; gap: 10px; padding: 8px 18px 14px; } #gefoot .st { flex: 1; color: var(--muted); font-size: 13px; }
   #gefoot button.go { background: linear-gradient(90deg, var(--accent), var(--accent2)); border: 0; color: #fff; }
   #gefoot button:disabled { opacity: .4; cursor: default; }
-  #gebody input[type=text] { background: #000a; border: 1px solid #fff3; color: var(--fg); padding: 4px 8px; font: inherit; border-radius: 6px; width: 160px; }
+  #gebody input[type=text] { background: #000a; border: 1px solid var(--line); color: var(--fg); padding: 4px 8px; font: inherit; border-radius: 6px; width: 160px; }
   #gebody .pv { padding: 8px 0; } #gebody .pv div { font-size: 13px; color: var(--muted); } #gebody .pv code { color: var(--fg); }
   /* YouTube import (#105): the import panel, the right-click menu, the find-music page */
   body.fv main { display: none; } #find { display: none; flex: 1; min-height: 0; flex-direction: column; padding: 8px 28px 0; } body.fv #find { display: flex; }
-  #fbar { display: flex; gap: 10px; align-items: center; padding: 0 0 10px; } #fbar input { background: #0008; border: 1px solid #fff3; color: var(--fg); padding: 7px 10px; font: inherit; width: 320px; }
-  #fbar button, #ytbox button, #ytpill button, #yabox button, #yapill button { background: none; border: 1px solid #fff3; color: var(--fg); padding: 4px 14px; font: inherit; cursor: pointer; } #fbar button:hover, #ytbox button:hover:not(:disabled) { border-color: var(--accent2); }
+  #fbar { display: flex; gap: 10px; align-items: center; padding: 0 0 10px; } #fbar input { background: #0008; border: 1px solid var(--line); color: var(--fg); padding: 7px 10px; font: inherit; width: 320px; }
+  #fbar button, #ytbox button, #ytpill button, #yabox button, #yapill button { background: none; border: 1px solid var(--line); color: var(--fg); padding: 4px 14px; font: inherit; cursor: pointer; } #fbar button:hover, #ytbox button:hover:not(:disabled) { border-color: var(--accent2); }
   #ytbox button.go, #fbar button.go, .fimp { background: linear-gradient(90deg, var(--accent), var(--accent2)) !important; border: 0 !important; color: #fff !important; } #ytbox button:disabled { opacity: .4; cursor: default; }
-  #fmsg { color: var(--muted); font-size: 14px; } #fmsg.err, .yterr { color: #f77; }
+  #fmsg { color: var(--muted); font-size: 14px; } #fmsg.err, .yterr { color: var(--bad); }
   #fcols { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1.4fr 1.8fr; gap: 18px; } #fcols .col h2 { font-size: 24px; }
-  #ftypes { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 14px 8px; } #ftypes a { cursor: pointer; padding: 1px 10px; border: 1px solid #fff3; color: var(--muted); font-size: 13px; border-radius: 99px; } #ftypes a.on { color: var(--fg); border-color: var(--accent); }
+  #ftypes { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 14px 8px; } #ftypes a { cursor: pointer; padding: 1px 10px; border: 1px solid var(--line); color: var(--muted); font-size: 13px; border-radius: 99px; } #ftypes a.on { color: var(--fg); border-color: var(--accent); }
   #fcols .it { cursor: pointer; } #fcols .it small { display: block; } #fcols .it .wch { white-space: nowrap; margin-top: 2px; } #ftr .it .wch { flex: none; } #fcols .it .t { white-space: normal; } #fcols .it .t b { font-weight: 600; }
-  #fhead { padding: 0 14px 8px; } #fhead .ti { font-size: 18px; } #fhead select { background: #000a; border: 1px solid #fff3; color: var(--fg); padding: 3px 8px; font: inherit; max-width: 100%; margin-top: 6px; }
+  #fhead { padding: 0 14px 8px; } #fhead .ti { font-size: 18px; } #fhead select { background: #000a; border: 1px solid var(--line); color: var(--fg); padding: 3px 8px; font: inherit; max-width: 100%; margin-top: 6px; }
   .fimp { border: 0; padding: 2px 10px; font: inherit; font-size: 13px; cursor: pointer; white-space: nowrap; color: #fff; } #fhead .fimp { padding: 5px 14px; font-size: 15px; margin-top: 8px; }
-  #ytmenu { position: fixed; z-index: 30; background: #111; border: 1px solid #fff3; min-width: 230px; display: none; } #ytmenu div { padding: 7px 14px; cursor: pointer; } #ytmenu div:hover { background: linear-gradient(90deg, var(--accent), var(--accent2)); }
-  #yt { position: fixed; inset: 0; background: #000b; z-index: 25; display: none; align-items: center; justify-content: center; } #yt.show { display: flex; }
-  #ytbox { width: min(860px, 95vw); max-height: 90vh; display: flex; flex-direction: column; background: #101014; border: 1px solid #fff3; }
+  #ytmenu { position: fixed; z-index: 30; background: #111; border: 1px solid var(--line); min-width: 230px; display: none; } #ytmenu div { padding: 7px 14px; cursor: pointer; } #ytmenu div:hover { background: linear-gradient(90deg, var(--accent), var(--accent2)); }
+  #yt { position: fixed; inset: 0; background: var(--scrim); z-index: 25; display: none; align-items: center; justify-content: center; } #yt.show { display: flex; }
+  #ytbox { width: min(860px, 95vw); max-height: 90vh; display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); }
   #ytbox h2 { margin: 0; padding: 14px 18px 2px; font-weight: 300; font-size: 24px; } #ytbox .sub { padding: 0 18px 8px; color: var(--muted); font-size: 14px; }
   #ytbody { overflow-y: auto; flex: 1; padding: 0 18px 8px; font-size: 14px; } #ytbody small, #ytbox small { color: var(--muted); }
-  #ytbody input, #ytbody select, #ytbody textarea { background: #000a; border: 1px solid #fff3; color: var(--fg); padding: 5px 8px; font: inherit; max-width: 100%; } #ytbody textarea { width: 100%; height: 56px; }
+  #ytbody input, #ytbody select, #ytbody textarea { background: #000a; border: 1px solid var(--line); color: var(--fg); padding: 5px 8px; font: inherit; max-width: 100%; } #ytbody textarea { width: 100%; height: 56px; }
   .ytf { display: grid; grid-template-columns: 90px 1fr; gap: 6px 10px; align-items: center; margin: 6px 0; } .ytf input, .ytf select { width: 100%; } .ytf label { color: var(--muted); }
   #ytfoot { display: flex; gap: 10px; align-items: center; padding: 8px 18px 14px; } #ytfoot .st { flex: 1; color: var(--muted); font-size: 14px; }
-  .ytban { padding: 8px 12px; margin: 8px 0; background: #e8b04a22; border-left: 3px solid #e8b04a; } .ytban.bad { background: #f5555522; border-color: #f55; }
-  .ytsug { padding: 8px 0; border-bottom: 1px solid #fff1; } .ytsug .h { display: flex; gap: 10px; align-items: baseline; } .ytsug .h b { flex: 1; font-weight: 600; } .ytsug ul { margin: 4px 0 4px 18px; padding: 0; color: var(--muted); font-size: 13px; }
-  .cf { display: inline-block; font-size: 11.5px; padding: 0 7px; border: 1px solid #fff3; border-radius: 9px; } .cf.high { color: #7dd87d; border-color: #7dd87d88; } .cf.medium { color: #e8b04a; border-color: #e8b04a88; } .cf.low { color: #f77; border-color: #f7777788; }
-  .ytprog { height: 8px; background: #fff2; margin: 8px 0; } .ytprog i { display: block; height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); transition: width .4s; }
-  .ytrw { display: grid; grid-template-columns: 34px minmax(0, 1fr) 230px 60px; gap: 8px; align-items: center; padding: 3px 0; border-bottom: 1px solid #fff1; } .ytrw select { width: 100%; }
-  .ytrw .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ytrw.xo { opacity: .6; } .off { color: #f77; }
+  .ytban { padding: 8px 12px; margin: 8px 0; background: color-mix(in srgb, var(--warn) 13%, transparent); border-left: 3px solid var(--warn); } .ytban.bad { background: color-mix(in srgb, var(--bad) 13%, transparent); border-color: var(--bad); }
+  .ytsug { padding: 8px 0; border-bottom: 1px solid var(--tint); } .ytsug .h { display: flex; gap: 10px; align-items: baseline; } .ytsug .h b { flex: 1; font-weight: 600; } .ytsug ul { margin: 4px 0 4px 18px; padding: 0; color: var(--muted); font-size: 13px; }
+  .cf { display: inline-block; font-size: 11.5px; padding: 0 7px; border: 1px solid var(--line); border-radius: 9px; } .cf.high { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 53%, transparent); } .cf.medium { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 53%, transparent); } .cf.low { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 53%, transparent); }
+  .ytprog { height: 8px; background: var(--tint-2); margin: 8px 0; } .ytprog i { display: block; height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); transition: width .4s; }
+  .ytrw { display: grid; grid-template-columns: 34px minmax(0, 1fr) 230px 60px; gap: 8px; align-items: center; padding: 3px 0; border-bottom: 1px solid var(--tint); } .ytrw select { width: 100%; }
+  .ytrw .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ytrw.xo { opacity: .6; } .off { color: var(--bad); }
   #ytpill, #yapill { position: fixed; left: 28px; bottom: 104px; z-index: 12; background: #000e; border: 1px solid var(--accent2); padding: 6px 12px; display: none; gap: 10px; align-items: center; font-size: 14px; } #ytpill.show, #yapill.show { display: flex; } #yapill { bottom: 148px; }
-  #ya { position: fixed; inset: 0; background: #000b; z-index: 25; display: none; align-items: center; justify-content: center; } #ya.show { display: flex; }
-  #yabox { width: min(900px, 95vw); max-height: 90vh; display: flex; flex-direction: column; background: #101014; border: 1px solid #fff3; } #yabox h2 { margin: 0; padding: 14px 18px 2px; font-weight: 300; font-size: 24px; }
+  #ya { position: fixed; inset: 0; background: var(--scrim); z-index: 25; display: none; align-items: center; justify-content: center; } #ya.show { display: flex; }
+  #yabox { width: min(900px, 95vw); max-height: 90vh; display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); } #yabox h2 { margin: 0; padding: 14px 18px 2px; font-weight: 300; font-size: 24px; }
   #yabox .sub { padding: 0 18px 8px; color: var(--muted); font-size: 14px; } #yabody { overflow-y: auto; flex: 1; padding: 0 18px 8px; font-size: 14px; } #yabody small, #yabox small { color: var(--muted); } #yabox button:disabled { opacity: .4; cursor: default; }
   #yafoot { display: flex; gap: 10px; align-items: center; padding: 8px 18px 14px; } #yafoot .st { flex: 1; color: var(--muted); font-size: 14px; } #yabox button.go { background: linear-gradient(90deg, var(--accent), var(--accent2)); border: 0; color: #fff; }
-  .yar { display: flex; gap: 10px; align-items: flex-start; padding: 5px 0; border-bottom: 1px solid #fff1; } .yar input { margin-top: 3px; } .yar > span { flex: 1; min-width: 0; } .yar.off { opacity: .5; } .yar ul { margin: 3px 0 0 16px; padding: 0; color: var(--muted); font-size: 13px; }
-  .yach { display: inline-block; font-size: 11.5px; padding: 0 7px; border: 1px solid #fff3; border-radius: 9px; margin-right: 6px; } .yach.imported { color: #7dd87d; border-color: #7dd87d88; } .yach.needs_you { color: #e8b04a; border-color: #e8b04a88; } .yach.failed { color: #f77; border-color: #f7777788; } .yach.working { color: var(--accent2); border-color: var(--accent2); }
+  .yar { display: flex; gap: 10px; align-items: flex-start; padding: 5px 0; border-bottom: 1px solid var(--tint); } .yar input { margin-top: 3px; } .yar > span { flex: 1; min-width: 0; } .yar.off { opacity: .5; } .yar ul { margin: 3px 0 0 16px; padding: 0; color: var(--muted); font-size: 13px; }
+  .yach { display: inline-block; font-size: 11.5px; padding: 0 7px; border: 1px solid var(--line); border-radius: 9px; margin-right: 6px; } .yach.imported { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 53%, transparent); } .yach.needs_you { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 53%, transparent); } .yach.failed { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 53%, transparent); } .yach.working { color: var(--accent2); border-color: var(--accent2); }
   #yabody h3 { font-weight: 400; font-size: 17px; margin: 14px 0 4px; } #yabody a { color: var(--accent2); }
   /* wishlist (#110): the to-buy list, in the find-music page */
-  #fnav { display: flex; gap: 8px; padding: 0 0 10px; } #fnav a { cursor: pointer; padding: 3px 16px; border: 1px solid #fff3; border-radius: 99px; color: var(--muted); } #fnav a.on { color: var(--fg); border-color: var(--accent); } #fnav small { color: var(--muted); }
+  #fnav { display: flex; gap: 8px; padding: 0 0 10px; } #fnav a { cursor: pointer; padding: 3px 16px; border: 1px solid var(--line); border-radius: 99px; color: var(--muted); } #fnav a.on { color: var(--fg); border-color: var(--accent); } #fnav small { color: var(--muted); }
   #find[data-mode=wish] #fbar, #find[data-mode=wish] #fcols { display: none; } #find[data-mode=search] #fwish { display: none; }
   #fwish { flex: 1; min-height: 0; display: flex; flex-direction: column; } #fwish .wbar { background: transparent; } #wlist { flex: 1; min-height: 0; overflow-y: auto; padding-bottom: 12px; }
-  .wch.man { color: #7dd87d; border-color: #7dd87d88; } .wr .ow button, .fimp.wadd { background: none; border: 1px solid #fff3; color: var(--fg); font: inherit; font-size: 12px; padding: 0 8px; cursor: pointer; margin-left: 4px; } .wr .ow button:hover, .fimp.wadd:hover { border-color: var(--accent2); }
-  .fimp.wadd { background: none !important; border: 1px solid #fff3 !important; color: var(--fg) !important; margin-left: 6px; } .fimp.wadd:disabled { opacity: .5; cursor: default; }
+  .wch.man { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 53%, transparent); } .wr .ow button, .fimp.wadd { background: none; border: 1px solid var(--line); color: var(--fg); font: inherit; font-size: 12px; padding: 0 8px; cursor: pointer; margin-left: 4px; } .wr .ow button:hover, .fimp.wadd:hover { border-color: var(--accent2); }
+  .fimp.wadd { background: none !important; border: 1px solid var(--line) !important; color: var(--fg) !important; margin-left: 6px; } .fimp.wadd:disabled { opacity: .5; cursor: default; }
   .wr .ow { text-align: right; } .wr .pl b { color: var(--fg); font-weight: 400; }
 .sq{margin-top:6px;font-size:.9em}.sqx{cursor:pointer;margin-left:4px}
+  /* shared loading / error component (#111). One markup (RL.busy / RL.err in the script), used by every pane that waits on a call.
+     The rune traces itself slowly; with prefers-reduced-motion it is a still rune. The message is always text, so status never rides on motion or colour. */
+  .rl { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; padding: var(--s3); color: var(--muted); }
+  .rl.inline { display: inline-flex; padding: 0; vertical-align: middle; }
+  .rl svg { width: 22px; height: 22px; flex: none; fill: none; stroke: var(--accent2); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  .rl .rune path { stroke-dasharray: 72 28; animation: rl-trace calc(var(--motion-slow) * 1.5) linear infinite; animation-delay: var(--rl-delay, 0s); }
+  @keyframes rl-trace { to { stroke-dashoffset: -100; } }
+  .rl .rm { color: var(--fg); flex: 1 1 8em; min-width: 0; } .rl .rn { color: var(--muted); font-size: 13px; }
+  .rl .rbar { flex-basis: 100%; height: 4px; background: var(--tint-2); } .rl .rbar i { display: block; height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); transition: width .6s; }
+  .rl.err svg { stroke: var(--bad); } .rl.err .rm { color: var(--fg); } .rl.err small { flex-basis: 100%; color: var(--muted); }
+  .rl button { background: none; border: 1px solid var(--line); color: var(--fg); padding: 2px 12px; font: inherit; cursor: pointer; border-radius: var(--radius); }
+  .rl button:hover { border-color: var(--accent2); }
+  @media (prefers-reduced-motion: reduce) { .rl .rune path { animation: none; stroke-dasharray: none; } .rl .rbar i { transition: none; } }
 </style></head><body>
 <header>
   <h1>rune</h1><span class="tabs"><a id="tabc" class="on">collection</a><a id="tabp">playlists</a><a id="tabf" title="find an artist, album or song on MusicBrainz and import it from YouTube">find music</a></span><div id="mgd"><a id="mgbtn" aria-haspopup="menu" aria-expanded="false" title="library management tools">manage</a><div id="mgmenu" role="menu">
@@ -286,7 +303,7 @@
   <section class="col"><h2>songs</h2><div id="selbar"></div><div class="list" id="songs"></div></section>
 </main>
 <section id="find" data-mode="wish"><div id="fnav"><a id="fnwish" class="on" title="songs and albums you want: missing from your Spotify playlists, plus the ones you added by hand">wishlist <small id="fnwn"></small></a><a id="fnsearch" title="search MusicBrainz for an artist, album or song">search for music</a></div>
-  <div id="fwish"><div class="wsum" id="wsum">loading the wishlist…</div><div class="wbar" id="wbar"></div><div id="wlist"></div></div>
+  <div id="fwish"><div class="wsum" id="wsum"></div><div class="wbar" id="wbar"></div><div id="wlist"></div></div>
   <div id="fbar"><input id="fq" type="search" placeholder="artist name" autocomplete="off"><button id="fgo" class="go">search</button><span id="fmsg">search MusicBrainz for an artist, pick an album, then import a song or the whole album from YouTube</span></div>
   <div id="fcols"><section class="col"><h2>artists</h2><div class="list" id="fart"></div></section><section class="col"><h2>albums</h2><div id="ftypes"></div><div class="list" id="falb"></div></section><section class="col"><h2>tracks</h2><div id="fhead"></div><div class="list" id="ftr"></div></section></div></section>
 <a id="devbtn" title="devices: what is plugged in, what is on it, send music to it">devices</a>
@@ -327,6 +344,22 @@ const post = (p, b) => fetch(p, {method:'POST', body: JSON.stringify(b||{})}).th
 const ci = (a, b) => a.localeCompare(b, undefined, {sensitivity:'base', numeric:true});
 const strip = s => s.replace(/^(the|a|an)\s+/i, '');
 
+// ---- shared loading / error sign (#111): RL.busy(msg, {n, of}) and RL.err(msg, {hint, retry}) return HTML; RL.show(el, html, retry) puts it in a pane and wires the retry button
+const RL = {
+  RUNE: '<svg class="rune" viewBox="0 0 24 24" aria-hidden="true"><path pathLength="100" d="M7 3V21M7 3H13L18 8L13 13H7M12 13L18 21"/></svg>',
+  STRIKE: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3V21M7 3H13L18 8L13 13H7M12 13L18 21"/><path d="M3 21L21 3"/></svg>',    // the rune struck through: a shape, not just red
+  busy(msg, o = {}) {
+    const delay = -((Date.now() / 1000) % (2.4 * 1.5)).toFixed(2) + 's';          // polled panes re-render often: keep the trace where it was
+    const pct = o.of ? Math.min(100, Math.round(o.n / o.of * 100)) : null;
+    return `<div class="rl${o.inline ? ' inline' : ''}" role="status" aria-live="polite" style="--rl-delay:${delay}">${RL.RUNE}<span class="rm">${esc(msg)}</span>` +
+      (o.of ? `<span class="rn">${o.n} of ${o.of}</span><div class="rbar"><i style="width:${pct}%"></i></div>` : '') + '</div>';
+  },
+  err(msg, o = {}) {
+    return `<div class="rl err${o.inline ? ' inline' : ''}" role="alert">${RL.STRIKE}<span class="rm">${esc(msg)}</span>${o.retry ? '<button class="rretry">try again</button>' : ''}${o.hint ? `<small>${esc(o.hint)}</small>` : ''}</div>`;
+  },
+  show(el, html, retry) { el.innerHTML = html; const b = el.querySelector('.rretry'); if (b && retry) b.onclick = retry; },
+};
+
 const addById = t => { byId[t.id] = t; (t.alts || []).forEach(a => byId[a] = t); };
 let tracks = [], byId = {}, artists = new Map(), selArtist = null, selAlbum = null, filter = '', gfilter = '';
 let st = {}, queue = [], qver = -1, qpos = -2, qhist = false, seeking = false;
@@ -335,8 +368,8 @@ let st = {}, queue = [], qver = -1, qpos = -2, qhist = false, seeking = false;
 (async () => {
   try {
     const t = await (await fetch('/api/theme?name=aurora')).json(), s = document.documentElement.style;
-    for (const [k, v] of Object.entries({'--accent':t.accent,'--accent2':t.accent2,'--fg':t.fg,'--muted':t.muted,'--bg':t.bg,'--panel':t.panel}))
-      if (v) s.setProperty(k, v);
+    for (const [k, v] of Object.entries(t)) if (typeof v === 'string' && k !== 'name' && k !== 'background') s.setProperty('--' + k, v);   // every string token in theme.json becomes --<key>
+    (t.space || []).forEach((v, i) => s.setProperty('--s' + (i + 1), v));
     if (t.background) s.setProperty('--bg-image', `url(/themes/${t.name||'aurora'}/${t.background})`);
   } catch (e) {}
 })();
@@ -407,11 +440,13 @@ function setView(v) {
   if (v === 'playlists') { loadPls(); if (!selPl) selPl = FAV; openPl(selPl); } else draw();
 }
 $('rescan').onclick = async () => {
-  $('rescan').textContent = '↻ scanning…';
-  await post('/api/rescan');
-  tracks = await (await fetch('/api/library')).json(); byId = {}; tracks.forEach(addById); fillGenres();
-  group(); await Promise.all([loadDevs(), loadPls()]); if (view === 'playlists' && selPl) await openPl(selPl); else draw();
-  $('rescan').textContent = '↻ rescan';
+  $('rescan').innerHTML = RL.busy('scanning the library…', {inline: true});
+  try {
+    const r = await fetch('/api/rescan', {method: 'POST', body: '{}'}); if (!r.ok) throw new Error('the server said no');
+    tracks = await (await fetch('/api/library')).json(); byId = {}; tracks.forEach(addById); fillGenres();
+    group(); await Promise.all([loadDevs(), loadPls()]); if (view === 'playlists' && selPl) await openPl(selPl); else draw();
+    $('rescan').textContent = '↻ rescan library';
+  } catch (e) { $('rescan').innerHTML = RL.err('rescan failed: click to try again', {inline: true}); }
 };
 // missing-metadata worklist (read-only; fix with `rune tags` or a cleanup rule)
 let ckData = null, ckField = 'genre';
@@ -484,7 +519,8 @@ const reloadLib = async () => { tracks = await (await fetch('/api/library')).jso
 const gjoin = a => JSON.stringify(a || []);
 async function openGenreEditor(o) {
   ge = {...o, touched: {artists: [], albums: [], tracks: []}, targets: [], msg: ''};
-  $('ge').classList.add('show'); $('gest').textContent = 'loading…'; await loadGe(); 
+  $('ge').classList.add('show'); $('gest').textContent = ''; RL.show($('gebody'), RL.busy('loading genres…'));
+  try { await loadGe(); } catch (e) { RL.show($('gebody'), RL.err('could not load the genres', {hint: String(e.message || e), retry: true}), () => openGenreEditor(o)); }
 }
 async function loadGe() {
   const o = ge, st = await (await fetch('/api/genres?artist=' + encodeURIComponent(o.artist || ''))).json();
@@ -575,13 +611,18 @@ const closeGe = () => { $('ge').classList.remove('show'); ge = null; };
 $('geclose').onclick = closeGe;
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && ge) closeGe(); });
 $('ge').onclick = e => { if (e.target === $('ge')) closeGe(); };
-$('chkbtn').onclick = async () => { $('ck').classList.add('show'); $('cksub').textContent = 'checking…'; ckData = await (await fetch('/api/check/metadata')).json(); drawCheck(); };
+async function loadCk() {
+  $('cksub').textContent = ''; RL.show($('ckres'), RL.busy('checking every track for missing tags…'));
+  try { ckData = await (await fetch('/api/check/metadata')).json(); } catch (e) { return RL.show($('ckres'), RL.err('could not run the check', {hint: String(e.message || e), retry: true}), loadCk); }
+  drawCheck();
+}
+$('chkbtn').onclick = () => { $('ck').classList.add('show'); loadCk(); };
 // cleanup scans (#69 duplicates, #70 albums, #71 album artists): read-only worklists; fixes via `rune tags` / cleanup.json
 const CL = {duplicates: 'duplicate tracks', albums: 'duplicate & split albums', albumartists: 'album artists', titles: 'titles & albums', tracknumbers: 'track numbers', names: 'file & folder names', rules: 'stale rules', covers: 'cover art', integrity: 'file integrity', loudness: 'loudness', orphans: 'playlist orphans'}; let clKind = 'duplicates', clData = {};
 function drawCl() {
   const d = clData[clKind], el = $('clres'), tabs = $('cltabs'); tabs.textContent = '';
   for (const k in CL) { const a = document.createElement('a'); const c = (clData[k] || {}).counts; a.textContent = CL[k] + (c ? ' ' + (k === 'albums' ? c.edition_variants + c.split_albums + c.mixed_folders : k === 'duplicates' ? c.songs_duplicated : k === 'albumartists' ? c.albums : c.items) : ''); a.className = k === clKind ? 'on' : ''; a.onclick = () => { clKind = k; loadCl(); }; tabs.append(a); }
-  if (!d) { el.textContent = 'checking…'; return; }
+  if (!d) { RL.show(el, clErr ? RL.err('could not run this check', {hint: clErr, retry: true}) : RL.busy(`checking ${CL[clKind]}…`), loadCl); return; }
   $('clsub').textContent = ACT[clKind] ? 'accept, edit or skip; applying writes tags (journalled, undoable here) or edits cleanup.json. Nothing is renamed or moved.' : 'suggestions only: nothing is hidden, moved, renamed or retagged. Fix with  rune tags <file> … (dry run, journalled) or a cleanup.json rule; every check in one go: rune check all';
   if (ACT[clKind]) return drawAct(d, el);
   let h = '';
@@ -628,7 +669,7 @@ function drawAct(d, el) {
       if (i.files.length > 1) { const sm = document.createElement('small'); sm.textContent = ` ${i.files.length} tracks`; row.append(sm); }
     } else if (clKind === 'tracknumbers') {
       const o = i.kind === 'order', ol = document.createElement('div'); ol.innerHTML = i.changes.slice(0, 40).map(c => `<small>${c.track}. ${esc(c.file.split('/').pop())}</small>`).join('<br>') + (i.changes.length > 40 ? `<br><small>… ${i.changes.length - 40} more</small>` : '');
-      if (o) { const w = document.createElement('div'); w.textContent = 'guessed from file order: check the list before applying'; w.style.color = '#e8b04a'; row.append(w); }
+      if (o) { const w = document.createElement('div'); w.textContent = 'guessed from file order: check the list before applying'; w.style.color = 'var(--warn)'; row.append(w); }
       row.append(ol);
       row.append(mk('apply numbers', async () => { if (o && !confirm(`These ${i.changes.length} numbers are a guess from file order.\nWrite them into the files of ${i.where}?`)) return; clAfter(await clPost('apply/tracknumbers', {where: i.where, confirm: o}), 'applied'); }), mk('skip', async () => clAfter(await clPost('dismiss', {kind: 'tracknumbers', keys: [k]}), 'skipped')));
     } else {
@@ -641,7 +682,12 @@ function drawAct(d, el) {
   if (!items.length) el.insertAdjacentHTML('beforeend', '<div class="empty">nothing found</div>');
   if (d.items.length > 400) el.insertAdjacentHTML('beforeend', `<div class="d"><small>${d.items.length - 400} more: apply these, then reopen</small></div>`);
 }
-async function loadCl() { drawCl(); if (!clData[clKind]) { clData[clKind] = await (await fetch('/api/check/' + clKind)).json(); } drawCl(); }
+let clErr = '';
+async function loadCl() {
+  clErr = ''; const k = clKind; drawCl();
+  if (!clData[k]) { try { const r = await fetch('/api/check/' + k); if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'the server said no'); clData[k] = await r.json(); } catch (e) { clErr = String(e.message || e); } }
+  if (k === clKind) drawCl();
+}
 $('clbtn').onclick = async () => { $('cl').classList.add('show'); clData = {}; clMsg = ''; clVal = {}; try { clBatches = (await (await fetch('/api/check/batches')).json()).batches; } catch (e) {} loadCl(); };
 $('clclose').onclick = () => $('cl').classList.remove('show');
 // import new music (#84): check = read-only proposal; import rescans on the server, copies/moves, writes tag fixes (journalled)
@@ -662,9 +708,10 @@ $('impbtn').onclick = () => { $('ip').classList.add('show'); $('ippath').focus()
 $('ippartial').onchange = drawIp;
 $('ipclose').onclick = () => $('ip').classList.remove('show');
 $('ipscan').onclick = async () => {
-  $('ipst').textContent = 'checking…'; $('ipgo').disabled = true; ipPlan = null; drawIp();
-  const {ok, d} = await ipPost('scan', {path: $('ippath').value}); if (!ok) { $('ipst').textContent = d.error; return; }
-  ipPlan = d; drawIp();
+  $('ipst').textContent = ''; $('ipgo').disabled = true; ipPlan = null; drawIp(); RL.show($('ipres'), RL.busy('looking through the folder…'));
+  let r; try { r = await ipPost('scan', {path: $('ippath').value}); } catch (e) { r = {ok: false, d: {error: String(e.message || e)}}; }
+  if (!r.ok) return RL.show($('ipres'), RL.err('could not check that folder', {hint: r.d.error, retry: true}), () => $('ipscan').click());
+  ipPlan = r.d; drawIp();
 };
 $('ippath').onkeydown = e => { if (e.key === 'Enter') $('ipscan').click(); };
 $('ipgo').onclick = async () => {
@@ -680,7 +727,7 @@ $('ipgo').onclick = async () => {
   const {ok, d} = await ipPost('apply', {path: $('ippath').value, albums, skip, move: mv, allow_partial: $('ippartial').checked}); if (!ok) { $('ipst').textContent = d.error; return; }
   for (;;) {
     await new Promise(r => setTimeout(r, 600)); const j = await (await fetch('/api/import/progress')).json();
-    if (j.state === 'running') { $('ipst').textContent = `importing ${j.done}/${j.total}: ${j.current}`; continue; }
+    if (j.state === 'running') { RL.show($('ipst'), RL.busy('importing ' + (j.current || ''), {n: j.done, of: j.total})); continue; }
     const r = j.result; $('ipst').textContent = `imported ${r.done}, skipped ${r.skipped}${r.held.length ? ', held back ' + r.held.length : ''}, ${r.errors.length} errors · batch ${r.batch} (undo: rune import --undo ${r.batch} --apply)`;
     if (r.errors.length) $('ipres').innerHTML = r.errors.map(e => `<div class="al bad">${esc(e.dest || e.src)}: ${esc(e.error)}</div>`).join('') + $('ipres').innerHTML; else { ipPlan = null; $('ipres').innerHTML = '<div class="empty">done. The library has been rescanned.</div>'; }
     reloadLib(); break;
@@ -850,7 +897,7 @@ function showOnDevice(list) { reveal = new Set(list.map(t => t.id)); devq = ''; 
 
 async function loadDevs(refresh) {
   let j;
-  try { j = await (await fetch('/api/devices' + (refresh ? '?refresh=1' : ''))).json(); } catch (e) { return; }
+  try { j = await (await fetch('/api/devices' + (refresh ? '?refresh=1' : ''))).json(); } catch (e) { if (refresh) throw e; return; }
   if (j.busy && !sending) { sending = true; openDev(); watchSend(); }       // a sync the card watcher started (#113)
   await loadCs();
   const before = actDev(), old = devs; devs = j.devices;
@@ -908,7 +955,11 @@ $('mgmenu').onclick = () => mgOpen(false);
 document.addEventListener('click', () => mgOpen(false));
 $('devbtn').onclick = () => { if (devOpen) return closeDev(); openDev(); renderDev(); loadDevs(true); };
 $('devx').onclick = closeDev;
-$('devref').onclick = () => loadDevs(true);
+$('devref').onclick = async () => {
+  const b = $('devref'); b.disabled = true; $('devbody').insertAdjacentHTML('afterbegin', RL.busy('looking for devices…'));
+  try { await loadDevs(true); } catch (e) { $('devbody').querySelectorAll('.rl').forEach(x => x.remove()); $('devbody').insertAdjacentHTML('afterbegin', RL.err('could not look for devices', {hint: String(e.message || e)})); }
+  b.disabled = false;
+};
 
 function renderDev() {
   const el = $('devbody'); el.textContent = '';
@@ -942,7 +993,7 @@ function renderDev() {
     if (d.state === 'blank') renderBurn(add);
     else if (d.state === 'no disc') add('<small>no disc in the drive</small>');
     else if (d.state === 'audio cd' || d.state === 'mixed disc') {
-      const box = add('<small>reading the disc…</small>', 'dsum'), id = active;
+      const box = add(RL.busy('reading the disc…'), 'dsum'), id = active;
       fetch('/api/device/disc?id=' + encodeURIComponent(id)).then(r => r.json()).then(j => {
         if (active !== id) return;
         if (j.error) { box.innerHTML = `<small>${esc(j.error)}</small>`; return; }
@@ -1407,10 +1458,10 @@ async function ytResolve() {
 }
 async function ytSuggest() {
   const i = YT.ident, song = YT.mode === 'song', c = YT.cands.find(x => x.mbid === YT.pick);
-  $('ytsugbtn').disabled = true; $('ytsugmsg').textContent = 'searching YouTube… (this takes a few seconds)'; YT.sug = null; $('ytsug').textContent = '';
+  $('ytsugbtn').disabled = true; $('ytsugmsg').textContent = ''; YT.sug = null; RL.show($('ytsug'), RL.busy('searching YouTube… (this takes a few seconds)'));
   const r = await yj('/api/yt/find', song ? {artist: i.artist, title: i.title, album: i.album, length: c && c.length_ms ? c.length_ms / 1000 : ''} : {artist: i.artist, album: i.album, release: YT.pick});
   $('ytsugbtn').disabled = false;
-  if (!r.ok) { $('ytsugmsg').innerHTML = `<span class="yterr">${esc(r.d.error)}</span>${r.d.hint ? ' <small>' + esc(r.d.hint) + '</small>' : ''}. You can still paste a link.`; return; }
+  if (!r.ok) { RL.show($('ytsug'), RL.err(r.d.error || 'the YouTube search failed', {hint: (r.d.hint ? r.d.hint + ' ' : '') + 'You can still paste a link.', retry: true}), ytSuggest); return; }
   $('ytsugmsg').textContent = 'suggestions only: you pick the one to use'; YT.sug = r.d; drawSug();
 }
 function drawSug() {
@@ -1459,7 +1510,7 @@ const ytRetrying = f => ((f && f.tracks) || []).filter(x => x.state === 'retryin
 function ytWorking(t) {
   const f = t.fetch, p = t.progress || {}, frac = f && f.progress ? f.progress : 0;
   const pct = p.of ? Math.round(((p.n - 1) + frac) / p.of * 100) : Math.round(frac * 100);
-  $('ytbody').innerHTML = `<div style="padding:10px 0"><b>${esc(PHASES[t.phase] || t.phase)}</b>${p.of ? ` <small>video ${p.n} of ${p.of}</small>` : ''}</div>
+  $('ytbody').innerHTML = `${RL.busy(PHASES[t.phase] || t.phase, p.of ? {n: p.n, of: p.of} : {})}
     <div class="ytprog"><i style="width:${pct}%"></i></div><small>${esc(p.title || (f && f.current) || '')}</small>
     ${ytRetrying(f).length && !(t.plan && t.plan.tracks) ? '<div class="ytban">' + ytRetrying(f).map(x => 'retrying (' + x.attempt + ' of ' + x.attempts + '): ' + esc(x.error || '')).join('<br>') + '</div>' : ''}${t.plan && t.plan.tracks ? ytTrackLines(t.plan.tracks, ytRetrying(f)) : ''}${f && f.failed && f.failed.length ? '<div class="ytban">' + f.failed.map(x => esc((x.title || x.id) + ': ' + x.error)).join('<br>') + '</div>' : ''}`;
   ytFoot('<button id="ytclose">hide</button><button id="ytcancel">cancel</button>', 'you can hide this: the import keeps running');
@@ -1470,7 +1521,7 @@ function ytTrackLines(tr, retry) {
   const rt = r => (retry || []).find(x => r.video && x.id === r.video.id);
   return '<div style="margin-top:10px">' + tr.filter(r => r.status === 'new' || r.state === 'failed').map(r => `<div class="ytrw" style="grid-template-columns:34px 1fr 140px"><small>${esc(r.ref)}</small><span class="nm">${esc(r.title)}</span><small class="${r.state === 'failed' ? 'off' : ''}">${rt(r) ? 'retrying (' + rt(r).attempt + ' of ' + rt(r).attempts + ')' : esc(trState[r.state] || r.state)}${r.state === 'failed' ? ' (' + esc(r.kind) + ')' : ''}</small></div>`).join('') + '</div>';
 }
-function ytReasons(t) { const p = t.plan; return (p.reasons || []).length ? `<div class="ytban"><b>This one needs a look before it is filed</b><br>${p.reasons.map(x => '• ' + esc(x)).join('<br>')}</div>` : `<div class="ytban" style="background:#7dd87d22;border-color:#7dd87d">Nothing left to check: this matches MusicBrainz cleanly now. Press the button to file it.</div>`; }
+function ytReasons(t) { const p = t.plan; return (p.reasons || []).length ? `<div class="ytban"><b>This one needs a look before it is filed</b><br>${p.reasons.map(x => '• ' + esc(x)).join('<br>')}</div>` : `<div class="ytban" style="background:color-mix(in srgb, var(--ok) 13%, transparent);border-color:var(--ok)">Nothing left to check: this matches MusicBrainz cleanly now. Press the button to file it.</div>`; }
 function ytReview(t) {
   const p = t.plan, song = t.kind === 'song';
   const rels = (p.candidates || []).map(c => `<option value="${esc(c.mbid)}">${esc(relLabel(c))}</option>`).join('');
@@ -1568,10 +1619,11 @@ document.addEventListener('click', ytMenuHide); document.addEventListener('keydo
 // data-album, data-year, and for a song (or a one-song album row) data-uri, data-title, data-status (missing | youtube), data-rel (the YouTube copy).
 // A right-click fires a cancelable 'wantedmenu' event on document ({detail: {kind, id, el, x, y, data}}); a listener that handles it calls preventDefault().
 const W = {d: null, busy: false}, wq = {q: '', st: 'all', own: 'all', pl: '', by: 'artist', sort: 'rank', va: true, open: new Set(), limit: 60};
-async function wishLoad() {
+async function wishLoad(quiet) {
   if (W.busy) return; W.busy = true;
+  if (!quiet) { $('wsum').textContent = ''; $('wbar').textContent = ''; RL.show($('wlist'), RL.busy('loading the wishlist…')); }       // quiet = a refresh after adding: the list stays put
   const r = await yj('/api/wishlist'); W.busy = false;
-  if (!r.ok) { $('wsum').textContent = 'could not load the wishlist: ' + (r.d.error || ''); return; }
+  if (!r.ok) { $('wsum').textContent = ''; return RL.show($('wlist'), RL.err('could not load the wishlist', {hint: r.d.error, retry: true}), () => wishLoad()); }
   W.d = r.d; $('fnwn').textContent = r.d.missing_songs; drawWish();
 }
 function wantedView(d) {
@@ -1693,11 +1745,11 @@ function yaShow(on) { $('ya').classList.toggle('show', on); if (!on) yaPill(); }
 const yaName = i => `<b>${esc(i.artist)}</b> — ${esc(i.kind === 'album' ? i.album : i.title)}`;
 async function yaPlan(name) {
   if (!name) return;
-  YA.run = null; $('yatitle').textContent = 'Auto import: ' + name; $('yasub').textContent = 'working out what this playlist is missing…'; $('yabody').textContent = ''; $('yafoot').innerHTML = '<button id="yaclose">close</button>'; $('yaclose').onclick = () => yaShow(false); yaShow(true);
+  YA.run = null; $('yatitle').textContent = 'Auto import: ' + name; $('yasub').textContent = ''; RL.show($('yabody'), RL.busy('working out what this playlist is missing…')); $('yafoot').innerHTML = '<button id="yaclose">close</button>'; $('yaclose').onclick = () => yaShow(false); yaShow(true);
   const cur = await yj('/api/yt/auto/status');
   if (cur.ok && cur.d.state !== 'idle') { YA.run = cur.d; return yaView(); }
   const r = await yj('/api/yt/auto/plan', {playlist: name});
-  if (!r.ok) { $('yasub').textContent = ''; $('yabody').innerHTML = `<div class="ytban bad">${esc(r.d.error || 'could not build the checklist')}</div>`; return; }
+  if (!r.ok) { $('yasub').textContent = ''; RL.show($('yabody'), RL.err(r.d.error || 'could not build the checklist', {retry: true}), () => yaPlan(name)); return; }
   YA.plan = r.d; yaDrawPlan();
 }
 function yaDrawPlan() {
@@ -1747,7 +1799,7 @@ function yaView() {
     const cur = r.items.find(i => i.state === 'working'), lv = r.live || {}, pr = lv.progress || {}, fr = lv.fetch && lv.fetch.progress || 0;
     const pct = Math.round((done + (cur ? (pr.of ? ((pr.n - 1) + fr) / pr.of : fr) * .8 + .1 : 0)) / n * 100);
     $('yasub').textContent = `${done} of ${n} done · ${c.imported} imported · ${c.needs_you} need you · ${c.failed} failed`;
-    $('yabody').innerHTML = `<div style="padding:10px 0">${cur ? `<b>${cur.artist ? esc(cur.artist) + ' — ' : ''}${esc(cur.title || cur.album)}</b> <small>${esc(yaPh[cur.phase] || cur.phase)}${pr.of ? ' · video ' + pr.n + ' of ' + pr.of : ''}</small>` : '<b>pausing between items…</b>'}</div>
+    $('yabody').innerHTML = `${RL.busy(cur ? `${cur.artist ? cur.artist + ' — ' : ''}${cur.title || cur.album}: ${yaPh[cur.phase] || cur.phase}` : 'pausing between items…', pr.of ? {n: pr.n, of: pr.of} : {})}
       <div class="ytprog"><i style="width:${Math.min(100, pct)}%"></i></div>${r.message ? `<div class="ytban">${esc(r.message)}</div>` : ''}${r.items.map(yaLine).join('')}`;
     $('yafoot').innerHTML = `<span class="st">you can hide this: it keeps running, also after a reload</span><button id="yahide">hide</button><button id="yastop"${r.message ? ' disabled' : ''}>stop after this item</button>`;
     $('yahide').onclick = () => yaShow(false); $('yastop').onclick = async () => { $('yastop').disabled = true; const x = await yj('/api/yt/auto/cancel', {}); if (x.ok) yaGot(x.d); else alert(x.d.error); };
@@ -1787,45 +1839,52 @@ $('fnwish').onclick = () => findMode('wish'); $('fnsearch').onclick = () => find
 async function wishAdd(btn, artist, album, year, rg, titles) {
   btn.disabled = true; const r = await yj('/api/wishlist/add', {artist, album, year, rg, tracks: titles});
   if (!r.ok) { btn.disabled = false; return fmsg('could not add to the wishlist: ' + (r.d.error || ''), true); }
-  btn.textContent = 'on the wishlist ✓'; fmsg('added to the wishlist'); W.d = null; wishLoad();
+  btn.textContent = 'on the wishlist ✓'; fmsg('added to the wishlist'); W.d = null; wishLoad(true);
 }
-const F = {mode: 'wish', artists: [], art: null, albums: [], type: 'album', rg: '', relId: '', rel: null, pressings: []};
+const F = {mode: 'wish', pane: {}, artists: [], art: null, albums: [], type: 'album', rg: '', relId: '', rel: null, pressings: []};
 const fmsg = (t, err) => { $('fmsg').textContent = t; $('fmsg').className = err ? 'err' : ''; };
 async function findSearch() {
-  const q = $('fq').value.trim(); if (!q) return; fmsg('searching MusicBrainz…');
+  const q = $('fq').value.trim(); if (!q) return; fmsg('');
+  F.artists = []; F.art = null; F.albums = []; F.rel = null; F.rg = ''; F.pane = {art: {busy: `searching MusicBrainz for “${q}”…`}}; findDraw();
   const r = await yj('/api/find/artists?q=' + encodeURIComponent(q));
-  if (!r.ok) return fmsg('MusicBrainz did not answer: ' + r.d.error + ' — press search to try again', true);
-  F.artists = r.d.artists; F.art = null; F.albums = []; F.rel = null; fmsg(F.artists.length ? 'pick an artist' : 'no artist found'); findDraw();
+  if (!r.ok) { F.pane = {art: {err: 'MusicBrainz did not answer', hint: r.d.error, retry: findSearch}}; return findDraw(); }
+  F.pane = {}; F.artists = r.d.artists; fmsg(F.artists.length ? 'pick an artist' : 'no artist found'); findDraw();
   if (F.artists.length === 1 || (F.artists[0] && F.artists[0].score >= 100 && (!F.artists[1] || F.artists[1].score < 90))) findDisc(F.artists[0]);
 }
 async function findDisc(a, quiet) {
-  if (!a) return; F.art = a; if (!quiet) { F.albums = []; F.rel = null; F.rg = ''; } fmsg(quiet ? $('fmsg').textContent : `loading ${a.name}'s releases…`); findDraw();
+  if (!a) return; F.art = a; if (!quiet) { F.albums = []; F.rel = null; F.rg = ''; F.pane = {alb: {busy: `loading ${a.name}'s albums…`}}; fmsg(''); } findDraw();
   const r = await yj(`/api/find/discography?mbid=${encodeURIComponent(a.mbid)}&name=${encodeURIComponent(a.name)}`);
-  if (!r.ok) return fmsg('MusicBrainz did not answer: ' + r.d.error + ' — click the artist to try again', true);
-  F.albums = r.d.albums; if (!F.albums.some(x => x.type === F.type)) F.type = 'all'; fmsg(`${F.albums.length} releases by ${a.name}`); findDraw();
+  if (!r.ok) { F.pane = {alb: {err: `could not load ${a.name}'s albums`, hint: r.d.error, retry: () => findDisc(a)}}; return findDraw(); }
+  F.pane = {}; F.albums = r.d.albums; if (!F.albums.some(x => x.type === F.type)) F.type = 'all'; fmsg(`${F.albums.length} releases by ${a.name}`); findDraw();
 }
 async function findOpenRel(rg, release) {
-  if (!rg) return; F.rg = rg; if (!release) F.rel = null; findDraw();
+  if (!rg) return; F.rg = rg; if (!release) F.rel = null; F.pane = {tr: {busy: 'loading the tracks…'}}; fmsg(''); findDraw();
   const r = await yj(`/api/find/release?rg=${encodeURIComponent(rg)}` + (release ? '&release=' + encodeURIComponent(release) : ''));
-  if (!r.ok) { fmsg('could not load the tracks: ' + r.d.error + ' — click the album to try again', true); return; }
-  F.rel = r.d.release; F.pressings = r.d.pressings; F.relId = F.rel.mbid; fmsg('');
+  if (!r.ok) { F.pane = {tr: {err: 'could not load the tracks', hint: r.d.error, retry: () => findOpenRel(rg, release)}}; return findDraw(); }
+  F.pane = {}; F.rel = r.d.release; F.pressings = r.d.pressings; F.relId = F.rel.mbid; fmsg('');
   const ent = F.albums.find(x => x.mbid === rg); if (ent) ent.ownership = {...F.rel.ownership, approx: false};
   /* the exact answer replaces the folder-based guess */ findDraw();
 }
 function findDraw() {
-  $('fart').innerHTML = F.artists.map((a, n) => `<div class="it ${F.art && F.art.mbid === a.mbid ? 'sel' : ''}" data-n="${n}"><span class="t"><b>${esc(a.name)}</b><small>${esc([a.type, a.country || a.area, (a.begin || '') + (a.begin || a.end ? '–' : '') + (a.end || (a.begin && !a.ended ? 'now' : '')), a.disambiguation].filter(Boolean).join(' · '))}</small></span></div>`).join('') || '<div class="empty">search for an artist above</div>';
-  $('fart').querySelectorAll('.it').forEach(d => d.onclick = () => findDisc(F.artists[d.dataset.n]));
+  const paneSign = k => { const x = F.pane[k]; return !x ? '' : x.busy ? RL.busy(x.busy) : RL.err(x.err, {hint: x.hint, retry: !!x.retry}); };
+  const paneRetry = (el, k) => { const b = el.querySelector('.rretry'); if (b && F.pane[k] && F.pane[k].retry) b.onclick = F.pane[k].retry; };
+  $('fart').innerHTML = F.pane.art ? paneSign('art') : F.artists.map((a, n) => `<div class="it ${F.art && F.art.mbid === a.mbid ? 'sel' : ''}" data-n="${n}"><span class="t"><b>${esc(a.name)}</b><small>${esc([a.type, a.country || a.area, (a.begin || '') + (a.begin || a.end ? '–' : '') + (a.end || (a.begin && !a.ended ? 'now' : '')), a.disambiguation].filter(Boolean).join(' · '))}</small></span></div>`).join('') || '<div class="empty">search for an artist above</div>';
+  $('fart').querySelectorAll('.it').forEach(d => d.onclick = () => findDisc(F.artists[d.dataset.n])); paneRetry($('fart'), 'art');
   const types = ['all', ...new Set(F.albums.map(x => x.type))], count = t => t === 'all' ? F.albums.length : F.albums.filter(x => x.type === t).length;
   $('ftypes').innerHTML = F.albums.length ? types.map(t => `<a data-t="${t}" class="${t === F.type ? 'on' : ''}">${t} ${count(t)}</a>`).join('') : '';
   $('ftypes').querySelectorAll('a').forEach(a => a.onclick = () => { F.type = a.dataset.t; findDraw(); });
   const shown = F.albums.filter(x => F.type === 'all' || x.type === F.type);
-  $('falb').innerHTML = shown.map(x => `<div class="it ${F.rg === x.mbid ? 'sel' : ''}" data-g="${esc(x.mbid)}"><span class="t"><b>${esc(x.title)}</b>${x.disambiguation ? ' <small style="display:inline">(' + esc(x.disambiguation) + ')</small>' : ''}<small>${esc(x.year || 'undated')} · ${esc(x.type)}</small>${ownChip(x.ownership, x.ownership.approx)}</span></div>`).join('') || `<div class="empty">${F.art ? 'no ' + F.type + ' releases' : 'pick an artist'}</div>`;
-  $('falb').querySelectorAll('.it').forEach(d => d.onclick = () => findOpenRel(d.dataset.g));
+  $('falb').innerHTML = F.pane.alb ? paneSign('alb') : shown.map(x => `<div class="it ${F.rg === x.mbid ? 'sel' : ''}" data-g="${esc(x.mbid)}"><span class="t"><b>${esc(x.title)}</b>${x.disambiguation ? ' <small style="display:inline">(' + esc(x.disambiguation) + ')</small>' : ''}<small>${esc(x.year || 'undated')} · ${esc(x.type)}</small>${ownChip(x.ownership, x.ownership.approx)}</span></div>`).join('') || `<div class="empty">${F.art ? 'no ' + F.type + ' releases' : 'pick an artist'}</div>`;
+  $('falb').querySelectorAll('.it').forEach(d => d.onclick = () => findOpenRel(d.dataset.g)); paneRetry($('falb'), 'alb');
   findDrawTracks();
 }
 function findDrawTracks() {
   const r = F.rel, h = $('fhead'), el = $('ftr');
-  if (!r) { h.innerHTML = ''; el.innerHTML = `<div class="empty">${F.rg ? 'loading…' : 'pick an album'}</div>`; return; }
+  if (!r) {
+    h.innerHTML = ''; const x = F.pane.tr;
+    if (x) RL.show(el, x.busy ? RL.busy(x.busy) : RL.err(x.err, {hint: x.hint, retry: !!x.retry}), x.retry); else el.innerHTML = '<div class="empty">pick an album</div>';
+    return;
+  }
   h.innerHTML = `<div class="ti">${esc(r.title)} <small>${esc(r.artist)} ${esc(r.year || '')}</small> ${ownChip(r.ownership)}</div>
     ${F.pressings.length > 1 ? `<div><select id="fpress" title="which release (pressing) the track list comes from: single / deluxe / reissue">${F.pressings.map(p => `<option value="${esc(p.mbid)}">${esc([p.year || p.date, p.country, p.tracks + ' tracks', p.format, p.disambiguation, p.status && p.status !== 'Official' ? p.status : ''].filter(Boolean).join(' · '))}</option>`).join('')}</select></div>` : ''}
     <button class="fimp" id="falbimp">Import album from YouTube</button><button class="fimp wadd" id="falbwish" title="put the tracks you do not own on the wishlist">Add album to wishlist</button>`;
@@ -1845,11 +1904,13 @@ $('tabf').onclick = () => setView('find');
 ytResume();
 yaResume();
 
-(async () => {
-  tracks = await (await fetch('/api/library')).json();
+async function firstLoad() {
+  RL.show($('artists'), RL.busy('loading your library…'));
+  try { tracks = await (await fetch('/api/library')).json(); } catch (e) { return RL.show($('artists'), RL.err('could not load your library', {hint: String(e.message || e), retry: true}), firstLoad); }
   tracks.forEach(addById); fillGenres();
-  await Promise.all([loadDevs(), loadPls()]); group(); draw(); poll();
+  await Promise.all([loadDevs(), loadPls()]); group(); draw();
   fetch('/api/progress').then(r => r.json()).then(j => { if (j.state === 'running') { sending = true; watchSend(); } });
-  setInterval(() => loadDevs(), 4000);
-})();
+  if (!window.__poll) { window.__poll = true; poll(); setInterval(() => loadDevs(), 4000); }
+}
+firstLoad();
 </script></body></html>
