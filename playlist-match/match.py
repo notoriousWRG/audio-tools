@@ -58,8 +58,7 @@ find, pretty = M.find, spotify.pretty
 
 report = {}
 for csvf in sorted(CSVS.glob("*.csv")):
-    with open(csvf, newline="", encoding="utf-8") as f:
-        rows = list(csv.DictReader(f))
+    rows = spotify.read_csv(csvf)
     matched, missing, uncertain, fuzzies = [], [], [], []
     for row in rows:
         rel, diff = find(row)
