@@ -60,6 +60,18 @@ Same frame as Collection and Playlists: the pinned list (fixed 280 px, folds int
 - The **bottom bar** (`#ibar`, always 44 px, says "nothing importing" when idle) holds one segment per job in flight: the YouTube import and the auto import, each with the shared loading sign, `n of m`, a queue count (`2 waiting`) and an *open* button for its panel. On Find music it replaces the floating pills (`#ytpill`, `#yapill`), which still show on the other tabs.
 - Empty states: empty wishlist, a playlist with nothing missing, nothing added by hand, nothing matches the filters, no artist found. Errors use `RL.err` with *try again* (wishlist, playlist list, search, albums, tracks).
 
+## Devices drawer (#128)
+
+The drawer (`#dev`, opened by the `devices` tab on the right edge, Esc closes and returns focus to it) is a fixed `min(520px, 94vw)` wide; on a narrow window it overlays the page. Its scrollbar gutter is reserved, so nothing changes width.
+
+- **Two tabs** (`role=tablist`, arrow keys / Home / End; the same weight in every state so selecting never changes a tab's width): *devices* (plugged in, this device, needs attention, sending, on this device; burn / disc info for a drive) and *card sync* (when the card connects, sync now / what would change / not now / undo, space to keep free, re-send changed songs, deeper check, recent syncs, sync progress). A card-sync question (`state: ask`) opens the drawer on *card sync* and puts a "question" chip on the tab.
+- **Sections** (`sec()`): a muted lowercase 13 px head with a reserved slot at its right (a busy sign, a button), then the body. A section with nothing to say is `hidden`.
+- **Plain words first.** Device name, free space, `n songs · m albums loaded`, last send. Paths, format, raw status and ids sit behind a *details* toggle (same type, not monospace). Device state is a word chip (`✓ connected`, `reading…`, `not connected`, `no disc`), never a bare dot.
+- **Device cards** are buttons (`aria-pressed`); the selected one has a check mark, a bar and the accent border. Icons: the loaded phone and the needs-update phone from #121 beside the song count and the "needs update" line; the send queue uses the #122 queued / sending shapes with the state in words (`queued`, `sending`) and a remove button per queued send.
+- **Loading and errors** use `RL`: `looking for devices…` (inline, in the *plugged in* head), `reading what is on …`; failures are `RL.err` with *try again* (detect, device detail, card sync settings). A failed action is an inline message at the top of *this device* (`devErr`, dismissible, with retry where it can be retried); a failed card-sync action shows beside the sync buttons. No `alert()` for these.
+- **Empty states**: nothing plugged in (how to connect each kind), device not connected, nothing loaded yet (what to do next), nothing matches the search, no disc / data disc, no syncs yet.
+- A poll that re-renders the drawer keeps the scroll position and the focused field.
+
 ## Motion and reduce-motion
 
 - Every animation has a static fallback under `@media (prefers-reduced-motion: reduce)`: the animation is removed, not shortened.
