@@ -16,14 +16,14 @@
   html, body { height: 100%; margin: 0; }
   body { font: 300 15px var(--font); color: var(--fg);
          background: var(--bg) var(--bg-image) center/cover fixed; display: flex; flex-direction: column; overflow: hidden; }
-  header { display: flex; align-items: baseline; gap: 28px; padding: 14px 28px 4px; }
+  header { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s1) var(--s5); padding: 14px 28px 4px; }
   @font-face { font-family: Uncial; src: url(/fonts/UncialAntiqua-Regular.ttf); }
   header h1, .col h2, #queue h2, #mmbox h2, header .tabs a { font-family: var(--font-display); font-weight: 400; }
   header h1 { font-size: 34px; margin: 0; letter-spacing: 0; background: linear-gradient(90deg, #3ef2a6, #22d3ee, #9b8cff); -webkit-background-clip: text; background-clip: text; color: transparent; }
   header a { color: var(--muted); text-decoration: none; font-size: 20px; }
   header a:hover { color: var(--fg); }
   header input#q { margin-left: auto; background: #0008; border: 1px solid var(--line); color: var(--fg); padding: 6px 10px;
-                 font: inherit; width: 220px; border-radius: 0; }
+                 font: inherit; width: 220px; min-width: 0; flex: 0 1 220px; border-radius: 0; }
   main { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1.2fr 2fr; gap: 18px; padding: 8px 28px 0; }
   .col { display: flex; flex-direction: column; min-height: 0; background: var(--panel); }
   .col h2 { font-weight: 300; font-size: 26px; margin: 0; padding: 8px 14px 6px; color: var(--muted); text-transform: lowercase; }
@@ -125,9 +125,50 @@
   details.dg > summary::before { content: '▸'; color: var(--muted); width: 10px; } details.dg[open] > summary::before { content: '▾'; }
   details.dg > div { padding-left: 18px; } .dt { display: flex; gap: 8px; align-items: center; padding: 1px 0; } .dt span, details.dg > summary span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #devrm { position: sticky; bottom: -12px; display: none; gap: 8px; align-items: center; padding: 8px 0; background: #0b0d12; } #devrm.show { display: flex; } #devrm span { flex: 1; }
-  header .tabs { display: flex; gap: 20px; white-space: nowrap; }
-  header .tabs a { cursor: pointer; color: var(--muted); font-size: 20px; } header .tabs a.on { color: var(--fg); }
-  body.pv main { grid-template-columns: 1fr 2.4fr; } body.pv #albumscol { display: none; }
+  /* pivot header (#124): the section words are the page's title; the active one at full strength, the rest muted. Weight and underline mark the active one too, not colour alone */
+  header .tabs { display: flex; gap: var(--s5); white-space: nowrap; }
+  header .tabs a { cursor: pointer; color: var(--muted); font-size: 38px; line-height: 1.1; text-transform: lowercase; border-bottom: 3px solid transparent; }
+  header .tabs a.on { color: var(--fg); border-bottom-color: var(--accent2); } header .tabs a:hover { color: var(--fg); }
+  header :focus-visible, #pinstrip:focus-visible, #crumb a:focus-visible { outline: 2px solid var(--accent2); outline-offset: 2px; }
+  /* Collection / Playlists (#124): a pinned list at a fixed width on the left, the detail pane takes the rest. Nothing here sizes itself to its content. */
+  main { --listw: 280px; --stripw: 44px; position: relative; grid-template-columns: var(--listw) minmax(0, 1fr); gap: var(--s4); }
+  #listcol, #detail { min-width: 0; }
+  #listcol h2 { font-size: 20px; padding: 8px 14px 4px; } #listcol .list { padding-bottom: 12px; }
+  #pinstrip { display: none; }
+  /* the status column: one fixed-width slot at the right edge of every row for the device-state icon (#121) and the send-queue state (#122); empty rows keep the space */
+  .it .stc { order: 99; flex: none; width: 32px; height: 24px; display: flex; align-items: center; justify-content: center; margin-left: auto; }
+  .it .stc .ph { width: 28px; padding: 0; }
+  .it .dur { flex: none; width: 44px; text-align: right; }
+  #listcol .it .t, #detail .it .t { min-width: 0; }
+  /* hover-only buttons float over the row instead of taking width away from the name */
+  #listcol .it .add, #listcol .it .lnk, #albums .it .add, #albums .it .lnk { position: absolute; top: 50%; transform: translateY(-50%); }
+  #listcol .it .add, #albums .it .add { right: 50px; } #listcol .it .lnk, #albums .it .lnk { right: 78px; background: var(--surface-2); padding: 2px 8px; }
+  #songs .it .add, #songs .it .x { position: absolute; top: 50%; transform: translateY(-50%); right: 50px; background: var(--surface-2); } #songs .it .x { right: 76px; }
+  #detail { display: flex; flex-direction: column; min-height: 0; background: var(--panel); }
+  #crumb { display: flex; align-items: baseline; gap: var(--s2); padding: 10px 14px 6px; min-height: 44px; font-size: 18px; color: var(--muted); white-space: nowrap; overflow: hidden; }
+  #crumb span, #crumb a { flex: none; } #crumb .here, #crumb .mid { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; } #crumb a { cursor: pointer; } #crumb a:hover { color: var(--fg); }
+  #crumb .sep { flex: none; opacity: .6; } #crumb .here { color: var(--fg); font-family: var(--font-display); font-size: 24px; flex: 0 1 auto; }
+  #dscroll { flex: 1; min-height: 0; overflow-y: auto; padding-bottom: 12px; }
+  #dscroll::-webkit-scrollbar { width: 8px; } #dscroll::-webkit-scrollbar-thumb { background: var(--line); }
+  #albums { display: grid; grid-template-columns: repeat(auto-fill, 280px); gap: 2px var(--s2); padding: 0 var(--s2) var(--s3); } #albums:empty, body.pv #albums { display: none; }
+  #albums .it { min-width: 0; padding: 6px 8px 6px 10px; }
+  #albums .art { width: 56px; height: 56px; }
+  #albums .it.tool .t, #albums .it .t { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  #songs { padding-bottom: 0; }
+  #selbar { position: static; }
+  @media (max-width: 719px) {         /* small window: the list folds into a thin strip; clicking the strip lays the list over the detail pane (the detail never changes width) */
+    main { grid-template-columns: var(--stripw) minmax(0, 1fr); padding-left: 14px; padding-right: 14px; }
+    #pinstrip { display: flex; align-items: center; justify-content: flex-start; gap: var(--s2); flex-direction: column; padding: var(--s3) 0; background: var(--panel); border: 0; border-right: 1px solid var(--line); color: var(--muted); font: inherit; font-size: 18px; cursor: pointer; min-height: 0; }
+    #pinstrip span { writing-mode: vertical-rl; } #pinstrip:hover, body.listopen #pinstrip { color: var(--fg); }
+    #pinstrip i { font-style: normal; display: inline-block; }
+    body.listopen #pinstrip i { transform: rotate(180deg); }
+    #listcol { display: none; }
+    body.listopen #listcol { display: flex; position: absolute; z-index: 6; top: 8px; bottom: 0; left: calc(14px + var(--stripw) + 4px); width: var(--listw); background: var(--surface); border: 1px solid var(--line); animation: lc-in .4s ease-out; }
+    #now { padding-left: 14px; padding-right: 14px; gap: 10px; } #vol { display: none; } #meta { width: 150px; flex-basis: 150px; } .seek { min-width: 120px; } #queue { right: 14px; width: min(380px, calc(100vw - 28px)); }
+    header { padding-left: 14px; padding-right: 14px; } header .tabs { gap: var(--s4); } header .tabs a { font-size: 28px; }
+  }
+  @keyframes lc-in { from { opacity: .4; } to { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { body.listopen #listcol { animation: none; } }
   .hb { border: 0; background: none; padding: 0 3px; width: 22px; color: #fff4; cursor: pointer; font-size: 16px; flex: none; line-height: 1; }
   .it:hover .hb { color: #fff9; } .hb.on { color: var(--accent); } .it.sel .hb.on, .it.sel .hb { color: #fff; }
   #nowheart { font-size: 22px; width: 30px; }
@@ -291,16 +332,17 @@
   @media (prefers-reduced-motion: reduce) { .rl .rune path { animation: none; stroke-dasharray: none; } .rl .rbar i { transition: none; } }
 </style></head><body>
 <header>
-  <h1>rune</h1><span class="tabs"><a id="tabc" class="on">collection</a><a id="tabp">playlists</a><a id="tabf" title="find an artist, album or song on MusicBrainz and import it from YouTube">find music</a></span><div id="mgd"><a id="mgbtn" aria-haspopup="menu" aria-expanded="false" title="library management tools">manage</a><div id="mgmenu" role="menu">
+  <h1>rune</h1><span class="tabs" role="tablist"><a id="tabc" class="on" role="tab" tabindex="0">collection</a><a id="tabp" role="tab" tabindex="0">playlists</a><a id="tabf" role="tab" tabindex="0" title="find an artist, album or song on MusicBrainz and import it from YouTube">find music</a></span><div id="mgd"><a id="mgbtn" aria-haspopup="menu" aria-expanded="false" title="library management tools">manage</a><div id="mgmenu" role="menu">
     <a id="rescan" title="rescan the library for new files">↻ rescan library</a><a id="impbtn" title="import new music: check tags, propose fixes, file it into the library">import new music</a>
     <span class="msep">reports (read-only)</span><a id="chkbtn" title="tracks missing tags or covers">missing tags</a><a id="clbtn" title="duplicates, album artists, titles, track numbers, names, stale rules, cover art, file integrity, loudness, playlist orphans">library checks</a></div></div>
   <div id="gdd"><button id="gbtn" aria-haspopup="listbox" aria-expanded="false" title="show only one genre">all genres</button><div id="glist" role="listbox" tabindex="-1"></div></div>
   <input id="q" type="search" placeholder="search">
 </header>
 <main>
-  <section class="col"><h2 id="h1c">artists</h2><div class="list" id="artists"></div></section>
-  <section class="col" id="albumscol"><h2>albums</h2><div class="list" id="albums"></div></section>
-  <section class="col"><h2>songs</h2><div id="selbar"></div><div class="list" id="songs"></div></section>
+  <button id="pinstrip" aria-expanded="false" aria-controls="listcol" title="show the list"><i aria-hidden="true">›</i><span id="striplbl">artists</span></button>
+  <section class="col" id="listcol"><h2 id="h1c">artists</h2><div class="list" id="artists"></div></section>
+  <section id="detail"><nav id="crumb" aria-label="where you are"></nav><div id="selbar"></div>
+    <div id="dscroll"><div id="albums"></div><div id="songs"></div></div></section>
 </main>
 <section id="find" data-mode="wish"><div id="fnav"><a id="fnwish" class="on" title="songs and albums you want: missing from your Spotify playlists, plus the ones you added by hand">wishlist <small id="fnwn"></small></a><a id="fnsearch" title="search MusicBrainz for an artist, album or song">search for music</a></div>
   <div id="fwish"><div class="wsum" id="wsum"></div><div class="wbar" id="wbar"></div><div id="wlist"></div></div>
@@ -398,11 +440,12 @@ function row(cls, html, onclick, ondbl, onadd, tl) {
   if (onadd) { const b = document.createElement('button'); b.className = 'add'; b.textContent = '+'; b.title = 'add to queue';
     b.onclick = e => { e.stopPropagation(); onadd(); }; b.ondblclick = e => e.stopPropagation(); d.append(b); }
   if (tl) d.oncontextmenu = e => { e.preventDefault(); menu(e, tl); };
+  const sc = document.createElement('span'); sc.className = 'stc'; d.append(sc);      // status column: always present, so every row has the same right edge (#121 / #122 fill it)
   if (tl) { const v = cstate(tl); if (v) {
     const b = document.createElement('button'); b.className = 'ph ' + v; b.dataset.tl = '';
     b.title = (v === 'on' ? 'on ' : 'some on ') + devLabel() + ' — click to see it in the device pane';
     b.innerHTML = PHONE; b.onclick = e => { e.stopPropagation(); showOnDevice(tl); }; b.ondblclick = e => e.stopPropagation();
-    d.insertBefore(b, d.querySelector('.add')); } }
+    sc.append(b); } }
   return d;
 }
 let plSp = null, view = 'collection', pls = {lists: [], favs: new Set()}, selPl = null, plEntries = [], psel = new Set(), panchor = 0;
@@ -432,11 +475,33 @@ function syncHearts() {
 }
 $('nowheart').onclick = () => { const t = byId[queue[st.pos]]; if (t) toggleHeart(t); };
 
+// ---- pinned list / strip (#124): the list is pinned; below 720px it folds into a strip (CSS media query) and body.listopen lays it over the detail pane
+const smallWin = () => matchMedia('(max-width: 719px)').matches;
+function setListOpen(on) { document.body.classList.toggle('listopen', on); $('pinstrip').setAttribute('aria-expanded', on); $('pinstrip').title = (on ? 'hide the ' : 'show the ') + $('h1c').textContent + ' list'; }
+$('pinstrip').onclick = () => setListOpen(!document.body.classList.contains('listopen'));
+$('listcol').addEventListener('click', e => { if (smallWin() && e.target.closest('.it:not(.tool)') && !e.target.closest('button') && !(e.ctrlKey || e.metaKey || e.shiftKey)) setListOpen(false); });
+$('detail').addEventListener('click', () => { if (smallWin()) setListOpen(false); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('listopen')) { setListOpen(false); $('pinstrip').focus(); } });
+// breadcrumb: Collection > Artists > name [> album]; Playlists > name. Fixed height, long names truncate
+function drawCrumb() {
+  const parts = view === 'playlists' ? [['playlists', null], [selPl || '', 'here']] :
+    [['collection', () => { selArtist = null; selAlbum = null; draw(); }], ['artists', () => { selArtist = null; selAlbum = null; draw(); }],
+     [selArtist || 'all artists', selAlbum ? () => { selAlbum = null; draw(); } : 'here'], ...(selAlbum ? [[selAlbum.name, 'here']] : [])];
+  const c = $('crumb'); c.textContent = '';
+  parts.forEach(([name, act], i) => {
+    if (i) { const sp = document.createElement('span'); sp.className = 'sep'; sp.textContent = '›'; sp.setAttribute('aria-hidden', 'true'); c.append(sp); }
+    let el;
+    if (typeof act === 'function') { el = document.createElement('a'); el.tabIndex = 0; if (i >= 2) el.className = 'mid'; el.onclick = act; el.onkeydown = e => { if (e.key === 'Enter') act(); }; }
+    else { el = document.createElement('span'); if (act === 'here') { el.className = 'here'; el.setAttribute('aria-current', 'page'); } }
+    el.textContent = name; el.title = name; c.append(el);
+  });
+}
 function setView(v) {
   view = v; document.body.classList.toggle('pv', v === 'playlists'); document.body.classList.toggle('fv', v === 'find');
   $('tabc').classList.toggle('on', v === 'collection'); $('tabp').classList.toggle('on', v === 'playlists'); $('tabf').classList.toggle('on', v === 'find');
+  document.querySelectorAll('header .tabs a').forEach(a => a.setAttribute('aria-selected', a.classList.contains('on')));
   if (v === 'find') { findMode(F.mode); return; }
-  $('h1c').textContent = v === 'playlists' ? 'playlists' : 'artists';
+  $('h1c').textContent = $('striplbl').textContent = v === 'playlists' ? 'playlists' : 'artists'; setListOpen(false);
   if (v === 'playlists') { loadPls(); if (!selPl) selPl = FAV; openPl(selPl); } else draw();
 }
 $('rescan').onclick = async () => {
@@ -735,13 +800,14 @@ $('ipgo').onclick = async () => {
 };
 $('ckclose').onclick = () => $('ck').classList.remove('show');
 $('tabc').onclick = () => setView('collection'); $('tabp').onclick = () => setView('playlists');
+document.querySelectorAll('header .tabs a').forEach(a => a.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); a.click(); } });
 async function openPl(name) {
   selPl = name;
   try { const r = await fetch('/api/playlist?name=' + encodeURIComponent(name)); const j = r.ok ? await r.json() : {entries: [], sp: null}; plEntries = j.entries; plSp = j.sp; } catch (e) { plEntries = []; plSp = null; }
   drawPlaylists();
 }
 function drawPlaylists() {
-  const ar = $('artists'); ar.textContent = '';
+  const ar = $('artists'); ar.textContent = ''; drawCrumb();
   ar.append(Object.assign(row('tool', '＋ new playlist', async () => {
     const n = (prompt('Playlist name') || '').trim(); if (!n) return;
     const r = await fetch('/api/playlist/create', {method: 'POST', body: JSON.stringify({name: n})});
@@ -753,7 +819,7 @@ function drawPlaylists() {
     const d = row(l.name === selPl ? 'sel' : '', `<span class="t">${esc(l.name)}<br><small>${l.n} songs${l.bad ? ` · ${l.bad} broken` : ''}${plDev(l).missing && plDev(l).state !== 'none' ? ` · ${plDev(l).missing} not on ${active === 'player' ? 'player' : 'card'}` : ''}</small>${l.sp && l.sp.missing ? `<div class="pbar" title="${l.sp.have} of ${l.sp.total} in your library"><i style="width:${Math.round(100 * l.sp.have / l.sp.total)}%"></i></div>` : ''}</span>`,
       () => openPl(l.name), () => plPlay(l.name));
     const b = document.createElement('button'); b.className = 'ph ' + ({none: '', current: 'on', stale: 'add', gap: 'part'}[k]); b.innerHTML = PHONE; b.title = devTitle[k];
-    b.onclick = e => { e.stopPropagation(); plDevice(l, k); }; b.ondblclick = e => e.stopPropagation(); if (l.n) d.append(b);
+    b.onclick = e => { e.stopPropagation(); plDevice(l, k); }; b.ondblclick = e => e.stopPropagation(); if (l.n) d.querySelector('.stc').append(b);
     ar.append(d);
   }
   const el = $('songs'); el.textContent = '';
@@ -780,16 +846,16 @@ function drawPlaylists() {
     const t = e.id && byId[e.id];
     let d;
     if (e.missing) {
-      d = row('gone', `<span class="num">–</span><span class="t">${esc(e.title)} <small>${esc(e.artist)} · ${esc(e.album)}</small></span><small>not in library</small>`);
+      d = row('gone', `<span class="num">–</span><span class="t">${esc(e.title)} <small>${esc(e.artist)} · ${esc(e.album)}</small></span><small class="dur" style="width:auto">not in library</small>`);
       const mb = document.createElement('button'); mb.className = 'lnk'; mb.textContent = 'I have this…'; mb.title = 'match this to a file in your library';
       mb.onclick = ev => { ev.stopPropagation(); openMatch(e); }; d.append(mb);
       return el.append(d);
     }
     if (t) {
       const i = good.indexOf(t);
-      d = row('s', `<span class="num"></span><span class="t">${esc(t.title)} <small>${esc(t.by)}</small></span><small>${mmss(t.t)}</small>`,
+      d = row('s', `<span class="num"></span><span class="t">${esc(t.title)} <small>${esc(t.by)}</small></span><small class="dur">${mmss(t.t)}</small>`,
         ev => pickPl(ev, i), () => playList(good, i), () => addList([t]), [t]);
-      d.insertBefore(heartBtn(t), d.querySelector('.ph')); d.dataset.id = t.id;
+      d.insertBefore(heartBtn(t), d.querySelector('.stc')); d.dataset.id = t.id;
     } else d = row('missing', `<span class="num">!</span><span class="t" title="file not found in the library">${esc(e.raw)}</span>`);
     const x = document.createElement('button'); x.className = 'x'; x.textContent = '×'; x.title = 'remove from playlist';
     x.onclick = ev => { ev.stopPropagation(); post('/api/playlist/remove', t ? {name: selPl, files: [t.id]} : {name: selPl, raws: [e.raw]}).then(() => { loadPls(); openPl(selPl); }); };
@@ -939,7 +1005,7 @@ async function loadDetail() {
   const prev = onSet.size; onSet = new Set(dd.on || []);
   dsel = new Set([...dsel].filter(p => (dd.contents || []).some(c => c.p === p)));
   paintDevBtn();
-  const y = ['artists', 'albums', 'songs'].map(i => $(i).scrollTop); draw(); ['artists', 'albums', 'songs'].forEach((i, k) => $(i).scrollTop = y[k]);
+  const y = ['artists', 'dscroll'].map(i => $(i).scrollTop); draw(); ['artists', 'dscroll'].forEach((i, k) => $(i).scrollTop = y[k]);
   if (devOpen) renderDev();
 }
 function paintDevBtn() {
@@ -1240,7 +1306,7 @@ function drawColl() {
   ar.append(row(selArtist === null ? 'sel' : '', `<span class="t">all artists</span>`, () => { selArtist = null; selAlbum = null; draw(); }, () => playList(allTracks()), null, allTracks()));
   for (const n of names) {
     const d = row(n === selArtist ? 'sel' : '', `<span class="t">${esc(n)}</span>`, e => pickArtist(e, n, names), () => playList(artistTracks(n)), () => addList(artistTracks(n)), artistTracks(n));
-    d.dataset.a = n; d.insertBefore(genreBtn(() => openGenreEditor({mode: 'artist', artist: n})), d.querySelector('.ph, .add')); ar.append(d);
+    d.dataset.a = n; d.insertBefore(genreBtn(() => openGenreEditor({mode: 'artist', artist: n})), d.querySelector('.add, .stc')); ar.append(d);
   }
   drawAlbums(); drawSongs(); mark(); paintPicks();
 }
@@ -1248,13 +1314,13 @@ const genreBtn = fn => { const b = document.createElement('button'); b.className
 function drawAlbums() {
   const el = $('albums'); el.textContent = '';
   const list = selArtist ? albumsOf(selArtist) : [];
-  if (!selArtist) { el.innerHTML = '<div class="empty">pick an artist</div>'; return; }
+  if (!selArtist) return;           // no artist: the grid is hidden (#albums:empty) and the songs of everything are listed
   el.append(row(selAlbum === null ? 'sel' : '', `<span class="t">all albums</span>`, () => { selAlbum = null; drawAlbums(); drawSongs(); mark(); }, () => playList(artistTracks(selArtist)), null, artistTracks(selArtist)));
   for (const al of list) {
     const d = row(al === selAlbum ? 'sel' : '',
       `<div class="art" style="background-image:url('/art?dir=${encodeURIComponent(al.dir)}')"></div><span class="t">${esc(al.name)}<br><small>${al.y || ''} · ${al.tr.length} songs</small></span>`,
       e => pickAlbum(e, al, list), () => playList(al.tr), () => addList(al.tr), al.tr);
-    d.dataset.d = al.dir; d.insertBefore(genreBtn(() => openGenreEditor({mode: 'artist', artist: selArtist})), d.querySelector('.ph, .add')); el.append(d);
+    d.dataset.d = al.dir; d.insertBefore(genreBtn(() => openGenreEditor({mode: 'artist', artist: selArtist})), d.querySelector('.add, .stc')); el.append(d);
   }
   paintPicks();
 }
@@ -1282,18 +1348,18 @@ function pickSong(e, i) {
   paintSel();
 }
 function drawSongs() {
-  const el = $('songs'); el.textContent = '';
+  const el = $('songs'); el.textContent = ''; drawCrumb();
   const list = selAlbum ? selAlbum.tr : selArtist ? artistTracks(selArtist) : allTracks();
   shown = list; const ids = new Set(list.map(t => t.id)); msel = new Set([...msel].filter(id => ids.has(id)));
   if (!list.length) { el.innerHTML = '<div class="empty">no songs</div>'; paintSel(); return; }
   list.forEach((t, i) => {
     const who = t.by && t.by.toLowerCase() !== t.artist.toLowerCase() ? t.by : '';   // track artist, only when it differs from the album artist (compilations, features)
     const sub = [who, !selAlbum ? t.album : ''].filter(Boolean).map(esc).join(' · ');
-    const d = row('s', `<span class="num">${selAlbum && t.n ? t.n : ''}</span><span class="t">${esc(t.title)}${sub ? (who ? '<br>' : ' ') + `<small>${sub}</small>` : ''}</span><small>${mmss(t.t)}</small>`,
+    const d = row('s', `<span class="num">${selAlbum && t.n ? t.n : ''}</span><span class="t">${esc(t.title)}${sub ? (who ? '<br>' : ' ') + `<small>${sub}</small>` : ''}</span><small class="dur">${mmss(t.t)}</small>`,
       e => pickSong(e, i),
       () => playList(list, i), () => addList([t]), [t]);
     d.oncontextmenu = e => { e.preventDefault(); if (!msel.has(t.id)) { msel = new Set([t.id]); manchor = i; paintSel(); } menu(e, msel.size > 1 ? selTracks() : [t], true); };
-    d.insertBefore(heartBtn(t), d.querySelector('.ph')); d.dataset.id = t.id; d.title = trackTip(t); el.append(d);
+    d.insertBefore(heartBtn(t), d.querySelector('.stc')); d.dataset.id = t.id; d.title = trackTip(t); el.append(d);
   });
   paintSel();
 }
