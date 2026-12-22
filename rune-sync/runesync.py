@@ -16,7 +16,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import player as m6player
-import autosync, burn, cleanapply, cleanup, devices, genres, importer, library, loudness, metacheck, outputs, playlists, plays, scans, sonos, spotify, wanted, wishlist, ytauto, ytfetch, ytsearch, ytweb
+import autosync, burn, cleanapply, cleanup, devices, genres, importer, library, loudness, metacheck, outputs, playlists, plays, scans, sonos, spotify, wanted, websettings, wishlist, ytauto, ytfetch, ytsearch, ytweb
 
 HERE = Path(__file__).resolve().parent
 DEFAULT_SRC = "/mnt/greenmedia/music"   # fstab mount of the Green Media drive (see /mnt/gm)
@@ -92,6 +92,9 @@ def est_size(info):
     return int(info["dur"] * cfg["bitrate"] * 1000 / 8 * 1.03)
 
 
+SCAN = {}         # the last library scan: at (epoch), files, added, removed since the scan before (#126)
+
+
 def build_index():
     src = Path(cfg["src"])
     old = {}
@@ -136,6 +139,7 @@ def build_index():
     canon.clear()
     canon.update(library.canon_map(res))
     cleanup.rebuild(index)
+    SCAN.update(at=int(time.time()), files=len(res), added=len(set(res) - set(old)), removed=len(set(old) - set(res)))
 
 
 # ---------- selection ----------
@@ -1703,6 +1707,11 @@ class H(BaseHTTPRequestHandler):
         elif u.path == "/api/queue":
             p = outs.current
             self.send(json.dumps({"qver": p.qver, "queue": p.queue}))
+        elif u.path == "/api/settings":                    # the web page's own settings: theme (#126)
+            self.send(json.dumps(websettings.load()))
+        elif u.path == "/api/library/info":                # where the library is and when it was last scanned (#126)
+            scan = dict(SCAN) if SCAN else {"at": int(CACHE.stat().st_mtime) if CACHE.exists() else None, "files": len(index), "added": None, "removed": None}
+            self.send(json.dumps({"src": str(cfg["src"]), "tracks": len(index), "scan": scan}))
         elif u.path == "/api/theme":
             name = q.get("name", "default")
             t = HERE / "themes" / Path(name).name / "theme.json"
@@ -1912,7 +1921,10 @@ class H(BaseHTTPRequestHandler):
         if self.path == "/api/rescan":     # pick up newly bought files, then recheck the Spotify lists
             build_index()
             tracker.refresh(force=True)           # the library only; a device rescan is in the device pane
-            return self.send("{}")
+            return self.send(json.dumps({"scan": dict(SCAN), "tracks": len(index)}))
+        if self.path == "/api/settings":           # {theme} and/or {checks_run}
+            cur, err = websettings.save(data)
+            return self.send(json.dumps({"error": err} if err else cur), code=400 if err else 200)
         if self.path in ("/api/device/burn/plan", "/api/device/burn/start"):      # burn pane (#83)
             try:
                 if self.path.endswith("plan"):

@@ -91,10 +91,6 @@
             background: #000d; border: 1px solid var(--line); border-right: 0; border-radius: 8px 0 0 8px; color: var(--muted); text-decoration: none; transition: right .18s; }
   #devbtn:hover, #devbtn.on { color: var(--fg); } body.devopen #devbtn { right: var(--dw); }
   #devbtn i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--ok); margin-top: 8px; }
-  #mgd { position: relative; } #mgbtn { cursor: pointer; } #mgbtn::after { content: " ▾"; font-size: 14px; } #mgd.open #mgbtn { color: var(--fg); }
-  #mgmenu { display: none; position: absolute; left: 0; top: calc(100% + 6px); z-index: 15; min-width: 210px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; padding: 4px 0; box-shadow: 0 8px 28px #000a; }
-  #mgd.open #mgmenu { display: block; } #mgmenu a { display: block; padding: 6px 16px; font-size: 16px; cursor: pointer; white-space: nowrap; } #mgmenu a:hover { background: linear-gradient(90deg, var(--accent), var(--accent2)); color: #fff; }
-  #mgmenu .msep { display: block; padding: 8px 16px 2px; margin-top: 4px; border-top: 1px solid var(--tint-2); color: var(--muted); font-size: 12px; }
   .gain { color: var(--ok); } .loss { color: var(--bad); }
   .it.picked { background: #8a7cf533; box-shadow: inset 3px 0 var(--accent2); } .it.picked.sel { background: linear-gradient(90deg, var(--accent), var(--accent2)); }
   #tray { display: none; align-items: center; gap: 14px; padding: 8px 28px; background: #000d; border-top: 1px solid var(--tint-2); font-size: 15px; }
@@ -190,31 +186,8 @@
   .it:hover .lnk { visibility: visible; } .gone .lnk { opacity: 1; }
   .gone:hover { opacity: .85; }
   #mm { position: fixed; inset: 0; background: var(--scrim); z-index: 20; display: none; align-items: center; justify-content: center; }
-  #mm.show, #ck.show { display: flex; }
-  #ck { position: fixed; inset: 0; background: var(--scrim); z-index: 20; display: none; align-items: center; justify-content: center; }
-  #ckbox { width: min(820px, 94vw); max-height: 86vh; display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); }
-  #ckbox h2 { margin: 0; padding: 14px 18px 2px; font-weight: 300; font-size: 24px; font-family: var(--font-display); }
-  #ckbox .sub { padding: 0 18px 8px; color: var(--muted); font-size: 14px; }
-  #cktabs { padding: 0 18px 8px; display: flex; flex-wrap: wrap; gap: 6px; }
-  #cktabs a { cursor: pointer; padding: 3px 10px; border: 1px solid var(--line); color: var(--muted); font-size: 14px; } #cktabs a.on { color: var(--fg); border-color: var(--accent); }
-  #ckres { overflow-y: auto; flex: 1; padding: 0 18px 8px; font-size: 14px; } #ckres .d { padding: 4px 0; border-bottom: 1px solid var(--tint); } #ckres small { color: var(--muted); }
-  #cl { position: fixed; inset: 0; background: var(--scrim); z-index: 20; display: none; align-items: center; justify-content: center; } #cl.show { display: flex; }
-  #clbox { width: min(900px, 94vw); max-height: 86vh; display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); }
-  #clbox h2 { margin: 0; padding: 14px 18px 2px; font-weight: 300; font-size: 24px; } #clbox .sub { padding: 0 18px 8px; color: var(--muted); font-size: 14px; }
-  #cltabs { padding: 0 18px 8px; display: flex; flex-wrap: wrap; gap: 6px; } #cltabs a { cursor: pointer; padding: 3px 10px; border: 1px solid var(--line); color: var(--muted); font-size: 14px; } #cltabs a.on { color: var(--fg); border-color: var(--accent); }
-  #clbox.wide { width: min(1180px, 96vw); } #clres.wnt { padding: 0 18px 8px; }
+  #mm.show { display: flex; }
   .wch.yt { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 53%, transparent); } .wch.fin { color: var(--accent); border-color: var(--accent); } .wch.have { color: var(--info); border-color: color-mix(in srgb, var(--info) 40%, transparent); } .wch.va { color: var(--muted); }
-  #clres { overflow-y: auto; flex: 1; padding: 0 18px 8px; font-size: 14px; } #clres .d { padding: 5px 0; border-bottom: 1px solid var(--tint); } #clres small { color: var(--muted); } #clres .best { color: var(--accent); }
-  #clclose { align-self: flex-end; margin: 0 18px 14px; background: none; border: 1px solid var(--line); color: var(--muted); padding: 5px 14px; font: inherit; cursor: pointer; }
-  #ip { position: fixed; inset: 0; background: var(--scrim); z-index: 20; display: none; align-items: center; justify-content: center; } #ip.show { display: flex; }
-  #ipbox { width: min(940px, 95vw); max-height: 88vh; display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); }
-  #ipbox h2 { margin: 0; padding: 14px 18px 2px; font-weight: 300; font-size: 24px; } #ipbox .sub { padding: 0 18px 8px; color: var(--muted); font-size: 14px; }
-  #ipbar { display: flex; gap: 8px; padding: 0 18px 10px; } #ippath { flex: 1; padding: 7px 10px; background: #000a; border: 1px solid var(--line); color: var(--fg); font: inherit; }
-  #ipbox button { background: none; border: 1px solid var(--line); color: var(--fg); padding: 5px 14px; font: inherit; cursor: pointer; } #ipbox button.go { border-color: var(--accent); } #ipbox button:disabled { opacity: .4; cursor: default; }
-  #ipres { overflow-y: auto; flex: 1; padding: 0 18px 8px; font-size: 14px; } #ipres .al { padding: 8px 0; border-bottom: 1px solid var(--tint); } #ipres small { color: var(--muted); } #ipres .iss { color: var(--warn); } #ipres .tr { padding-left: 24px; } #ipres .bad { color: #e0707a; }
-  #ipres .chg { padding-left: 24px; color: var(--muted); font-size: 13px; }
-  #ipfoot { display: flex; gap: 12px; align-items: center; padding: 8px 18px 14px; } #ipfoot .st { flex: 1; color: var(--muted); font-size: 14px; }
-  #ckclose { align-self: flex-end; margin: 0 18px 14px; background: none; border: 1px solid var(--line); color: var(--muted); padding: 5px 14px; font: inherit; cursor: pointer; }
   #mmbox { width: min(720px, 92vw); max-height: 82vh; display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); }
   #mmbox h2 { margin: 0; padding: 14px 18px 2px; font-weight: 300; font-size: 24px; }
   #mmbox .sub { padding: 0 18px 10px; color: var(--muted); font-size: 14px; }
@@ -395,12 +368,65 @@
   .rl button { background: none; border: 1px solid var(--line); color: var(--fg); padding: 2px 12px; font: inherit; cursor: pointer; border-radius: var(--radius); }
   .rl button:hover { border-color: var(--accent2); }
   @media (prefers-reduced-motion: reduce) { .rl .rune path { animation: none; stroke-dasharray: none; } .rl .rbar i { transition: none; } }
+  /* settings (#126): a gear in the header opens a page like the other tabs: the pinned section list (fixed 280px; a strip under 720px) and the section page. Nothing here sizes itself to its content. */
+  header { position: relative; padding-right: 76px; }
+  #gear { position: absolute; top: 16px; right: 28px; background: none; border: 0; border-bottom: 3px solid transparent; color: var(--muted); cursor: pointer; padding: 0 var(--s1); width: 36px; height: 34px; border-radius: 0; }
+  #gear svg { width: 24px; height: 24px; display: block; margin: 0 auto; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  #gear:hover, body.sv #gear { color: var(--fg); } body.sv #gear { border-bottom-color: var(--accent2); }
+  #gear:focus-visible, #settings button:focus-visible, #settings input:focus-visible, #settings select:focus-visible, #settings [tabindex]:focus-visible, #settings a:focus-visible { outline: 2px solid var(--accent2); outline-offset: 2px; }
+  body.sv main, body.sv #find { display: none; } body.sv #gdd, body.sv #q { visibility: hidden; } body.sv #ytpill, body.sv #yapill { display: none !important; }
+  #settings { --listw: 280px; --stripw: 44px; display: none; flex: 1; min-height: 0; position: relative; grid-template-columns: var(--listw) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: var(--s4); padding: 8px 28px 0; }
+  body.sv #settings { display: grid; }
+  #sstrip { display: none; } #slist, #smain { min-width: 0; } #slist h2 { font-size: 20px; padding: 8px 14px 4px; }
+  #snav .it { cursor: pointer; align-items: flex-start; padding: var(--s2) 14px; } #snav .it .t { white-space: normal; } #snav .it .cnt { flex: none; min-width: 4ch; text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; } #snav .it.sel .cnt { color: #fffc; }
+  #snav .it.sel .t { font-weight: 600; } #snav .it.sel .t::before { content: "▸ "; } #snav .it:focus-visible { outline: 2px solid var(--accent2); outline-offset: -2px; }
+  #smain { display: flex; flex-direction: column; min-height: 0; background: var(--panel); }
+  #scrumb { display: flex; align-items: baseline; gap: var(--s2); padding: 10px 14px 6px; min-height: 52px; font-size: 18px; color: var(--muted); white-space: nowrap; overflow: hidden; }
+  #scrumb span, #scrumb a { flex: none; } #scrumb .here, #scrumb .mid { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; } #scrumb a { cursor: pointer; } #scrumb a:hover { color: var(--fg); }
+  #scrumb .sep { opacity: .6; } #scrumb .here { color: var(--fg); font-family: var(--font-display); font-size: 24px; } #scrumb #sback { margin-left: auto; flex: none; } #scrumb a:focus-visible { outline: 2px solid var(--accent2); outline-offset: 2px; }
+  #sscroll { flex: 1; min-height: 0; overflow-y: auto; padding: 0 var(--s4) var(--s5); } #sscroll::-webkit-scrollbar { width: 8px; } #sscroll::-webkit-scrollbar-thumb { background: var(--line); }
+  #spage { max-width: 1000px; } #spage h3 { font: 400 20px var(--font-display); margin: 0 0 var(--s2); text-transform: lowercase; }
+  .sintro, .shelp { color: var(--muted); font-size: 14px; margin: 0 0 var(--s3); } .shelp { margin: var(--s2) 0; } .shelp b { color: var(--fg); font-weight: 600; }
+  .scard { border: 1px solid var(--line); border-radius: var(--radius); background: var(--tint); padding: var(--s3) var(--s4); margin: 0 0 var(--s3); }
+  .srow { display: flex; align-items: center; gap: var(--s2) var(--s3); flex-wrap: wrap; margin: var(--s2) 0; } .srow label { font-size: 14px; display: inline-flex; gap: var(--s1); align-items: center; }
+  .sbtn { background: none; border: 1px solid var(--line); color: var(--fg); padding: 4px 14px; font: inherit; font-size: 14px; cursor: pointer; border-radius: var(--radius); min-height: 28px; }
+  .sbtn:hover:not(:disabled) { border-color: var(--accent2); } .sbtn:disabled { opacity: .4; cursor: default; } .sbtn.go { background: linear-gradient(90deg, var(--accent), var(--accent2)); border: 0; color: #fff; padding: 5px 16px; }
+  .sinp { flex: 1 1 260px; min-width: 0; background: #0008; border: 1px solid var(--line); color: var(--fg); padding: 6px 10px; font: inherit; border-radius: var(--radius); }
+  .sstat { min-height: 40px; } .sstat .rl { padding: var(--s2) 0; } .sres { min-height: 120px; } .ssum { min-height: 24px; color: var(--muted); font-size: 14px; margin: var(--s1) 0; }
+  .kv { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: var(--s1) var(--s3); margin: var(--s2) 0 0; font-size: 14px; } .kv dt { color: var(--muted); } .kv dd { margin: 0; min-height: 28px; overflow-wrap: anywhere; }
+  #spage code { color: var(--fg); background: var(--tint-2); padding: 0 var(--s1); border-radius: 3px; font-size: 13px; }
+  .cmds { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s3); margin: 0 0 var(--s3); } .cmd { display: inline-flex; align-items: center; gap: var(--s2); max-width: 100%; } .cmd code { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .copycmd { min-width: 9.6em; text-align: center; flex: none; padding: 2px 10px; }
+  .sgl { display: grid; gap: var(--s2); margin: 0 0 var(--s3); }
+  .sg { display: grid; grid-template-columns: minmax(0, 1fr) 150px 16px; gap: var(--s3); align-items: center; text-align: left; width: 100%; min-height: 72px; padding: var(--s3) var(--s4); background: var(--tint); border: 1px solid var(--line); border-radius: var(--radius); color: var(--fg); font: inherit; cursor: pointer; }
+  .sg:hover { border-color: var(--accent2); } .sg b { font-weight: 600; font-size: 17px; display: block; } .sg small { display: block; color: var(--muted); font-size: 13px; } .sg .gs { text-align: right; font-variant-numeric: tabular-nums; } .sg .gs b { display: inline; font-size: 17px; } .sg .go { color: var(--muted); }
+  .wbar.sbar { margin: 0 0 var(--s3); padding-left: 0; } .chip .n { display: inline-block; min-width: 3.2ch; text-align: right; font-weight: 400; font-variant-numeric: tabular-nums; color: inherit; opacity: .85; }
+  #spage .d { padding: 6px 0; border-bottom: 1px solid var(--tint); font-size: 14px; } #spage .d small, #spage .sres small, #spage .scard small { color: var(--muted); } #spage .best { color: var(--accent); } #spage .d .warn { color: var(--warn); } #spage .d input[type=text] { background: #0008; border: 1px solid var(--line); color: var(--fg); padding: 3px 8px; font: inherit; border-radius: var(--radius); width: min(55%, 420px); margin: 0 var(--s2); }
+  #spage .d .sbtn { margin-right: var(--s2); }
+  .ask { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--s2); } .ask span { font-size: 14px; }
+  .jr { border: 1px solid var(--tint-2); border-radius: var(--radius); padding: var(--s2) var(--s3); margin: 0 0 var(--s3); font-size: 14px; } .jr .jl { display: flex; align-items: center; gap: var(--s3); min-height: 30px; flex-wrap: wrap; } .jr .jl.u { color: var(--muted); }
+  .scmsg { min-height: 24px; font-size: 14px; margin: 0 0 var(--s2); color: var(--fg); }
+  #ipres { max-height: min(46vh, 440px); overflow-y: auto; border: 1px solid var(--tint-2); border-radius: var(--radius); padding: 0 var(--s3); } #ipres .al { padding: 8px 0; border-bottom: 1px solid var(--tint); font-size: 14px; } #ipres .iss { color: var(--warn); } #ipres .tr { padding-left: 24px; } #ipres .chg { padding-left: 24px; color: var(--muted); font-size: 13px; } #ipres .bad, .ipbad { color: var(--bad); }
+  .wch.held { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 53%, transparent); } .wch.held::before { content: "⏸ "; } .wch.have::before { content: "✓ "; }
+  .gnv { display: flex; flex-wrap: wrap; gap: var(--s2); margin: var(--s2) 0; } .gnv .chip { cursor: default; display: inline-flex; align-items: center; gap: var(--s1); } .gnv .chip .sbtn { padding: 0 8px; min-height: 22px; font-size: 12px; } .gnv a.chip { cursor: pointer; }
+  .gnv input[type=text] { background: #0008; border: 1px solid var(--line); color: var(--fg); padding: 2px 8px; font: inherit; font-size: 13px; border-radius: 99px; width: 130px; }
+  .themes { display: grid; grid-template-columns: repeat(auto-fill, 280px); gap: var(--s3); margin: 0 0 var(--s3); } .theme { display: grid; grid-template-columns: 1fr 24px; gap: var(--s2); align-items: center; padding: var(--s3); border: 1px solid var(--line); border-radius: var(--radius); background: var(--tint); cursor: pointer; }
+  .theme:hover { border-color: var(--accent2); } .theme.on { border-color: transparent; background: linear-gradient(90deg, var(--accent), var(--accent2)); color: #fff; } .theme input { position: absolute; opacity: 0; width: 1px; height: 1px; } .theme:focus-within { outline: 2px solid var(--accent2); outline-offset: 2px; }
+  .theme .sw { grid-column: 1 / -1; height: 64px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--tint-2); display: flex; align-items: flex-end; gap: var(--s1); padding: var(--s2); } .theme .sw i { width: 36px; height: 14px; border-radius: 3px; display: block; border: 1px solid #fff4; }
+  .theme .tn b { font-weight: 600; font-size: 17px; display: block; } .theme .tn small { color: var(--muted); } .theme.on .tn small { color: #fff; font-weight: 600; } .theme .tk { visibility: hidden; text-align: center; } .theme.on .tk { visibility: visible; }
+  @media (max-width: 719px) {
+    header { padding-right: 58px; } #gear { right: 14px; }
+    #settings { grid-template-columns: var(--stripw) minmax(0, 1fr); padding-left: 14px; padding-right: 14px; }
+    #sstrip { display: flex; align-items: center; justify-content: flex-start; gap: var(--s2); flex-direction: column; padding: var(--s3) 0; background: var(--panel); border: 0; border-right: 1px solid var(--line); color: var(--muted); font: inherit; font-size: 18px; cursor: pointer; min-height: 0; }
+    #sstrip span { writing-mode: vertical-rl; } #sstrip:hover, body.listopen #sstrip { color: var(--fg); } #sstrip i { font-style: normal; display: inline-block; } body.listopen #sstrip i { transform: rotate(180deg); }
+    #slist { display: none; } body.listopen #slist { display: flex; position: absolute; z-index: 6; top: 8px; bottom: 0; left: calc(14px + var(--stripw) + 4px); width: var(--listw); background: var(--surface); border: 1px solid var(--line); animation: lc-in .4s ease-out; }
+    .sg { grid-template-columns: minmax(0, 1fr) 110px 12px; padding: var(--s3); } .kv { grid-template-columns: 1fr; } .themes { grid-template-columns: 1fr; }
+  }
+  @media (prefers-reduced-motion: reduce) { body.listopen #slist { animation: none; } }
 </style></head><body>
 <header>
-  <h1>rune</h1><span class="tabs" role="tablist"><a id="tabc" class="on" role="tab" tabindex="0">collection</a><a id="tabp" role="tab" tabindex="0">playlists</a><a id="tabf" role="tab" tabindex="0" title="find an artist, album or song on MusicBrainz and import it from YouTube">find music</a></span><div id="mgd"><a id="mgbtn" aria-haspopup="menu" aria-expanded="false" title="library management tools">manage</a><div id="mgmenu" role="menu">
-    <a id="rescan" title="rescan the library for new files">↻ rescan library</a><a id="impbtn" title="import new music: check tags, propose fixes, file it into the library">import new music</a>
-    <span class="msep">reports (read-only)</span><a id="chkbtn" title="tracks missing tags or covers">missing tags</a><a id="clbtn" title="duplicates, album artists, titles, track numbers, names, stale rules, cover art, file integrity, loudness, playlist orphans">library checks</a></div></div>
-  <div id="gdd"><button id="gbtn" aria-haspopup="listbox" aria-expanded="false" title="show only one genre">all genres</button><div id="glist" role="listbox" tabindex="-1"></div></div>
+  <h1>rune</h1><span class="tabs" role="tablist"><a id="tabc" class="on" role="tab" tabindex="0">collection</a><a id="tabp" role="tab" tabindex="0">playlists</a><a id="tabf" role="tab" tabindex="0" title="find an artist, album or song on MusicBrainz and import it from YouTube">find music</a></span><div id="gdd"><button id="gbtn" aria-haspopup="listbox" aria-expanded="false" title="show only one genre">all genres</button><div id="glist" role="listbox" tabindex="-1"></div></div>
+  <button id="gear" aria-pressed="false" aria-label="settings" title="settings: library, checks, genres, appearance"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
   <input id="q" type="search" placeholder="search">
 </header>
 <main>
@@ -421,6 +447,11 @@
         <div id="ftracks"><div id="fhead"></div><div id="ftr"></div></div></div></div>
   </section>
   <div id="ibar" role="region" aria-label="imports in flight"></div></section>
+<section id="settings" aria-label="settings">
+  <button id="sstrip" aria-expanded="false" aria-controls="slist" title="show the settings sections"><i aria-hidden="true">›</i><span>settings</span></button>
+  <section class="col" id="slist"><h2>settings</h2><div class="list" id="snav" role="tablist" aria-orientation="vertical" aria-label="settings sections"></div></section>
+  <section id="smain"><nav id="scrumb" aria-label="where you are"></nav><div id="sscroll"><div id="spage"></div></div></section>
+</section>
 <a id="devbtn" title="devices: what is plugged in, what is on it, send music to it">devices</a>
 <div id="tray"></div>
 <div id="dev"><div id="devhd"><h2>devices</h2><button id="devref" title="look for devices again">↻ detect</button><button id="devx" title="close">✕</button></div><div id="devbody"></div></div>
@@ -431,9 +462,6 @@
 <div id="yt"><div id="ytbox" role="dialog" aria-label="import from YouTube"><h2 id="yttitle">import from YouTube</h2><div class="sub" id="ytsub"></div><div id="ytbody"></div><div id="ytfoot"></div></div></div>
 <div id="menu"></div>
 <div id="ge"><div id="gebox" role="dialog" aria-label="edit genres"><h2 id="getitle">genres</h2><div class="sub" id="gesub"></div><div id="gebody"></div><div id="gefoot"><span class="st" id="gest"></span><button id="gevoc">vocabulary…</button><button id="gepv">preview tag changes</button><button id="gesave" class="go">save</button><button id="geclose">close</button></div></div></div>
-<div id="cl"><div id="clbox"><h2>library checks</h2><div class="sub" id="clsub"></div><div id="cltabs"></div><div id="clres"></div><button id="clclose">close</button></div></div>
-<div id="ip"><div id="ipbox"><h2>import new music</h2><div class="sub" id="ipsub">type or paste the folder that holds the new music; nothing is touched until you press import</div><div id="ipbar"><input id="ippath" placeholder="/path/to/new/music" spellcheck="false"><button id="ipscan">check</button></div><div id="ipres"></div><div id="ipfoot"><label><input type="checkbox" id="ipcopy"> keep the originals (copy)</label><label title="albums with unreadable files (unfinished download) are held back unless this is ticked; the unreadable files stay in place for a later import"><input type="checkbox" id="ippartial"> import readable tracks of incomplete albums</label><span class="st" id="ipst"></span><button id="ipgo" class="go" disabled>import</button><button id="ipclose">close</button></div></div></div>
-<div id="ck"><div id="ckbox"><h2>missing tags</h2><div class="sub" id="cksub"></div><div id="cktabs"></div><div id="ckres"></div><button id="ckclose">close</button></div></div>
 <div id="mm"><div id="mmbox"><h2>match to a file in your library</h2><div class="sub" id="mmsub"></div><input id="mmq" type="search" placeholder="search your library"><div id="mmres"></div><button id="mmclose">cancel</button></div></div>
 <div id="qtoast" role="status" aria-live="polite"></div>
 <div id="queue"><h2>queue <button id="qclear">clear</button></h2><div class="list" id="qlist"></div></div>
@@ -480,14 +508,22 @@ const addById = t => { byId[t.id] = t; (t.alts || []).forEach(a => byId[a] = t);
 let tracks = [], byId = {}, artists = new Map(), selArtist = null, selAlbum = null, filter = '', gfilter = '';
 let st = {}, queue = [], qver = -1, qpos = -2, qhist = false, seeking = false;
 
-// ---- theme
+// ---- theme: themes/<name>/theme.json; the choice is kept on the server (web-settings.json) and in localStorage for the first paint (#126)
+let SW = {theme: 'aurora', themes: ['default', 'aurora'], checks_run: null, loaded: false}, themeKeys = [];
+async function applyTheme(name) {
+  const t = await (await fetch('/api/theme?name=' + encodeURIComponent(name))).json(), s = document.documentElement.style;
+  if (!t || !t.name) throw new Error('no such theme');
+  themeKeys.forEach(k => s.removeProperty(k)); themeKeys = [];
+  const set = (k, v) => { s.setProperty(k, v); themeKeys.push(k); };
+  for (const [k, v] of Object.entries(t)) if (typeof v === 'string' && k !== 'name' && k !== 'background') set('--' + k, v);   // every string token in theme.json becomes --<key>
+  (t.space || []).forEach((v, i) => set('--s' + (i + 1), v));
+  set('--bg-image', t.background ? `url(/themes/${t.name}/${t.background})` : 'none');
+  document.documentElement.dataset.theme = name;
+}
 (async () => {
-  try {
-    const t = await (await fetch('/api/theme?name=aurora')).json(), s = document.documentElement.style;
-    for (const [k, v] of Object.entries(t)) if (typeof v === 'string' && k !== 'name' && k !== 'background') s.setProperty('--' + k, v);   // every string token in theme.json becomes --<key>
-    (t.space || []).forEach((v, i) => s.setProperty('--s' + (i + 1), v));
-    if (t.background) s.setProperty('--bg-image', `url(/themes/${t.name||'aurora'}/${t.background})`);
-  } catch (e) {}
+  const saved = (() => { try { return localStorage.getItem('rune.theme'); } catch (e) { return null; } })() || 'aurora';
+  try { await applyTheme(saved); } catch (e) {}
+  try { Object.assign(SW, await (await fetch('/api/settings')).json(), {loaded: true}); if (SW.theme !== saved) await applyTheme(SW.theme); try { localStorage.setItem('rune.theme', SW.theme); } catch (e) {} } catch (e) {}
 })();
 
 // ---- library
@@ -551,13 +587,14 @@ $('nowheart').onclick = () => { const t = byId[queue[st.pos]]; if (t) toggleHear
 
 // ---- pinned list / strip (#124): the list is pinned; below 720px it folds into a strip (CSS media query) and body.listopen lays it over the detail pane
 const smallWin = () => matchMedia('(max-width: 719px)').matches;
-function setListOpen(on) { document.body.classList.toggle('listopen', on); for (const b of [$('pinstrip'), $('fstrip')]) { b.setAttribute('aria-expanded', on); b.title = (on ? 'hide the ' : 'show the ') + (b.id === 'fstrip' ? 'playlist' : $('h1c').textContent) + ' list'; } }
+function setListOpen(on) { document.body.classList.toggle('listopen', on); for (const b of [$('pinstrip'), $('fstrip'), $('sstrip')]) { b.setAttribute('aria-expanded', on); b.title = (on ? 'hide the ' : 'show the ') + (b.id === 'fstrip' ? 'playlist' : b.id === 'sstrip' ? 'settings section' : $('h1c').textContent) + ' list'; } }
 $('pinstrip').onclick = $('fstrip').onclick = () => setListOpen(!document.body.classList.contains('listopen'));
+$('smain').addEventListener('click', () => { if (smallWin()) setListOpen(false); });
 $('flist').addEventListener('click', e => { if (smallWin() && e.target.closest('.it') && !(e.ctrlKey || e.metaKey || e.shiftKey)) setListOpen(false); });
 $('fmain').addEventListener('click', () => { if (smallWin()) setListOpen(false); });
 $('listcol').addEventListener('click', e => { if (smallWin() && e.target.closest('.it:not(.tool)') && !e.target.closest('button') && !(e.ctrlKey || e.metaKey || e.shiftKey)) setListOpen(false); });
 $('detail').addEventListener('click', () => { if (smallWin()) setListOpen(false); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('listopen')) { setListOpen(false); (view === 'find' ? $('fstrip') : $('pinstrip')).focus(); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('listopen')) { setListOpen(false); (view === 'find' ? $('fstrip') : view === 'settings' ? $('sstrip') : $('pinstrip')).focus(); } });
 // breadcrumb: Collection > Artists > name [> album]; Playlists > name. Fixed height, long names truncate
 function drawCrumb() {
   const parts = view === 'playlists' ? [['playlists', null], [selPl || '', 'here']] :
@@ -576,44 +613,13 @@ function crumbInto(c, parts) {
   });
 }
 function setView(v) {
-  view = v; document.body.classList.toggle('pv', v === 'playlists'); document.body.classList.toggle('fv', v === 'find');
+  view = v; document.body.classList.toggle('pv', v === 'playlists'); document.body.classList.toggle('fv', v === 'find'); document.body.classList.toggle('sv', v === 'settings'); $('gear').setAttribute('aria-pressed', v === 'settings');
   $('tabc').classList.toggle('on', v === 'collection'); $('tabp').classList.toggle('on', v === 'playlists'); $('tabf').classList.toggle('on', v === 'find');
   document.querySelectorAll('header .tabs a').forEach(a => a.setAttribute('aria-selected', a.classList.contains('on')));
+  if (v === 'settings') { setListOpen(false); sPaint(); return; }
   if (v === 'find') { setListOpen(false); findMode(F.mode); ibarPaint(); return; }
   $('h1c').textContent = $('striplbl').textContent = v === 'playlists' ? 'playlists' : 'artists'; setListOpen(false);
   if (v === 'playlists') { loadPls(); if (!selPl) selPl = FAV; openPl(selPl); } else draw();
-}
-$('rescan').onclick = async () => {
-  $('rescan').innerHTML = RL.busy('scanning the library…', {inline: true});
-  try {
-    const r = await fetch('/api/rescan', {method: 'POST', body: '{}'}); if (!r.ok) throw new Error('the server said no');
-    tracks = await (await fetch('/api/library')).json(); byId = {}; tracks.forEach(addById); fillGenres();
-    group(); await Promise.all([loadDevs(), loadPls()]); if (view === 'playlists' && selPl) await openPl(selPl); else draw();
-    $('rescan').textContent = '↻ rescan library';
-  } catch (e) { $('rescan').innerHTML = RL.err('rescan failed: click to try again', {inline: true}); }
-};
-// missing-metadata worklist (read-only; fix with `rune tags` or a cleanup rule)
-let ckData = null, ckField = 'genre';
-function drawCheck() {
-  const d = ckData, L = {title:'title',artist:'artist',album:'album',albumartist:'album artist',track:'track no.',year:'year',genre:'genre',cover:'cover'};
-  $('cksub').textContent = `${d.total} tracks, ${d.with_gaps} with something missing. Fix with  rune tags <file> --genre … --apply`;
-  const tabs = $('cktabs'); tabs.textContent = '';
-  for (const f of Object.keys(L)) { const a = document.createElement('a'); a.textContent = `${L[f]} ${d.counts[f]}`; a.className = f === ckField ? 'on' : ''; a.onclick = () => { ckField = f; drawCheck(); }; tabs.append(a); }
-  const el = $('ckres'); el.textContent = '';
-  let rows = (d.groups[ckField] || []).slice(0, 300).map(g => `<div class="d">${esc(g.dir)} <small>${g.tracks.length} tracks</small></div>`);
-  if (ckField === 'genre' && d.genre_worklist.length) {
-    const wl = d.genre_worklist.slice(0, 200);
-    el.innerHTML = `<div class="d"><b>${d.genre_worklist.length} artists without a genre entry</b> <small>tracks still get genres from their own tags; accepting pins the artist's genres</small> <button id="gall">accept all suggestions</button></div>` + wl.map((g, i) =>
-      `<div class="d"><b>${esc(g.artist)}</b> <small>${g.tracks} tracks · ${esc(Object.entries(g.raw).map(([k, v]) => k + ' ' + v).join(', ') || 'no tags')}</small><br>` +
-      (d.genre_vocabulary || []).map(v => `<label><input type="checkbox" data-i="${i}" value="${esc(v)}"${g.suggested.includes(v) ? ' checked' : ''}> ${esc(v)}</label> `).join('') + ` <button data-ok="${i}">accept</button></div>`).join('');
-    const pick = i => ({[wl[i].artist]: [...el.querySelectorAll(`input[data-i="${i}"]:checked`)].map(c => c.value)});
-    const save = async ents => { await post('/api/genres/accept', {artists: ents}); ckData = await (await fetch('/api/check/metadata')).json(); drawCheck(); tracks = await (await fetch('/api/library')).json(); byId = {}; tracks.forEach(addById); fillGenres(); group(); draw(); };
-    el.querySelectorAll('button[data-ok]').forEach(b => b.onclick = () => save(pick(+b.dataset.ok)));
-    $('gall').onclick = () => save(Object.assign({}, ...wl.filter(g => g.suggested.length).map((g, i) => ({[g.artist]: g.suggested}))));
-    return;
-  }
-  if (ckField === 'genre' && d.artists_no_genre.length) rows.unshift(`<div class="d"><b>artists with no genre at all (${d.artists_no_genre.length})</b><br><small>${d.artists_no_genre.slice(0, 60).map(a => esc(a.artist)).join(' · ')}</small></div>`);
-  el.innerHTML = rows.join('') || '<div class="empty">nothing missing</div>';
 }
 // genre filter: custom dropdown (#79); keyboard: arrows/Home/End move, Enter or Space picks, Esc closes
 let gopts = [], ghi = 0;
@@ -642,7 +648,7 @@ function gopen(on) {
 }
 function pickGenre(i) {
   gopen(false); const o = gopts[i];
-  if (o.v === '\1') return openGenreEditor({mode: 'vocab'});
+  if (o.v === '\1') return settingsOpen('genres');
   gfilter = o.v; drawGenreList(); selArtist = null; selAlbum = null; group(); draw();
 }
 $('gbtn').onclick = e => { e.stopPropagation(); gopen(!$('gdd').classList.contains('open')); };
@@ -682,8 +688,6 @@ async function loadGe() {
     const p = same && pins[0] ? st.tracks[o.tracks[0].id] : null;
     ge.targets.push({level: 'tracks', keys: o.tracks.map(t => t.id), label: o.tracks.length === 1 ? o.tracks[0].title : `${o.tracks.length} songs`, sub: 'track override (wins over album and artist)', orig: same ? p : 'mixed', cur: p, eff: union(o.tracks)});
     $('getitle').textContent = 'song genres'; $('gesub').textContent = 'Overrides for just these songs.';
-  } else {
-    $('getitle').textContent = 'genres'; $('gesub').textContent = 'The vocabulary the phone shows, and what has no genre yet.';
   }
   drawGe();
 }
@@ -693,7 +697,6 @@ function chip(g, on, dim) {
 }
 function drawGe() {
   const body = $('gebody'); body.textContent = ''; const vocab = ge.state.vocabulary;
-  $('gevoc').style.display = ge.mode === 'vocab' ? 'none' : ''; $('gepv').style.display = ge.mode === 'vocab' ? 'none' : ''; $('gesave').style.display = ge.mode === 'vocab' ? 'none' : '';
   ge.targets.forEach(tg => {
     const d = document.createElement('div'); d.className = 'tg'; const pinned = tg.cur && tg.cur.length;
     d.innerHTML = `<div class="lbl"><b>${esc(tg.label)}</b><small>${esc(tg.sub)}${pinned ? '' : tg.level === 'artists' ? ' · from file tags' : ' · not overridden'}</small></div>`;
@@ -706,29 +709,12 @@ function drawGe() {
     if (pinned && tg.level !== 'artists' || (tg.level === 'artists' && pinned)) { const b = document.createElement('button'); b.textContent = tg.level === 'artists' ? 'unpin (use file tags)' : 'remove override'; b.style.marginTop = '6px'; b.onclick = () => { tg.cur = []; drawGe(); }; d.append(b); }
     body.append(d);
   });
-  if (ge.mode === 'vocab') drawVocab(body);
   const nw = document.createElement('div'); nw.className = 'tg';
   nw.innerHTML = `<small>new genre for the vocabulary</small> <input type="text" id="genew" placeholder="e.g. bluegrass" maxlength="40"> <button id="geadd">add</button>`;
   body.append(nw);
   $('geadd').onclick = async () => { const v = $('genew').value; if (!v.trim()) return; await geApi('/api/genres/vocab', {add: v}, `added ${v.trim().toLowerCase()}`); };
   $('genew').onkeydown = e => { if (e.key === 'Enter') $('geadd').click(); };
   const n = ge.targets.filter(geChanged).length; $('gesave').disabled = !n; $('gest').textContent = ge.msg || (n ? `${n} unsaved change${n > 1 ? 's' : ''}` : '');
-}
-function drawVocab(body) {
-  const u = ge.state.usage, v = document.createElement('div'); v.className = 'tg';
-  v.innerHTML = '<div class="lbl"><b>vocabulary</b><small>tracks per genre; rename merges into an existing one</small></div>';
-  const cs = document.createElement('div'); cs.className = 'chips';
-  for (const g of ge.state.vocabulary) { const l = document.createElement('span'); l.className = 'chip'; l.innerHTML = `${esc(g)} <small>${u.genres[g] || 0}</small> `;
-    const b = document.createElement('button'); b.textContent = 'rename'; b.style.cssText = 'padding:0 6px;margin-left:4px;font-size:12px';
-    b.onclick = async () => { const to = prompt(`Rename "${g}" to`, g); if (to && to !== g) await geApi('/api/genres/vocab', {rename: {from: g, to}}, `renamed ${g}`); };
-    l.append(b); cs.append(l); }
-  v.append(cs); body.append(v);
-  const nn = document.createElement('div'); nn.className = 'tg';
-  nn.innerHTML = `<div class="lbl"><b>no genre</b><small>${u.none} tracks · ${u.artists_none.length} artists (click one to set it)</small></div><div class="chips"></div>`;
-  const ch = nn.querySelector('.chips');
-  for (const a of u.artists_none.slice(0, 400)) { const l = document.createElement('a'); l.className = 'chip'; l.tabIndex = 0; l.textContent = `${a.artist} · ${a.tracks}`;
-    const go = () => openGenreEditor({mode: 'artist', artist: a.artist}); l.onclick = go; l.onkeydown = e => { if (e.key === 'Enter') go(); }; ch.append(l); }
-  body.append(nn);
 }
 const geChanged = tg => tg.cur !== undefined && gjoin(tg.cur) !== gjoin(tg.orig === 'mixed' ? ['\0'] : tg.orig);
 async function geApi(path, body, msg) {
@@ -750,134 +736,439 @@ $('gepv').onclick = async () => {
     r.files.slice(0, 40).map(f => `<div><code>${esc(f.file)}</code>: ${esc(f.have.join(', ') || '—')} → ${esc(f.genre.join(', '))}</div>`).join('') + (r.n > 40 ? `<div>…and ${r.n - 40} more</div>` : '');
   $('gebody').querySelectorAll('.pv').forEach(x => x.remove()); $('gebody').append(d); d.scrollIntoView({block: 'nearest'});
 };
-$('gevoc').onclick = () => openGenreEditor({mode: 'vocab'});
-const closeGe = () => { $('ge').classList.remove('show'); ge = null; };
+$('gevoc').onclick = () => { closeGe(); settingsOpen('genres'); };
+const closeGe = () => { $('ge').classList.remove('show'); ge = null; if (view === 'settings' && S.sec === 'genres') gnLoad(true); };
 $('geclose').onclick = closeGe;
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && ge) closeGe(); });
 $('ge').onclick = e => { if (e.target === $('ge')) closeGe(); };
-async function loadCk() {
-  $('cksub').textContent = ''; RL.show($('ckres'), RL.busy('checking every track for missing tags…'));
-  try { ckData = await (await fetch('/api/check/metadata')).json(); } catch (e) { return RL.show($('ckres'), RL.err('could not run the check', {hint: String(e.message || e), retry: true}), loadCk); }
-  drawCheck();
-}
-$('chkbtn').onclick = () => { $('ck').classList.add('show'); loadCk(); };
-// cleanup scans (#69 duplicates, #70 albums, #71 album artists): read-only worklists; fixes via `rune tags` / cleanup.json
-const CL = {duplicates: 'duplicate tracks', albums: 'duplicate & split albums', albumartists: 'album artists', titles: 'titles & albums', tracknumbers: 'track numbers', names: 'file & folder names', rules: 'stale rules', covers: 'cover art', integrity: 'file integrity', loudness: 'loudness', orphans: 'playlist orphans'}; let clKind = 'duplicates', clData = {};
-function drawCl() {
-  const d = clData[clKind], el = $('clres'), tabs = $('cltabs'); tabs.textContent = '';
-  for (const k in CL) { const a = document.createElement('a'); const c = (clData[k] || {}).counts; a.textContent = CL[k] + (c ? ' ' + (k === 'albums' ? c.edition_variants + c.split_albums + c.mixed_folders : k === 'duplicates' ? c.songs_duplicated : k === 'albumartists' ? c.albums : c.items) : ''); a.className = k === clKind ? 'on' : ''; a.onclick = () => { clKind = k; loadCl(); }; tabs.append(a); }
-  if (!d) { RL.show(el, clErr ? RL.err('could not run this check', {hint: clErr, retry: true}) : RL.busy(`checking ${CL[clKind]}…`), loadCl); return; }
-  $('clsub').textContent = ACT[clKind] ? 'accept, edit or skip; applying writes tags (journalled, undoable here) or edits cleanup.json. Nothing is renamed or moved.' : 'suggestions only: nothing is hidden, moved, renamed or retagged. Fix with  rune tags <file> … (dry run, journalled) or a cleanup.json rule; every check in one go: rune check all';
-  if (ACT[clKind]) return drawAct(d, el);
-  let h = '';
-  if (clKind === 'duplicates') h = d.groups.slice(0, 300).map(g => `<div class="d"><b>${esc(g.title)}</b> <small>${esc(g.artist)} · ${g.copies.length} copies · ${esc(g.kind)}</small>` + g.copies.map(c => `<br><span class="${c.suggested ? 'best' : ''}">${c.suggested ? '★ ' : '&nbsp;&nbsp;'}${esc(c.album || '(no album)')}</span> <small>${c.year || '?'} · ${c.album_tracks} tracks · ${esc(c.format)} · ${esc(c.folder)}</small>`).join('') + '</div>').join('');
-  else if (clKind === 'albums') h = `<div class="d"><b>one album, several tags (${d.editions.length})</b></div>` + d.editions.slice(0, 200).map(e => `<div class="d">${esc(e.artist)} — ${e.variants.map(v => esc(v.album) + ' <small>(' + v.tracks + ')</small>').join(' | ')}<br><small>${esc(e.suggest)}</small></div>`).join('') +
-    `<div class="d"><b>one album, several folders (${d.split.length})</b></div>` + d.split.slice(0, 200).map(e => `<div class="d">${esc(e.artist)} — ${esc(e.album)} <small>${e.folders.map(f => esc(f.folder) + ' (' + f.tracks + ')').join('; ')}</small></div>`).join('') +
-    `<div class="d"><b>folders mixing albums (${d.mixed.length})</b></div>` + d.mixed.slice(0, 200).map(m => `<div class="d">${esc(m.folder)} <small>${m.tracks} tracks · ${m.albums} albums · ${m.kind}</small>` + m.groups.slice(0, 12).map(g => `<br><small>${esc(g.artist)} — ${esc(g.album)} (${g.tracks}) → ${esc(g.target)}</small>`).join('') + '</div>').join('');
-  else if (d.items) h = d.items.slice(0, 400).map(i => `<div class="d"><small>${esc(i.kind)}</small> <b>${esc(i.where)}</b><br>${esc(i.what)}<br><small>→ ${esc(i.suggest)}</small>${i.fix ? `<br><small><code>${esc(i.fix)}</code></small>` : ''}</div>`).join('') + (d.items.length > 400 ? `<div class="d"><small>${d.items.length - 400} more: use  rune check ${clKind} --all</small></div>` : '') +
-    (d.notes || []).map(n => `<div class="d"><small>${esc(n)}</small></div>`).join('');
-  else h = d.albums.slice(0, 300).map(a => `<div class="d"><b>${esc(a.album)}</b> <small>${esc(a.folder)} · ${a.tracks} tracks · ${a.kind}</small><br>suggest album artist: <b>${esc(a.suggested || '?')}</b> <small>${esc(a.problems.join('; '))}</small></div>`).join('');
-  el.innerHTML = h || '<div class="empty">nothing found</div>';
+// ---- settings (#126): the gear in the header opens Library / Checks / Genres / Appearance as a page. The old manage menu and its modals are gone.
+const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+const sj = async r => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'the server said no'); return j; };
+const sPost = (p, b) => fetch(p, {method: 'POST', body: JSON.stringify(b || {})}).then(sj);
+const sGet = p => fetch(p).then(sj);
+const agoTxt = t => { const s = Math.max(0, Date.now() / 1000 - t); return s < 45 ? 'just now' : s < 3600 ? Math.round(s / 60) + ' min ago' : s < 86400 ? Math.round(s / 3600) + ' h ago' : Math.round(s / 86400) + ' days ago'; };
+const when = t => t ? `<time datetime="${new Date(t * 1000).toISOString()}">${esc(agoTxt(t))}</time> <small>(${esc(new Date(t * 1000).toLocaleString())})</small>` : 'never';
+const cmdBtn = (cmd, label = 'Copy command', title) => `<span class="cmd"><code title="${esc(title || cmd)}">${esc(cmd)}</code><button class="sbtn copycmd" data-cmd="${esc(cmd)}" data-label="${esc(label)}" aria-live="polite">${esc(label)}</button></span>`;
+document.addEventListener('click', async e => {
+  const b = e.target.closest && e.target.closest('.copycmd'); if (!b) return;
+  try { await navigator.clipboard.writeText(b.dataset.cmd); } catch (_) { const t = document.createElement('textarea'); t.value = b.dataset.cmd; document.body.append(t); t.select(); try { document.execCommand('copy'); } catch (__) {} t.remove(); }
+  b.textContent = 'copied ✓'; setTimeout(() => { b.textContent = b.dataset.label; }, 1800);
+});
+function askInline(btn, text, yes, fn) {          // an inline yes / cancel in place of a dialog; the button comes back on either answer
+  const box = document.createElement('span'); box.className = 'ask'; box.setAttribute('role', 'group');
+  box.innerHTML = `<span>${esc(text)}</span><button class="sbtn go">${esc(yes)}</button><button class="sbtn">cancel</button>`;
+  const [y, n] = box.querySelectorAll('button'); btn.hidden = true; btn.after(box); y.focus();
+  n.onclick = () => { box.remove(); btn.hidden = false; btn.focus(); }; y.onclick = () => { box.remove(); btn.hidden = false; fn(); };
 }
 
-// in-page apply (#92): accept / edit / skip, then 'apply accepted'. The server re-runs the check and applies only what is still suggested.
-const ACT = {titles: 1, tracknumbers: 1, rules: 1}; let clAcc = {}, clVal = {}, clMsg = '', clBatches = [];
-const ikey = i => [i.where, i.what, i.suggest].join(' | ');
-async function clPost(path, body) { const r = await fetch('/api/check/' + path, {method: 'POST', body: JSON.stringify(body)}); const j = await r.json(); if (j.batches) clBatches = j.batches; return j; }
-async function clAfter(j, what) {
-  clMsg = j.ok === false ? 'could not ' + what + ': ' + j.error : what + ': ' + (j.written !== undefined ? j.written + ' file(s) written' + (j.problems && j.problems.length ? ', ' + j.problems.length + ' refused (' + j.problems.slice(0, 3).map(p => p.reason).join('; ') + ')' : '') : j.removed || j.dismissed + ' skipped');
-  clData = {}; clAcc = {}; await loadCl(); if (j.ok !== false && j.written !== undefined) reloadLib();
+const SECS = [{id: 'library', name: 'library', hint: 'rescan, import, location'}, {id: 'checks', name: 'checks', hint: 'tags, duplicates, files, playlists'}, {id: 'genres', name: 'genres', hint: 'vocabulary, tracks with none'}, {id: 'appearance', name: 'appearance', hint: 'theme'}];
+const VIEWNAME = {collection: 'collection', playlists: 'playlists', find: 'find music'};
+const S = {sec: SECS.some(s => s.id === lsGet('rune.settings.sec')) ? lsGet('rune.settings.sec') : 'library', group: null, from: 'collection', tok: 0, ctok: 0, pick: {}, field: null};
+const live = tok => tok === S.tok && view === 'settings';
+function settingsOpen(sec, group) { if (sec) { S.sec = sec; S.group = group || null; lsSet('rune.settings.sec', sec); } if (view !== 'settings') S.from = view; setView('settings'); }
+function settingsClose() { setView(S.from || 'collection'); }
+$('gear').onclick = () => view === 'settings' ? settingsClose() : settingsOpen();
+$('sstrip').onclick = () => setListOpen(!document.body.classList.contains('listopen'));
+function sGo(sec, group) { S.sec = sec; S.group = group || null; lsSet('rune.settings.sec', sec); if (smallWin()) setListOpen(false); sPaint(); }
+
+function snavBuild() {
+  const nav = $('snav'); if (nav.children.length) return;
+  nav.innerHTML = SECS.map(s => `<div class="it" role="tab" id="sn-${s.id}" data-s="${s.id}"><span class="t">${s.name}<br><small>${s.hint}</small></span><span class="cnt" title=""></span></div>`).join('');
+  nav.onclick = e => { const it = e.target.closest('.it'); if (it) { sGo(it.dataset.s); it.focus(); } };
+  nav.onkeydown = e => {
+    const i = SECS.findIndex(s => s.id === S.sec);
+    const to = e.key === 'ArrowDown' ? Math.min(SECS.length - 1, i + 1) : e.key === 'ArrowUp' ? Math.max(0, i - 1) : e.key === 'Home' ? 0 : e.key === 'End' ? SECS.length - 1 : -1;
+    if (to >= 0) { e.preventDefault(); sGo(SECS[to].id); $('sn-' + SECS[to].id).focus(); }
+    else if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset.s) { e.preventDefault(); sGo(e.target.dataset.s); }
+  };
 }
-function drawAct(d, el) {
-  el.textContent = '';
-  const bar = document.createElement('div'); bar.className = 'd';
-  const mk = (t, f, cls) => { const b = document.createElement('button'); b.textContent = t; b.onclick = f; if (cls) b.className = cls; b.style.cssText = 'margin-right:8px;background:none;border:1px solid #fff3;color:var(--fg);padding:2px 10px;font:inherit;cursor:pointer'; return b; };
-  const last = clBatches.find(b => !b.undone);
-  if (clMsg) { const m = document.createElement('div'); m.textContent = clMsg; m.style.color = 'var(--accent)'; bar.append(m); }
-  if (last) bar.append(mk(`undo last applied batch (${last.changes} change${last.changes > 1 ? 's' : ''}, ${last.batch.slice(6, 14)})`, async () => clAfter(await clPost('undo', {batch: last.batch}), 'undo')));
-  if (d.dismissed) bar.append(mk(`show ${d.dismissed} skipped`, async () => { await clPost('restore', {kind: clKind}); clMsg = ''; clData = {}; loadCl(); }));
-  const items = d.items.slice(0, 400), keys = items.map(ikey);
-  if (clKind === 'titles') {
-    const n = keys.filter(k => clAcc[k]).length;
-    bar.append(mk('accept all', () => { keys.forEach(k => clAcc[k] = 1); drawAct(d, el); }), mk('accept none', () => { clAcc = {}; drawAct(d, el); }),
-      mk(`apply ${n} accepted`, async () => { if (n) clAfter(await clPost('apply/titles', {items: keys.filter(k => clAcc[k]).map(k => ({key: k, value: clVal[k] ?? items[keys.indexOf(k)].new}))}), 'applied'); }));
+function snavSel() { for (const s of SECS) { const it = $('sn-' + s.id); it.classList.toggle('sel', s.id === S.sec); it.tabIndex = s.id === S.sec ? 0 : -1; it.setAttribute('aria-selected', s.id === S.sec); } snavCnt(); }
+function snavCnt() {
+  const set = (id, txt, title) => { const c = $('sn-' + id).querySelector('.cnt'); c.textContent = txt; c.title = title; };
+  set('library', tracks.length ? String(tracks.length) : '', tracks.length + ' songs in the library');
+  const tot = checksTotal(); set('checks', tot == null ? '–' : String(tot), tot == null ? 'checks have not been run yet' : tot + ' things to look at');
+  const none = tracks.filter(t => !(t.genres || []).length).length; set('genres', String(none), none + ' songs have no genre');
+  set('appearance', '', '');
+}
+function scrumbPaint() {
+  const sec = SECS.find(s => s.id === S.sec), g = S.group && GROUPS.find(x => x.id === S.group);
+  crumbInto($('scrumb'), g ? [['settings', () => sGo(S.sec)], [sec.name, () => sGo(S.sec)], [g.name, 'here']] : [['settings', null], [sec.name, 'here']]);
+  const b = document.createElement('button'); b.id = 'sback'; b.className = 'sbtn'; b.textContent = '← ' + (VIEWNAME[S.from] || 'collection'); b.title = 'back to ' + (VIEWNAME[S.from] || 'collection') + ' (Esc)'; b.onclick = settingsClose; $('scrumb').append(b);
+}
+function sPaint() {
+  S.tok++; snavBuild(); snavSel(); scrumbPaint();
+  const el = $('spage'); ({library: sLibrary, checks: sChecks, genres: sGenres, appearance: sAppearance})[S.sec](el, S.tok);
+  $('sscroll').scrollTop = 0;
+}
+// Esc goes back one step: out of a check group to the checks overview, else out of settings. Not while a dialog, menu or the list overlay has its own Esc, and a first Esc in a field only leaves the field.
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape' || view !== 'settings' || e.defaultPrevented) return;
+  if (ge || $('mm').classList.contains('show') || (typeof devOpen !== 'undefined' && devOpen) || document.body.classList.contains('listopen') || $('gdd').classList.contains('open') || document.querySelector('.ask')) return;
+  const t = e.target; if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) && t.type !== 'radio' && t.type !== 'checkbox') { t.blur(); return; }
+  e.preventDefault(); if (S.group) sGo(S.sec); else settingsClose();
+}, true);
+
+// ---- Library: rescan + location, import new music
+const RS = {info: null, busy: false, err: null, infoErr: null};
+async function rsInfo() { try { RS.info = await sGet('/api/library/info'); RS.infoErr = null; } catch (e) { RS.infoErr = String(e.message || e); } rsDraw(); }
+function rsDraw() {
+  const st = $('rsst'); if (!st) return;
+  $('rescan').disabled = RS.busy;
+  if (RS.busy) RL.show(st, RL.busy('scanning the library…'));
+  else if (RS.err) RL.show(st, RL.err('could not rescan the library', {hint: RS.err, retry: true}), rsRun);
+  else if (RS.infoErr) RL.show(st, RL.err('could not read the library details', {hint: RS.infoErr, retry: true}), rsInfo);
+  else st.textContent = '';
+  const i = RS.info, sc = i && i.scan;
+  $('rslast').innerHTML = !i ? '…' : sc && sc.at ? when(sc.at) : 'unknown (the server has not scanned since it started)';
+  $('rsres').textContent = !i ? '…' : `${i.tracks} songs` + (sc && sc.added != null ? `: ${sc.added} new, ${sc.removed} gone since the scan before` : '');
+  $('rsloc').textContent = i ? i.src : '…'; $('rscopy').dataset.cmd = i ? i.src : '';
+}
+async function rsRun() {
+  if (RS.busy) return; RS.busy = true; RS.err = null; rsDraw();
+  try {
+    const j = await fetch('/api/rescan', {method: 'POST', body: '{}'}).then(sj);
+    RS.info = {...(RS.info || {}), tracks: j.tracks, scan: j.scan}; SC.data = {};
+    await reloadLib(); try { await Promise.all([loadDevs(), loadPls()]); } catch (e) {}
+  } catch (e) { RS.err = String(e.message || e); }
+  RS.busy = false; rsDraw(); snavCnt();
+}
+const IP = {path: '', plan: null, phase: '', err: null, prog: null, res: null, partial: false, copy: false, tr: {}, ask: false};
+const ipHeld = a => a.status === 'incomplete' && !IP.partial;
+const ipTrDis = (a, t) => t.status !== 'new' || ipHeld(a) || a.status === 'already imported';
+const ipTrOn = (i, j) => { const a = IP.plan.albums[i], t = a.tracks[j]; return !ipTrDis(a, t) && IP.tr[i + '.' + j] !== false; };
+function ipDraw() {
+  const el = $('ipres'); if (!el) return;
+  const p = IP.plan, busy = IP.phase === 'scan' || IP.phase === 'apply';
+  $('ipscan').disabled = busy; $('ippath').disabled = IP.phase === 'apply'; $('ippartial').disabled = busy; $('ipcopy').disabled = busy;
+  if (IP.phase === 'scan') RL.show(el, RL.busy('looking through the folder…'));
+  else if (IP.err) RL.show(el, RL.err('could not check that folder', {hint: IP.err, retry: true}), ipCheck);
+  else if (!p) el.innerHTML = `<div class="empty">${IP.res && !IP.res.errors.length ? '✓ done. The library has been rescanned.' : 'choose a folder and press check: the proposed fixes appear here'}</div>`;
+  else if (!p.albums.length) el.innerHTML = '<div class="empty">no audio files found there</div>';
+  else ipList();
+  ipSum(); ipFoot();
+}
+function ipList() {
+  const el = $('ipres'), p = IP.plan, top = el.scrollTop;
+  el.innerHTML = p.albums.map((a, i) => {
+    const held = ipHeld(a), done = a.status === 'already imported', all = a.tracks.every((t, j) => ipTrDis(a, t)), on = a.tracks.some((t, j) => ipTrOn(i, j));
+    return `<div class="al"><label><input type="checkbox" data-a="${i}" ${on ? 'checked' : ''} ${all ? 'disabled' : ''}> <b>${esc(a.artist)} / ${esc(a.album)}</b></label> <small>${a.year || ''} · ${a.tracks.length} tracks · ${esc(a.status)}${a.multi_disc ? ' · multi-disc' : ''}${a.cover ? ' · cover found' : ''}</small>` +
+      (held ? ' <span class="wch held" title="has unreadable files (an unfinished download); the unreadable files stay where they are">held back</span>' : '') + (done ? ' <span class="wch have">already in the library</span>' : '') +
+      a.issues.map(x => `<div class="iss">⚠ ${esc(x)}</div>`).join('') +
+      a.tracks.map((t, j) => `<div class="tr"><label><input type="checkbox" data-a="${i}" data-t="${j}" ${ipTrOn(i, j) ? 'checked' : ''} ${ipTrDis(a, t) ? 'disabled' : ''}> ${esc(t.dest.split('/').slice(2).join('/') || t.dest)}</label> <small class="${t.status === 'new' ? '' : 'bad'}">${t.status === 'new' ? '' : esc(t.status) + ' '}${esc(t.note)}</small>` + (Object.keys(t.changes).length ? `<div class="chg">tag fixes: ${Object.entries(t.changes).map(([k, v]) => esc(k) + ' → ' + esc(v)).join(' · ')}</div>` : '') + '</div>').join('') + '</div>';
+  }).join('');
+  el.scrollTop = top;
+  el.querySelectorAll('input[data-a]').forEach(c => c.onchange = () => {
+    const i = +c.dataset.a, a = p.albums[i];
+    if (c.dataset.t === undefined) { a.tracks.forEach((t, j) => { if (!ipTrDis(a, t)) IP.tr[i + '.' + j] = c.checked; }); ipList(); } else IP.tr[i + '.' + c.dataset.t] = c.checked;
+    ipSum(); ipFoot();
+  });
+}
+const ipReady = () => IP.plan ? IP.plan.albums.reduce((s, a, i) => s + a.tracks.filter((t, j) => ipTrOn(i, j)).length, 0) : 0;
+function ipSum() {
+  const el = $('ipsum'); if (!el) return; const p = IP.plan;
+  if (!p) { el.textContent = ''; return; }
+  const held = p.albums.filter(ipHeld).length;
+  el.textContent = `${p.files} files in ${p.albums.length} albums · ${ipReady()} songs ready to import` + (held ? ` · ${held} album${held > 1 ? 's' : ''} held back (unfinished download): tick "import readable tracks" to bring in the rest` : '');
+}
+function ipFoot() {
+  if (!$('ipgo')) return; const n = ipReady(), busy = IP.phase === 'apply';
+  $('ipgo').disabled = !n || busy || !!IP.ask;
+  const ask = $('ipask'); if (!IP.ask) { ask.textContent = ''; } else if (!ask.firstChild) {
+    const albums = ipAlbums(); ask.innerHTML = `<span class="ask"><span>${IP.copy ? 'Copy' : 'Move'} ${albums.length} album${albums.length > 1 ? 's' : ''} into the library and write the proposed tag fixes into the library copies?</span><button class="sbtn go" id="ipyes">yes, import</button><button class="sbtn" id="ipno">cancel</button></span>`;
+    $('ipyes').onclick = () => { IP.ask = false; ipFoot(); ipApply(); }; $('ipno').onclick = () => { IP.ask = false; ipFoot(); $('ipgo').focus(); }; $('ipyes').focus();
   }
-  el.append(bar);
+  const st = $('ipst'); if (!st) return;
+  if (IP.phase === 'apply') RL.show(st, RL.busy('importing ' + ((IP.prog && IP.prog.current) || '') + '…', IP.prog && IP.prog.total ? {n: IP.prog.done, of: IP.prog.total} : {}));
+  else if (IP.applyErr) RL.show(st, RL.err('could not import', {hint: IP.applyErr, retry: true}), () => { IP.ask = true; ipFoot(); });
+  else if (IP.res) {
+    const r = IP.res;
+    st.innerHTML = `<div role="status"><b>${r.errors.length ? '' : '✓ '}imported ${r.done}, skipped ${r.skipped}${r.held.length ? ', held back ' + r.held.length : ''}, ${r.errors.length} error${r.errors.length === 1 ? '' : 's'}</b> <small>· batch ${esc(r.batch)}. Tag fixes were written to the journal; to undo this import:</small> ${cmdBtn('rune import --undo ' + r.batch + ' --apply')}</div>` +
+      (r.errors.length ? '<div class="ipbad" role="alert"><b>not imported:</b>' + r.errors.map(e => `<div>✗ ${esc(e.dest || e.src)}: ${esc(e.error)}</div>`).join('') + '</div>' : '');
+  } else st.textContent = '';
+}
+function ipAlbums() { const out = []; IP.plan.albums.forEach((a, i) => { if (a.tracks.some((t, j) => ipTrOn(i, j))) out.push(a); }); return out; }
+async function ipCheck() {
+  IP.phase = 'scan'; IP.err = null; IP.plan = null; IP.res = null; IP.applyErr = null; IP.tr = {}; IP.ask = false; ipDraw();
+  try { IP.plan = await sPost('/api/import/scan', {path: IP.path}); } catch (e) { IP.err = String(e.message || e); }
+  IP.phase = ''; ipDraw();
+}
+async function ipApply() {
+  const albums = [], skip = {};
+  IP.plan.albums.forEach((a, i) => {
+    const en = a.tracks.map((t, j) => [t, j]).filter(([t]) => !ipTrDis(a, t)); if (!en.some(([, j]) => ipTrOn(i, j))) return; albums.push(a.key);
+    const off = en.filter(([, j]) => !ipTrOn(i, j)).map(([t]) => t.src); if (off.length) skip[a.key] = off;
+  });
+  IP.phase = 'apply'; IP.applyErr = null; IP.res = null; IP.prog = null; ipDraw();
+  try { await sPost('/api/import/apply', {path: IP.path, albums, skip, move: !IP.copy, allow_partial: IP.partial}); } catch (e) { IP.phase = ''; IP.applyErr = String(e.message || e); return ipDraw(); }
+  ipPoll();
+}
+async function ipPoll() {
+  IP.phase = 'apply';
+  for (;;) {
+    await new Promise(r => setTimeout(r, 600));
+    let j; try { j = await sGet('/api/import/progress'); } catch (e) { continue; }
+    if (j.state === 'running') { IP.prog = j; ipFoot(); continue; }
+    break;
+  }
+  const j = await sGet('/api/import/progress').catch(() => ({}));
+  IP.phase = ''; IP.res = j.result || null; if (IP.res && !IP.res.errors.length) IP.plan = null;
+  SC.data = {}; try { await reloadLib(); } catch (e) {} rsInfo(); ipDraw();
+}
+function sLibrary(el, tok) {
+  el.innerHTML = `<p class="sintro">Scan for new or changed files, or bring new music into the library.</p>
+  <section class="scard" aria-labelledby="hs1"><h3 id="hs1">rescan</h3>
+    <div class="srow"><button id="rescan" class="sbtn go" title="rescan the library for new files">↻ rescan library</button><span class="shelp">picks up files you added, moved or retagged outside the page</span></div>
+    <div class="sstat" id="rsst"></div>
+    <dl class="kv"><dt>last scanned</dt><dd id="rslast"></dd><dt>result</dt><dd id="rsres"></dd><dt>library location</dt><dd><code id="rsloc"></code> <button id="rscopy" class="sbtn copycmd" data-label="Copy path" data-cmd="">Copy path</button></dd></dl></section>
+  <section class="scard" aria-labelledby="hs2"><h3 id="hs2">import new music</h3>
+    <p class="shelp"><b>1 · choose the folder</b> that holds the new music. Nothing is touched until you press import.</p>
+    <div class="srow"><input id="ippath" class="sinp" placeholder="/path/to/new/music" spellcheck="false" aria-label="folder with the new music"><button id="ipscan" class="sbtn">check</button></div>
+    <p class="shelp"><b>2 · proposed fixes</b>: tag fixes are written into the library copies only.</p>
+    <div id="ipres" class="sres" aria-live="polite"></div><div class="ssum" id="ipsum" role="status"></div>
+    <p class="shelp"><b>3 · file it into the library</b></p>
+    <div class="srow"><label><input type="checkbox" id="ipcopy"> keep the originals (copy)</label><label title="albums with unreadable files (an unfinished download) are held back unless this is ticked; the unreadable files stay in place for a later import"><input type="checkbox" id="ippartial"> import readable tracks of incomplete albums</label></div>
+    <div class="srow"><button id="ipgo" class="sbtn go" disabled>import</button><span id="ipask"></span></div>
+    <div class="sstat" id="ipst"></div></section>`;
+  $('rescan').onclick = rsRun; $('ippath').value = IP.path; $('ipcopy').checked = IP.copy; $('ippartial').checked = IP.partial;
+  $('ippath').oninput = () => { IP.path = $('ippath').value; }; $('ippath').onkeydown = e => { if (e.key === 'Enter') ipCheck(); };
+  $('ipscan').onclick = ipCheck; $('ipcopy').onchange = () => { IP.copy = $('ipcopy').checked; };
+  $('ippartial').onchange = () => { IP.partial = $('ippartial').checked; if (IP.plan) { ipList(); ipSum(); ipFoot(); } };
+  $('ipgo').onclick = () => { IP.ask = true; ipFoot(); };
+  rsDraw(); ipDraw(); rsInfo();
+  if (IP.phase !== 'apply') sGet('/api/import/progress').then(j => { if (live(tok) && j.state === 'running' && IP.phase !== 'apply') { IP.phase = 'apply'; ipPoll(); ipDraw(); } }).catch(() => {});
+}
+
+// ---- Checks: four topic groups, one page each
+const SC = {data: {}, cnt: (() => { try { return JSON.parse(lsGet('rune.checks.counts') || '{}') || {}; } catch (e) { return {}; } })(), acc: {}, val: {}, msg: '', batches: []};
+const CNT = {metadata: d => d.with_gaps, duplicates: d => d.counts.songs_duplicated, albums: d => d.counts.edition_variants + d.counts.split_albums + d.counts.mixed_folders, albumartists: d => d.counts.albums};
+const kindN = (k, d) => (CNT[k] || (x => x.counts.items))(d);
+async function scFetch(kind, force) {
+  if (!force && SC.data[kind]) return SC.data[kind];
+  const d = await sGet('/api/check/' + kind); SC.data[kind] = d; SC.cnt[kind] = kindN(kind, d); lsSet('rune.checks.counts', JSON.stringify(SC.cnt)); return d;
+}
+const ROUNDS = 'accept, edit or skip; applying writes tags (journalled, undoable here) or edits cleanup.json. Nothing is renamed or moved.';
+const RO = 'Suggestions only: nothing is hidden, moved, renamed or retagged. Fix with rune tags (a dry run first, journalled) or a cleanup.json rule.';
+const CHECKS = {
+  meta: {name: 'missing tags and covers', kinds: ['metadata', 'covers'], help: 'Tracks missing a tag (title, artist, album, album artist, track number, year, genre) or a cover, and album covers that are missing, too small or not square. ' + RO, cli: ['rune check metadata --all', 'rune tags FILE --genre GENRE --apply']},
+  titles: {name: 'titles and albums', kinds: ['titles'], act: true, help: 'Titles and album names with stray decoration. ' + ROUNDS},
+  tracknumbers: {name: 'track numbers', kinds: ['tracknumbers'], act: true, help: 'Albums with missing, doubled or out-of-order track numbers. ' + ROUNDS},
+  albumartists: {name: 'album artists', kinds: ['albumartists'], help: 'Albums whose tracks disagree about the album artist. ' + RO, cli: ['rune check albumartists --all']},
+  duplicates: {name: 'duplicate tracks', kinds: ['duplicates'], help: 'The same song more than once. The starred copy is the suggested one to keep. ' + RO, cli: ['rune check duplicates --all --tracks']},
+  albums: {name: 'duplicate and split albums', kinds: ['albums'], help: 'One album with several tags or folders, and folders that mix albums. ' + RO, cli: ['rune check albums --all']},
+  names: {name: 'file and folder names', kinds: ['names'], help: 'Names that do not match the tags, or that break on other systems. ' + RO, cli: ['rune check names --all']},
+  integrity: {name: 'file integrity', kinds: ['integrity'], help: 'Files that look cut short or damaged. This is the quick check; the deep one decodes every file and takes a while, so it runs in a terminal. ' + RO, cli: ['rune check integrity --all', 'rune check integrity --deep']},
+  loudness: {name: 'loudness', kinds: ['loudness'], help: 'Songs or albums that sound much louder or quieter than the rest. Measuring runs in a terminal; the gains ship to the phone. ' + RO, cli: ['rune loudness', 'rune check loudness --all']},
+  orphans: {name: 'playlist orphans', kinds: ['orphans'], help: 'Playlist entries that point at no file, and manual Spotify matches whose file is gone. ' + RO, cli: ['rune check orphans --all']},
+  rules: {name: 'stale rules', kinds: ['rules'], act: true, help: 'Rules in cleanup.json that no longer match anything. ' + ROUNDS},
+};
+const GROUPS = [
+  {id: 'tags', name: 'tags and covers', blurb: 'Tags that are missing or look wrong, and cover art that is missing or too small.', checks: ['meta', 'titles', 'tracknumbers', 'albumartists']},
+  {id: 'dupes', name: 'duplicates', blurb: 'Songs and albums that are in the library more than once, or split across tags and folders.', checks: ['duplicates', 'albums']},
+  {id: 'files', name: 'files', blurb: 'File and folder names, damaged files, and songs that are much louder or quieter than the rest.', checks: ['names', 'integrity', 'loudness']},
+  {id: 'lists', name: 'playlists and rules', blurb: 'Playlist entries that lost their file, and rules in cleanup.json that no longer match anything.', checks: ['orphans', 'rules']},
+];
+const KN = {metadata: 'missing tags', covers: 'cover art', titles: 'titles and albums', tracknumbers: 'track numbers', albumartists: 'album artists', duplicates: 'duplicate tracks', albums: 'duplicate and split albums', names: 'file and folder names', integrity: 'file integrity', loudness: 'loudness', orphans: 'playlist orphans', rules: 'stale rules'};
+const chkN = c => { const v = c.kinds.map(k => SC.cnt[k]); return v.some(x => x == null) ? null : v.reduce((a, b) => a + b, 0); };
+const grpN = g => { const v = g.checks.map(id => chkN(CHECKS[id])); return v.some(x => x == null) ? null : v.reduce((a, b) => a + b, 0); };
+const checksTotal = () => { const v = GROUPS.map(grpN); return v.some(x => x == null) ? null : v.reduce((a, b) => a + b, 0); };
+const nTxt = n => n == null ? '–' : String(n);
+const RA = {busy: false, n: 0, of: 0, cur: '', fail: []};
+const RA_KINDS = Object.keys(KN);
+async function runAll() {
+  if (RA.busy) return; RA.busy = true; RA.fail = []; RA.n = 0; RA.of = RA_KINDS.length; SC.data = {}; SC.msg = ''; raDraw();
+  for (const k of RA_KINDS) { RA.cur = KN[k]; raDraw(); try { await scFetch(k, true); } catch (e) { RA.fail.push({name: KN[k], msg: String(e.message || e)}); } RA.n++; raDraw(); }
+  RA.busy = false;
+  if (RA.fail.length < RA.of) { const t = Math.floor(Date.now() / 1000); SW.checks_run = t; try { await sPost('/api/settings', {checks_run: t}); } catch (e) {} }
+  raDraw();
+}
+function raDraw() {
+  snavCnt(); const st = $('rast'); if (!st) return;
+  $('runall').disabled = RA.busy;
+  $('rainfo').innerHTML = 'last run: ' + (SW.checks_run ? when(SW.checks_run) : 'never');
+  if (RA.busy) RL.show(st, RL.busy(`running ${RA.cur}…`, {n: RA.n, of: RA.of}));
+  else if (RA.fail.length) st.innerHTML = `<div class="rl err" role="alert">${RL.STRIKE}<span class="rm">${RA.fail.length} of ${RA.of} checks could not run</span><button class="rretry">try again</button><small>${RA.fail.map(f => esc(f.name + ': ' + f.msg)).join(' · ')}</small></div>`, st.querySelector('.rretry').onclick = runAll;
+  else st.textContent = '';
+  document.querySelectorAll('.sg').forEach(b => { const g = GROUPS.find(x => x.id === b.dataset.g), n = grpN(g); b.querySelector('.gs').innerHTML = n == null ? '<small>not run yet</small>' : n ? `<b>${n}</b> <small>to look at</small>` : '<b>0</b> <small>nothing found ✓</small>';
+    b.querySelector('.gl').textContent = g.checks.map(id => { const c = chkN(CHECKS[id]); return CHECKS[id].name + ' ' + nTxt(c); }).join(' · '); });
+}
+function sChecks(el, tok) {
+  if (S.group) return sGroup(el, tok);
+  el.innerHTML = `<p class="sintro">The cleanup checks, grouped by topic. Run them all, or open a group to see what was found and fix it.</p>
+  <div class="scard"><div class="srow"><button id="runall" class="sbtn go">run all checks</button><span class="sline" id="rainfo"></span></div><div class="sstat" id="rast"></div>
+    <div class="shelp">The same checks run in a terminal with ${cmdBtn('rune check all')}</div></div>
+  <div class="sgl">${GROUPS.map(g => `<button class="sg" data-g="${g.id}"><span><b>${esc(g.name)}</b><small class="gl"></small></span><span class="gs"></span><span class="go" aria-hidden="true">›</span></button>`).join('')}</div>`;
+  $('runall').onclick = runAll; el.querySelectorAll('.sg').forEach(b => b.onclick = () => sGo('checks', b.dataset.g)); raDraw();
+}
+function sGroup(el, tok) {
+  const g = GROUPS.find(x => x.id === S.group); if (!g) { S.group = null; return sChecks(el, tok); }
+  const sel = g.checks.includes(S.pick[g.id]) ? S.pick[g.id] : g.checks[0];
+  el.innerHTML = `<p class="sintro">${esc(g.blurb)}</p><div class="wbar sbar" role="radiogroup" aria-label="checks in ${esc(g.name)}">${g.checks.map(id => `<label class="chip${id === sel ? ' on' : ''}"><input type="radio" name="chk" value="${id}"${id === sel ? ' checked' : ''}>${esc(CHECKS[id].name)} <b class="n" data-n="${id}">${nTxt(chkN(CHECKS[id]))}</b></label>`).join('')}</div><div id="scbody"></div>`;
+  el.querySelectorAll('input[name=chk]').forEach(r => r.onchange = () => { S.pick[g.id] = r.value; el.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c.querySelector('input').checked)); SC.msg = ''; sCheck(r.value, S.tok); });
+  sCheck(sel, tok);
+}
+function chipN(id) { const n = document.querySelector(`.chip .n[data-n="${id}"]`); if (n) n.textContent = nTxt(chkN(CHECKS[id])); snavCnt(); }
+const DRAW = {};
+async function sCheck(id, tok) {
+  const c = CHECKS[id], body = $('scbody'), ct = ++S.ctok, stale = () => !live(tok) || ct !== S.ctok || !$('scbody');
+  body.innerHTML = `<h3>${esc(c.name)}</h3><p class="shelp">${esc(c.help)}</p>${c.cli ? `<div class="cmds">${c.cli.map(x => cmdBtn(x)).join('')}</div>` : ''}<div id="scres" class="sres"></div>`;
+  RL.show($('scres'), RL.busy(`checking ${c.name}…`));
+  const D = {};
+  try { for (const k of c.kinds) D[k] = await scFetch(k); if (c.act) { try { SC.batches = (await sGet('/api/check/batches')).batches; } catch (e) {} } }
+  catch (e) { if (!stale()) RL.show($('scres'), RL.err('could not run this check', {hint: String(e.message || e), retry: true}), () => sCheck(id, tok)); return; }
+  if (stale()) return; chipN(id);
+  (DRAW[id] || ((el, D) => drawItems(el, D[c.kinds[0]], c.kinds[0])))($('scres'), D, id, tok);
+}
+const empty = m => `<div class="empty">${esc(m)}</div>`;
+const more = (n, shown, cmd) => n > shown ? `<div class="d"><small>${n - shown} more not shown here:</small> ${cmdBtn(cmd)}</div>` : '';
+const headline = (n, none) => `<div class="ssum" role="status">${n ? n + ' to look at' : '✓ ' + none}</div>`;
+function itemsHtml(d, kind) {
+  const it = d.items || [];
+  return it.slice(0, 400).map(i => `<div class="d"><small>${esc(i.kind)}</small> <b>${esc(i.where)}</b><br>${esc(i.what)}<br><small>→ ${esc(i.suggest)}</small>${i.fix ? `<br><small><code>${esc(i.fix)}</code></small>` : ''}</div>`).join('') + more(it.length, 400, `rune check ${kind} --all`) + (d.notes || []).map(n => `<div class="d"><small>${esc(n)}</small></div>`).join('');
+}
+function drawItems(el, d, kind) { const n = (d.items || []).length; el.innerHTML = headline(n, 'nothing found') + (n ? itemsHtml(d, kind) : empty('nothing found') + (d.notes || []).map(x => `<div class="d"><small>${esc(x)}</small></div>`).join('')); }
+function drawAA(el, D) {
+  const d = D.albumartists, a = d.albums || [];
+  el.innerHTML = headline(a.length, 'every album agrees on its album artist') + a.slice(0, 300).map(x => `<div class="d"><b>${esc(x.album)}</b> <small>${esc(x.folder)} · ${x.tracks} tracks · ${esc(x.kind)}</small><br>suggest album artist: <b>${esc(x.suggested || '?')}</b> <small>${esc(x.problems.join('; '))}</small></div>`).join('') + more(a.length, 300, 'rune check albumartists --all');
+}
+function drawDupes(el, D) {
+  const g = D.duplicates.groups || [];
+  el.innerHTML = headline(g.length, 'no duplicate tracks: every song is in the library once') + g.slice(0, 300).map(x => `<div class="d"><b>${esc(x.title)}</b> <small>${esc(x.artist)} · ${x.copies.length} copies · ${esc(x.kind)}</small>` + x.copies.map(c => `<br><span class="${c.suggested ? 'best' : ''}">${c.suggested ? '★ keep: ' : '&nbsp;&nbsp;&nbsp;'}${esc(c.album || '(no album)')}</span> <small>${c.year || '?'} · ${c.album_tracks} tracks · ${esc(c.format)} · ${esc(c.folder)}</small>`).join('') + '</div>').join('') + more(g.length, 300, 'rune check duplicates --all --tracks');
+}
+function drawAlbums(el, D) {
+  const d = D.albums, sec = (t, list, none, row) => `<div class="d"><b>${t} (${list.length})</b></div>` + (list.length ? list.slice(0, 200).map(row).join('') + more(list.length, 200, 'rune check albums --all') : `<div class="d"><small>${none}</small></div>`);
+  const n = d.editions.length + d.split.length + d.mixed.length;
+  el.innerHTML = headline(n, 'no duplicate or split albums') +
+    sec('one album, several tags', d.editions, 'none', e => `<div class="d">${esc(e.artist)} — ${e.variants.map(v => esc(v.album) + ' <small>(' + v.tracks + ')</small>').join(' | ')}<br><small>${esc(e.suggest)}</small></div>`) +
+    sec('one album, several folders', d.split, 'none', e => `<div class="d">${esc(e.artist)} — ${esc(e.album)} <small>${e.folders.map(f => esc(f.folder) + ' (' + f.tracks + ')').join('; ')}</small></div>`) +
+    sec('folders mixing albums', d.mixed, 'none', m => `<div class="d">${esc(m.folder)} <small>${m.tracks} tracks · ${m.albums} albums · ${m.kind}</small>` + m.groups.slice(0, 12).map(g => `<br><small>${esc(g.artist)} — ${esc(g.album)} (${g.tracks}) → ${esc(g.target)}</small>`).join('') + '</div>');
+}
+// missing tags and covers: one area. Tag fields as chips; the cover chip also lists cover-art quality (missing / too small / not square), which used to be a separate check.
+const MF = {title: 'title', artist: 'artist', album: 'album', albumartist: 'album artist', track: 'track no.', year: 'year', genre: 'genre', cover: 'cover'};
+function drawMeta(el, D, id, tok) {
+  const m = D.metadata, cv = D.covers, cn = cv.counts.items, n = f => (m.counts[f] || 0) + (f === 'cover' ? cn : 0);
+  const f = MF[S.field] ? S.field : (Object.keys(MF).find(k => n(k)) || 'title'), groups = (m.groups[f] || []);
+  let h = headline(m.with_gaps + cn, 'nothing missing') + `<div class="shelp">${m.total} tracks; ${m.with_gaps} have something missing${cn ? `; ${cn} album cover${cn > 1 ? 's' : ''} missing, too small or not square` : ''}.</div>` +
+    `<div class="wbar sbar" role="radiogroup" aria-label="what is missing">${Object.keys(MF).map(k => `<label class="chip${k === f ? ' on' : ''}"><input type="radio" name="mf" value="${k}"${k === f ? ' checked' : ''}>${MF[k]} <b class="n">${n(k)}</b></label>`).join('')}</div>`;
+  h += groups.length ? `<div class="d"><b>${m.counts[f]} tracks without ${MF[f]}</b> <small>by folder</small></div>` + groups.slice(0, 300).map(g => `<div class="d">${esc(g.dir)} <small>${g.tracks.length} tracks</small></div>`).join('') + more(groups.length, 300, `rune check metadata --field ${f} --all`) : empty(`no track is missing a ${MF[f]}`);
+  if (f === 'genre') h += `<div class="d"><small>${m.counts.genre ? 'Artists without a genre, with suggestions to accept, are on the Genres page.' : ''}</small> <button class="sbtn" id="togn">open genres</button></div>`;
+  if (f === 'cover') h += `<div class="d"><b>cover quality (${cn})</b> <small>an album folder's cover is missing, under 500 px, or not square</small></div>` + (cn ? itemsHtml(cv, 'covers') : empty('every album has a good cover'));
+  el.innerHTML = h;
+  el.querySelectorAll('input[name=mf]').forEach(r => r.onchange = () => { S.field = r.value; drawMeta(el, D, id, tok); const c = el.querySelector('input[name=mf]:checked'); if (c) c.focus(); });
+  const b = $('togn'); if (b) b.onclick = () => sGo('genres');
+}
+// in-page apply (#92): accept / edit / skip, then apply accepted. The server re-runs the check and applies only what is still suggested.
+const ikey = i => [i.where, i.what, i.suggest].join(' | ');
+async function scAfter(j, what, id, tok) {
+  if (j.batches) SC.batches = j.batches;
+  SC.msg = j.ok === false ? 'could not ' + what + ': ' + j.error : what + ': ' + (j.written !== undefined ? j.written + ' file(s) written' + (j.problems && j.problems.length ? ', ' + j.problems.length + ' refused (' + j.problems.slice(0, 3).map(p => p.reason).join('; ') + ')' : '') : j.removed !== undefined ? j.removed + ' removed' : j.dismissed + ' skipped');
+  SC.data = {}; SC.acc = {}; await sCheck(id, tok); if (j.ok !== false && j.written !== undefined) reloadLib();
+}
+const scDo = async (path, body, what, id, tok) => { let j; try { j = await sPost('/api/check/' + path, body); } catch (e) { j = {ok: false, error: String(e.message || e)}; } return scAfter(j, what, id, tok); };
+function journalHtml() {
+  const bs = SC.batches || [], fmt = b => { const s = b.batch.slice(6); return `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6, 8)} ${s.slice(9, 11)}:${s.slice(11, 13)}`; };
+  return `<div class="jr"><b>journal</b> <small>every applied tag change is journalled and can be undone here; cleanup.json edits are listed in the message after they are made.</small>` +
+    (bs.length ? bs.map(b => `<div class="jl${b.undone ? ' u' : ''}"><code>${esc(fmt(b))}</code> ${b.changes} change${b.changes > 1 ? 's' : ''} ${b.undone ? '<span>↶ undone</span>' : `<button class="sbtn" data-undo="${esc(b.batch)}">undo</button>`}</div>`).join('') : '<div class="jl u">no changes applied from this page yet</div>') + '</div>';
+}
+function drawAct(el, D, id, tok) {
+  const kind = CHECKS[id].kinds[0], d = D[kind], items = d.items.slice(0, 400), keys = items.map(ikey), after = (j, w) => scAfter(j, w, id, tok), post = (p, b, w) => scDo(p, b, w, id, tok);
+  el.innerHTML = `<div class="scmsg" role="status">${esc(SC.msg)}</div>` + journalHtml() + '<div class="d" id="actbar"></div><div id="actrows"></div>';
+  el.querySelectorAll('[data-undo]').forEach(b => b.onclick = () => post('undo', {batch: b.dataset.undo}, 'undo'));
+  const bar = $('actbar'), mk = (t, f) => { const b = document.createElement('button'); b.className = 'sbtn'; b.textContent = t; b.onclick = f; return b; };
+  bar.append(Object.assign(document.createElement('span'), {className: 'sline', textContent: items.length ? `${d.items.length} to look at` : '✓ nothing found'}), ' ');
+  if (d.dismissed) bar.append(mk(`show ${d.dismissed} skipped`, async () => { try { await sPost('/api/check/restore', {kind}); } catch (e) {} SC.msg = ''; SC.data = {}; sCheck(id, tok); }));
+  if (kind === 'titles' && items.length) {
+    const nacc = () => keys.filter(k => SC.acc[k]).length, ap = mk('', () => { if (nacc()) post('apply/titles', {items: keys.filter(k => SC.acc[k]).map(k => ({key: k, value: SC.val[k] ?? items[keys.indexOf(k)].new}))}, 'applied'); });
+    const lab = () => { ap.textContent = `apply ${nacc()} accepted`; ap.disabled = !nacc(); };
+    bar.append(mk('accept all', () => { keys.forEach(k => SC.acc[k] = 1); drawAct(el, D, id, tok); }), mk('accept none', () => { SC.acc = {}; drawAct(el, D, id, tok); }), ap); lab();
+  }
+  const rows = $('actrows');
+  if (!items.length) rows.innerHTML = empty('nothing found');
   items.forEach((i, n) => {
     const k = keys[n], row = document.createElement('div'); row.className = 'd';
-    const head = document.createElement('div'); head.innerHTML = `<small>${esc(i.kind)}</small> <b>${esc(i.where)}</b><br>${esc(i.what)}`; row.append(head);
-    if (clKind === 'titles') {
-      const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = !!clAcc[k]; cb.onchange = () => { clAcc[k] = cb.checked ? 1 : 0; drawAct(d, el); };
-      const tx = document.createElement('input'); tx.type = 'text'; tx.value = clVal[k] ?? i.new; tx.style.cssText = 'width:55%;margin:0 8px;background:#0006;border:1px solid #fff3;color:var(--fg);padding:2px 6px;font:inherit'; tx.oninput = () => { clVal[k] = tx.value; if (!clAcc[k]) { clAcc[k] = 1; cb.checked = true; } };
-      const lab = document.createElement('label'); lab.append(cb, ' accept'); row.append(lab, tx, mk('skip', async () => clAfter(await clPost('dismiss', {kind: 'titles', keys: [k]}), 'skipped')));
-      if (i.files.length > 1) { const sm = document.createElement('small'); sm.textContent = ` ${i.files.length} tracks`; row.append(sm); }
-    } else if (clKind === 'tracknumbers') {
-      const o = i.kind === 'order', ol = document.createElement('div'); ol.innerHTML = i.changes.slice(0, 40).map(c => `<small>${c.track}. ${esc(c.file.split('/').pop())}</small>`).join('<br>') + (i.changes.length > 40 ? `<br><small>… ${i.changes.length - 40} more</small>` : '');
-      if (o) { const w = document.createElement('div'); w.textContent = 'guessed from file order: check the list before applying'; w.style.color = 'var(--warn)'; row.append(w); }
+    row.innerHTML = `<small>${esc(i.kind)}</small> <b>${esc(i.where)}</b><br>${esc(i.what)}`;
+    if (kind === 'titles') {
+      const lab = document.createElement('label'), cb = document.createElement('input'), tx = document.createElement('input');
+      cb.type = 'checkbox'; cb.checked = !!SC.acc[k]; cb.onchange = () => { SC.acc[k] = cb.checked ? 1 : 0; drawAct(el, D, id, tok); };
+      tx.type = 'text'; tx.value = SC.val[k] ?? i.new; tx.setAttribute('aria-label', 'new title'); tx.oninput = () => { SC.val[k] = tx.value; if (!SC.acc[k]) { SC.acc[k] = 1; cb.checked = true; const a = $('actbar').querySelector('button:last-child'); if (a) { const nn = keys.filter(x => SC.acc[x]).length; a.textContent = `apply ${nn} accepted`; a.disabled = !nn; } } };
+      lab.append(cb, ' accept'); row.append(document.createElement('br'), lab, tx, mk('skip', () => post('dismiss', {kind: 'titles', keys: [k]}, 'skipped')));
+      if (i.files.length > 1) row.append(Object.assign(document.createElement('small'), {textContent: ` ${i.files.length} tracks`}));
+    } else if (kind === 'tracknumbers') {
+      const o = i.kind === 'order', ol = document.createElement('div');
+      ol.innerHTML = i.changes.slice(0, 40).map(c => `<small>${c.track}. ${esc(c.file.split('/').pop())}</small>`).join('<br>') + (i.changes.length > 40 ? `<br><small>… ${i.changes.length - 40} more</small>` : '');
+      if (o) { const w = document.createElement('div'); w.className = 'warn'; w.textContent = '⚠ guessed from file order: check the list before applying'; row.append(w); }
       row.append(ol);
-      row.append(mk('apply numbers', async () => { if (o && !confirm(`These ${i.changes.length} numbers are a guess from file order.\nWrite them into the files of ${i.where}?`)) return; clAfter(await clPost('apply/tracknumbers', {where: i.where, confirm: o}), 'applied'); }), mk('skip', async () => clAfter(await clPost('dismiss', {kind: 'tracknumbers', keys: [k]}), 'skipped')));
+      const ap = mk('apply numbers', () => o ? askInline(ap, `These ${i.changes.length} numbers are a guess from file order. Write them into the files of ${i.where}?`, 'yes, write', () => post('apply/tracknumbers', {where: i.where, confirm: true}, 'applied')) : post('apply/tracknumbers', {where: i.where, confirm: false}, 'applied'));
+      row.append(ap, mk('skip', () => post('dismiss', {kind: 'tracknumbers', keys: [k]}, 'skipped')));
     } else {
-      const sg = document.createElement('div'); sg.innerHTML = `<small>→ ${esc(i.suggest)}</small>`; row.append(sg);
-      if (i.rule && i.removable !== false) row.append(mk('remove this rule', async () => { if (confirm(`Remove from cleanup.json: ${i.where}?`)) clAfter(await clPost('apply/rules', {key: k}), 'removed'); }));
-      row.append(mk('skip', async () => clAfter(await clPost('dismiss', {kind: 'rules', keys: [k]}), 'skipped')));
+      row.append(Object.assign(document.createElement('div'), {innerHTML: `<small>→ ${esc(i.suggest)}</small>`}));
+      if (i.rule && i.removable !== false) { const rm = mk('remove this rule', () => askInline(rm, `Remove from cleanup.json: ${i.where}?`, 'yes, remove', () => post('apply/rules', {key: k}, 'removed'))); row.append(rm); }
+      row.append(mk('skip', () => post('dismiss', {kind: 'rules', keys: [k]}, 'skipped')));
     }
-    el.append(row);
+    rows.append(row);
   });
-  if (!items.length) el.insertAdjacentHTML('beforeend', '<div class="empty">nothing found</div>');
-  if (d.items.length > 400) el.insertAdjacentHTML('beforeend', `<div class="d"><small>${d.items.length - 400} more: apply these, then reopen</small></div>`);
+  if (d.items.length > 400) rows.insertAdjacentHTML('beforeend', `<div class="d"><small>${d.items.length - 400} more: apply these, then run the check again</small></div>`);
 }
-let clErr = '';
-async function loadCl() {
-  clErr = ''; const k = clKind; drawCl();
-  if (!clData[k]) { try { const r = await fetch('/api/check/' + k); if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'the server said no'); clData[k] = await r.json(); } catch (e) { clErr = String(e.message || e); } }
-  if (k === clKind) drawCl();
+
+// ---- Genres: the vocabulary and what has none. Per artist / album / song genres stay in the right-click editor (#81).
+const GN = {st: null, md: null, msg: '', renaming: null};
+async function gnLoad(quiet, tok) {
+  const t = tok || S.tok;
+  if (!quiet) RL.show($('gnbody'), RL.busy('loading genres…'));
+  try { const [st, md] = await Promise.all([sGet('/api/genres'), scFetch('metadata', true)]); GN.st = st; GN.md = md; }
+  catch (e) { if (live(t) && $('gnbody')) RL.show($('gnbody'), RL.err('could not load the genres', {hint: String(e.message || e), retry: true}), () => gnLoad(false, t)); return; }
+  if (live(t)) gnDraw();
 }
-$('clbtn').onclick = async () => { $('cl').classList.add('show'); clData = {}; clMsg = ''; clVal = {}; try { clBatches = (await (await fetch('/api/check/batches')).json()).batches; } catch (e) {} loadCl(); };
-$('clclose').onclick = () => $('cl').classList.remove('show');
-// import new music (#84): check = read-only proposal; import rescans on the server, copies/moves, writes tag fixes (journalled)
-let ipPlan = null;
-const ipPost = (act, body) => fetch('/api/import/' + act, {method: 'POST', body: JSON.stringify(body)}).then(async r => ({ok: r.ok, d: await r.json()}));
-function drawIp() {
-  const p = ipPlan, el = $('ipres'); if (!p) { el.textContent = ''; return; }
-  el.innerHTML = p.albums.map((a, i) => {
-    const part = $('ippartial').checked, done = a.status === 'already imported' || (a.status === 'incomplete' && !part);
-    return `<div class="al"><label><input type="checkbox" data-a="${i}" ${done ? '' : 'checked'} ${done ? 'disabled' : ''}> <b>${esc(a.artist)} / ${esc(a.album)}</b></label> <small>${a.year || ''} · ${a.tracks.length} tracks · ${esc(a.status)}${a.multi_disc ? ' · multi-disc' : ''}${a.cover ? ' · cover found' : ''}</small>` +
-      a.issues.map(x => `<div class="iss">⚠ ${esc(x)}</div>`).join('') +
-      a.tracks.map((t, j) => `<div class="tr"><label><input type="checkbox" data-a="${i}" data-t="${j}" ${t.status === 'new' && !(a.status === 'incomplete' && !part) ? 'checked' : 'disabled'}> ${esc(t.dest.split('/').slice(2).join('/') || t.dest)}</label> <small class="${t.status === 'new' ? '' : 'bad'}">${t.status === 'new' ? '' : esc(t.status) + ' '}${esc(t.note)}</small>` + (Object.keys(t.changes).length ? `<div class="chg">tag fixes: ${Object.entries(t.changes).map(([k, v]) => esc(k) + ' → ' + esc(v)).join(' · ')}</div>` : '') + '</div>').join('') + '</div>';
-  }).join('') || '<div class="empty">no audio files found there</div>';
-  const n = p.albums.reduce((s, a) => s + (a.status === 'incomplete' && !$('ippartial').checked ? 0 : a.tracks.filter(t => t.status === 'new').length), 0);
-  $('ipst').textContent = `${p.files} files in ${p.albums.length} albums · ${n} ready to import`; $('ipgo').disabled = !n;
+function sGenres(el, tok) {
+  el.innerHTML = `<p class="sintro">The genres the phone shows, and the songs and artists that have none yet. Changing the genres of one artist, album or song is in the right-click menu of the collection.</p><div id="gnbody" class="sres"></div>`;
+  gnLoad(false, tok);
 }
-$('impbtn').onclick = () => { $('ip').classList.add('show'); $('ippath').focus(); };
-$('ippartial').onchange = drawIp;
-$('ipclose').onclick = () => $('ip').classList.remove('show');
-$('ipscan').onclick = async () => {
-  $('ipst').textContent = ''; $('ipgo').disabled = true; ipPlan = null; drawIp(); RL.show($('ipres'), RL.busy('looking through the folder…'));
-  let r; try { r = await ipPost('scan', {path: $('ippath').value}); } catch (e) { r = {ok: false, d: {error: String(e.message || e)}}; }
-  if (!r.ok) return RL.show($('ipres'), RL.err('could not check that folder', {hint: r.d.error, retry: true}), () => $('ipscan').click());
-  ipPlan = r.d; drawIp();
-};
-$('ippath').onkeydown = e => { if (e.key === 'Enter') $('ipscan').click(); };
-$('ipgo').onclick = async () => {
-  const albums = [], skip = {};
-  ipPlan.albums.forEach((a, i) => {
-    const on = [...document.querySelectorAll(`#ipres input[data-a="${i}"][data-t]`)].filter(c => !c.disabled);
-    if (!on.some(c => c.checked)) return; albums.push(a.key);
-    const off = on.filter(c => !c.checked).map(c => a.tracks[c.dataset.t].src); if (off.length) skip[a.key] = off;
-  });
-  const mv = !$('ipcopy').checked;
-  if (!albums.length || !confirm(`${mv ? 'Move' : 'Copy'} ${albums.length} album(s) into the library and write the proposed tag fixes into the library copies?`)) return;
-  $('ipgo').disabled = true;
-  const {ok, d} = await ipPost('apply', {path: $('ippath').value, albums, skip, move: mv, allow_partial: $('ippartial').checked}); if (!ok) { $('ipst').textContent = d.error; return; }
-  for (;;) {
-    await new Promise(r => setTimeout(r, 600)); const j = await (await fetch('/api/import/progress')).json();
-    if (j.state === 'running') { RL.show($('ipst'), RL.busy('importing ' + (j.current || ''), {n: j.done, of: j.total})); continue; }
-    const r = j.result; $('ipst').textContent = `imported ${r.done}, skipped ${r.skipped}${r.held.length ? ', held back ' + r.held.length : ''}, ${r.errors.length} errors · batch ${r.batch} (undo: rune import --undo ${r.batch} --apply)`;
-    if (r.errors.length) $('ipres').innerHTML = r.errors.map(e => `<div class="al bad">${esc(e.dest || e.src)}: ${esc(e.error)}</div>`).join('') + $('ipres').innerHTML; else { ipPlan = null; $('ipres').innerHTML = '<div class="empty">done. The library has been rescanned.</div>'; }
-    reloadLib(); break;
-  }
-};
-$('ckclose').onclick = () => $('ck').classList.remove('show');
+function gnDraw() {
+  const el = $('gnbody'); if (!el) return; const st = GN.st, md = GN.md, u = st.usage, voc = st.vocabulary, wl = (md.genre_worklist || []).slice(0, 200);
+  el.innerHTML = `<div class="scmsg" role="status">${esc(GN.msg)}</div>
+  <section class="scard" aria-labelledby="hg1"><h3 id="hg1">vocabulary (${voc.length})</h3><div class="shelp">Songs per genre. Renaming into an existing genre merges the two.</div>
+    <div class="gnv">${voc.map(g => GN.renaming === g ? `<span class="chip"><input type="text" id="gnrn" value="${esc(g)}" aria-label="new name for ${esc(g)}" maxlength="40"><button class="sbtn" data-ok="${esc(g)}">rename</button><button class="sbtn" data-no="1">cancel</button></span>` : `<span class="chip">${esc(g)} <small>${u.genres[g] || 0}</small><button class="sbtn" data-rn="${esc(g)}" aria-label="rename ${esc(g)}">rename</button></span>`).join('') || empty('the vocabulary is empty')}</div>
+    <div class="srow"><input id="genew" class="sinp" type="text" placeholder="new genre, e.g. bluegrass" maxlength="40" aria-label="new genre for the vocabulary" style="flex:0 1 260px"><button id="geadd" class="sbtn">add genre</button></div></section>
+  <section class="scard" aria-labelledby="hg2"><h3 id="hg2">no genre</h3><div class="shelp">${u.none ? `${u.none} songs from ${u.artists_none.length} artists have no genre. Pick an artist to set it.` : '✓ every song has a genre'}</div>
+    <div class="gnv">${u.artists_none.slice(0, 400).map(a => `<a class="chip" tabindex="0" role="button" data-ar="${esc(a.artist)}">${esc(a.artist)} · ${a.tracks}</a>`).join('')}</div>
+    ${u.artists_none.length > 400 ? `<div class="shelp">${u.artists_none.length - 400} more artists not shown.</div>` : ''}</section>
+  <section class="scard" aria-labelledby="hg3"><h3 id="hg3">suggestions (${md.genre_worklist.length})</h3>${wl.length ? `<div class="shelp">Artists without a genre entry. Songs still get genres from their own tags; accepting pins the artist's genres. <button class="sbtn" id="gall">accept all suggestions</button></div>` + wl.map((g, i) => `<div class="d"><b>${esc(g.artist)}</b> <small>${g.tracks} tracks · ${esc(Object.entries(g.raw).map(([k, v]) => k + ' ' + v).join(', ') || 'no tags')}</small><br>` + (md.genre_vocabulary || []).map(v => `<label><input type="checkbox" data-i="${i}" value="${esc(v)}"${g.suggested.includes(v) ? ' checked' : ''}> ${esc(v)}</label> `).join('') + ` <button class="sbtn" data-acc="${i}">accept</button></div>`).join('') : empty('no suggestions: every artist has a genre entry')}</section>`;
+  el.querySelectorAll('[data-rn]').forEach(b => b.onclick = () => { GN.renaming = b.dataset.rn; gnDraw(); $('gnrn').focus(); $('gnrn').select(); });
+  el.querySelectorAll('[data-no]').forEach(b => b.onclick = () => { GN.renaming = null; gnDraw(); });
+  el.querySelectorAll('[data-ok]').forEach(b => b.onclick = async () => { const from = b.dataset.ok, to = $('gnrn').value.trim(); GN.renaming = null; if (to && to !== from) await gnApi('/api/genres/vocab', {rename: {from, to}}, `renamed ${from} to ${to}`); else gnDraw(); });
+  if ($('gnrn')) $('gnrn').onkeydown = e => { if (e.key === 'Enter') el.querySelector('[data-ok]').click(); if (e.key === 'Escape') { e.stopPropagation(); el.querySelector('[data-no]').click(); } };
+  $('geadd').onclick = async () => { const v = $('genew').value.trim(); if (v) await gnApi('/api/genres/vocab', {add: v}, `added ${v.toLowerCase()}`); };
+  $('genew').onkeydown = e => { if (e.key === 'Enter') $('geadd').click(); };
+  el.querySelectorAll('[data-ar]').forEach(a => { const go = () => openGenreEditor({mode: 'artist', artist: a.dataset.ar}); a.onclick = go; a.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }; });
+  const pick = i => ({[wl[i].artist]: [...el.querySelectorAll(`input[data-i="${i}"]:checked`)].map(c => c.value)});
+  el.querySelectorAll('[data-acc]').forEach(b => b.onclick = () => gnApi('/api/genres/accept', {artists: pick(+b.dataset.acc)}, 'saved: the phone gets it on the next sync'));
+  if ($('gall')) $('gall').onclick = () => gnApi('/api/genres/accept', {artists: Object.assign({}, ...wl.filter(g => g.suggested.length).map(g => ({[g.artist]: g.suggested})))}, 'saved: the phone gets it on the next sync');
+}
+async function gnApi(path, body, msg) {
+  try { await sPost(path, body); GN.msg = msg; } catch (e) { GN.msg = 'could not do that: ' + (e.message || e); gnDraw(); return; }
+  try { await reloadLib(); } catch (e) {}
+  await gnLoad(true);
+}
+
+// ---- Appearance: the theme picker. Applied live; remembered on the server (web-settings.json) and in localStorage for the first paint.
+async function sAppearance(el, tok) {
+  el.innerHTML = '<p class="sintro">The look of the page. The choice is remembered.</p><div id="thl" class="sres"></div><div class="scmsg" id="thst" role="status"></div>';
+  if (!SW.loaded) { RL.show($('thl'), RL.busy('loading the themes…')); try { Object.assign(SW, await sGet('/api/settings'), {loaded: true}); } catch (e) { if (live(tok)) RL.show($('thl'), RL.err('could not load the themes', {hint: String(e.message || e), retry: true}), () => sAppearance(el, tok)); return; } if (!live(tok)) return; }
+  $('thl').innerHTML = `<div class="themes" role="radiogroup" aria-label="theme">${SW.themes.map(n => `<label class="theme${n === SW.theme ? ' on' : ''}"><input type="radio" name="theme" value="${esc(n)}"${n === SW.theme ? ' checked' : ''}><span class="sw" data-sw="${esc(n)}"></span><span class="tn"><b>${esc(n)}</b><small>${n === SW.theme ? 'in use' : 'use this theme'}</small></span><span class="tk" aria-hidden="true">✓</span></label>`).join('')}</div>`;
+  $('thl').querySelectorAll('input').forEach(r => r.onchange = () => chooseTheme(r.value));
+  $('thl').querySelectorAll('.sw').forEach(async s => { try { const t = await sGet('/api/theme?name=' + encodeURIComponent(s.dataset.sw)); s.style.background = t.bg || ''; s.innerHTML = ['accent', 'accent2', 'fg', 'muted'].map(k => `<i style="background:${esc(t[k] || 'transparent')}"></i>`).join(''); } catch (e) {} });
+}
+async function chooseTheme(name) {
+  const st = () => $('thst'); if (st()) st().textContent = '';
+  try { await applyTheme(name); } catch (e) { if (st()) RL.show(st(), RL.err('could not apply ' + name, {hint: String(e.message || e), retry: true}), () => chooseTheme(name)); return; }
+  SW.theme = name; lsSet('rune.theme', name);
+  document.querySelectorAll('.theme').forEach(l => { const on = l.querySelector('input').value === name; l.classList.toggle('on', on); l.querySelector('small').textContent = on ? 'in use' : 'use this theme'; });
+  try { await sPost('/api/settings', {theme: name}); if (st()) st().textContent = `✓ ${name} is in use and remembered`; }
+  catch (e) { if (st()) RL.show(st(), RL.err(`${name} is in use here, but could not be remembered on the server`, {hint: String(e.message || e), retry: true}), () => chooseTheme(name)); }
+}
+
+Object.assign(DRAW, {meta: drawMeta, albumartists: drawAA, duplicates: drawDupes, albums: drawAlbums, titles: drawAct, tracknumbers: drawAct, rules: drawAct});
+
 $('tabc').onclick = () => setView('collection'); $('tabp').onclick = () => setView('playlists');
 document.querySelectorAll('header .tabs a').forEach(a => a.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); a.click(); } });
 async function openPl(name) {
@@ -1102,10 +1393,6 @@ function paintDevBtn() {
 }
 function openDev() { devOpen = true; $('dev').classList.add('show'); paintDevBtn(); }
 function closeDev() { devOpen = false; reveal = null; $('dev').classList.remove('show'); paintDevBtn(); }
-const mgOpen = on => { $('mgd').classList.toggle('open', on); $('mgbtn').setAttribute('aria-expanded', on); };
-$('mgbtn').onclick = e => { e.stopPropagation(); mgOpen(!$('mgd').classList.contains('open')); };
-$('mgmenu').onclick = () => mgOpen(false);
-document.addEventListener('click', () => mgOpen(false));
 $('devbtn').onclick = () => { if (devOpen) return closeDev(); openDev(); renderDev(); loadDevs(true); };
 $('devx').onclick = closeDev;
 $('devref').onclick = async () => {
