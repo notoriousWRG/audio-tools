@@ -203,20 +203,7 @@
   #clbox h2 { margin: 0; padding: 14px 18px 2px; font-weight: 300; font-size: 24px; } #clbox .sub { padding: 0 18px 8px; color: var(--muted); font-size: 14px; }
   #cltabs { padding: 0 18px 8px; display: flex; flex-wrap: wrap; gap: 6px; } #cltabs a { cursor: pointer; padding: 3px 10px; border: 1px solid var(--line); color: var(--muted); font-size: 14px; } #cltabs a.on { color: var(--fg); border-color: var(--accent); }
   #clbox.wide { width: min(1180px, 96vw); } #clres.wnt { padding: 0 18px 8px; }
-  .wbar { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; padding: 6px 0 10px; position: sticky; top: 0; background: var(--surface); z-index: 2; border-bottom: 1px solid var(--tint-2); }
-  .wbar input, .wbar select { width: auto; background: #000a; border: 1px solid var(--line); color: var(--fg); padding: 3px 8px; font: inherit; } .wbar input[type=search] { width: 200px; } .wbar input[type=checkbox] { width: auto; margin-right: 4px; }
-  .wbar label { color: var(--muted); font-size: 13px; cursor: pointer; } .wbar .wn { color: var(--muted); font-size: 13px; margin-left: auto; }
-  .wbar button { background: none; border: 1px solid var(--line); color: var(--fg); padding: 2px 10px; font: inherit; cursor: pointer; }
-  .wsum { padding: 8px 0 4px; } .wsum small { color: var(--muted); }
-  .wr { display: grid; grid-template-columns: minmax(0, 1fr) 64px minmax(0, 27%) 150px; gap: 0 12px; align-items: baseline; padding: 3px 8px; border-bottom: 1px solid var(--tint); }
-  .wr:hover { background: var(--tint); } .wr.ctx { background: #8a7cf533; }
-  .wr.ar { background: #ffffff0d; margin-top: 8px; border-bottom: 1px solid var(--line); font-size: 15px; cursor: pointer; } .wr.ar b { font-weight: 600; }
-  .wr.al { padding-left: 24px; cursor: pointer; } .wr.so { padding-left: 52px; color: #cfd6de; font-size: 13.5px; }
-  .wr .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .wr .nm small { color: var(--muted); } .wr .pl, .wr .ow { color: var(--muted); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .wr .tw { color: var(--muted); display: inline-block; width: 14px; } .wr .ct { color: var(--muted); font-size: 13px; text-align: right; }
-  .wch { display: inline-block; font-size: 11.5px; padding: 0 7px; border: 1px solid var(--line); border-radius: 9px; color: var(--muted); white-space: nowrap; }
   .wch.yt { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 53%, transparent); } .wch.fin { color: var(--accent); border-color: var(--accent); } .wch.have { color: var(--info); border-color: color-mix(in srgb, var(--info) 40%, transparent); } .wch.va { color: var(--muted); }
-  .wr.hid { display: none; } .wmore { padding: 10px 0; }
   #clres { overflow-y: auto; flex: 1; padding: 0 18px 8px; font-size: 14px; } #clres .d { padding: 5px 0; border-bottom: 1px solid var(--tint); } #clres small { color: var(--muted); } #clres .best { color: var(--accent); }
   #clclose { align-self: flex-end; margin: 0 18px 14px; background: none; border: 1px solid var(--line); color: var(--muted); padding: 5px 14px; font: inherit; cursor: pointer; }
   #ip { position: fixed; inset: 0; background: var(--scrim); z-index: 20; display: none; align-items: center; justify-content: center; } #ip.show { display: flex; }
@@ -285,16 +272,90 @@
   #gebody input[type=text] { background: #000a; border: 1px solid var(--line); color: var(--fg); padding: 4px 8px; font: inherit; border-radius: 6px; width: 160px; }
   #gebody .pv { padding: 8px 0; } #gebody .pv div { font-size: 13px; color: var(--muted); } #gebody .pv code { color: var(--fg); }
   /* YouTube import (#105): the import panel, the right-click menu, the find-music page */
-  body.fv main { display: none; } #find { display: none; flex: 1; min-height: 0; flex-direction: column; padding: 8px 28px 0; } body.fv #find { display: flex; }
-  #fbar { display: flex; gap: 10px; align-items: center; padding: 0 0 10px; } #fbar input { background: #0008; border: 1px solid var(--line); color: var(--fg); padding: 7px 10px; font: inherit; width: 320px; }
-  #fbar button, #ytbox button, #ytpill button, #yabox button, #yapill button { background: none; border: 1px solid var(--line); color: var(--fg); padding: 4px 14px; font: inherit; cursor: pointer; } #fbar button:hover, #ytbox button:hover:not(:disabled) { border-color: var(--accent2); }
-  #ytbox button.go, #fbar button.go, .fimp { background: linear-gradient(90deg, var(--accent), var(--accent2)) !important; border: 0 !important; color: #fff !important; } #ytbox button:disabled { opacity: .4; cursor: default; }
-  #fmsg { color: var(--muted); font-size: 14px; } #fmsg.err, .yterr { color: var(--bad); }
-  #fcols { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1.4fr 1.8fr; gap: 18px; } #fcols .col h2 { font-size: 24px; }
-  #ftypes { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 14px 8px; } #ftypes a { cursor: pointer; padding: 1px 10px; border: 1px solid var(--line); color: var(--muted); font-size: 13px; border-radius: 99px; } #ftypes a.on { color: var(--fg); border-color: var(--accent); }
-  #fcols .it { cursor: pointer; } #fcols .it small { display: block; } #fcols .it .wch { white-space: nowrap; margin-top: 2px; } #ftr .it .wch { flex: none; } #fcols .it .t { white-space: normal; } #fcols .it .t b { font-weight: 600; }
-  #fhead { padding: 0 14px 8px; } #fhead .ti { font-size: 18px; } #fhead select { background: #000a; border: 1px solid var(--line); color: var(--fg); padding: 3px 8px; font: inherit; max-width: 100%; margin-top: 6px; }
-  .fimp { border: 0; padding: 2px 10px; font: inherit; font-size: 13px; cursor: pointer; white-space: nowrap; color: #fff; } #fhead .fimp { padding: 5px 14px; font-size: 15px; margin-top: 8px; }
+  /* Find music (#125, Layout A "wishlist home"): same frame as Collection/Playlists. A pinned playlist filter at a fixed width on the left, the wishlist or the artist page in the main
+     area, and a bottom bar for imports in flight. Nothing here sizes itself to its content: the list column, the status column and the bottom bar keep their size. */
+  body.fv main { display: none; }
+  #find { --listw: 280px; --stripw: 44px; display: none; flex: 1; min-height: 0; position: relative; grid-template-columns: var(--listw) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; gap: var(--s4); padding: 8px 28px 0; }
+  body.fv #find { display: grid; }
+  #fstrip { display: none; } #flist, #fmain { min-width: 0; } #flist h2 { font-size: 20px; padding: 8px 14px 4px; }
+  #fpl .it { cursor: pointer; } #fpl .it .t { min-width: 0; } #fpl .it .cnt { flex: none; min-width: 3ch; text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; } #fpl .it.sel .cnt { color: #fffc; }
+  #fpl .it.sel .t { font-weight: 600; } #fpl .it.sel .t::before { content: "▸ "; } #fpl .it.zero .t { color: var(--muted); } #fpl .it.sel.zero .t { color: #fff; } #fpl .sepl { border-top: 1px solid var(--tint-2); margin: var(--s1) 0; }
+  #fpl .it:focus-visible, #fpl .it:focus { outline: 2px solid var(--accent2); outline-offset: -2px; }
+  #fmain { display: flex; flex-direction: column; min-height: 0; background: var(--panel); }
+  #fbar { display: flex; gap: var(--s2); align-items: center; padding: var(--s3) var(--s3) 0; min-height: 52px; }
+  #fbar input { background: #0008; border: 1px solid var(--line); color: var(--fg); padding: 7px 10px; font: inherit; width: 340px; flex: 0 1 340px; min-width: 0; border-radius: var(--radius); }
+  #fbar button { background: none; border: 1px solid var(--line); color: var(--fg); padding: 5px 14px; font: inherit; cursor: pointer; border-radius: var(--radius); flex: none; } #fbar button:hover { border-color: var(--accent2); }
+  #fbar button.go { background: linear-gradient(90deg, var(--accent), var(--accent2)); border: 0; color: #fff; }
+  #fbar #fback { visibility: hidden; } #find[data-mode=search] #fbar #fback { visibility: visible; }
+  #fbar :focus-visible, #find button:focus-visible, #find input:focus-visible, #find select:focus-visible, #find [tabindex]:focus-visible, #fcrumb a:focus-visible { outline: 2px solid var(--accent2); outline-offset: 2px; }
+  #fmsg { color: var(--muted); font-size: 14px; flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #fmsg.err, .yterr { color: var(--bad); }
+  #fcrumb { display: flex; align-items: baseline; gap: var(--s2); padding: 4px 14px 2px; min-height: 40px; font-size: 18px; color: var(--muted); white-space: nowrap; overflow: hidden; }
+  #fcrumb span, #fcrumb a { flex: none; } #fcrumb .here, #fcrumb .mid { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; } #fcrumb a { cursor: pointer; } #fcrumb a:hover { color: var(--fg); }
+  #fcrumb .sep { opacity: .6; } #fcrumb .here { color: var(--fg); font-family: var(--font-display); font-size: 24px; }
+  #find[data-mode=wish] #fartist { display: none; } #find[data-mode=search] #fwish { display: none; }
+  #fwish, #fartist { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  #wsum { display: flex; align-items: center; gap: var(--s3); padding: 0 var(--s3) var(--s2); height: 48px; } #wsum .sm { flex: 1; min-width: 0; } #wsum small { color: var(--muted); display: block; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #wsum button { flex: none; background: linear-gradient(90deg, var(--accent), var(--accent2)); border: 0; color: #fff; padding: 5px 14px; font: inherit; cursor: pointer; border-radius: var(--radius); } #wsum button:disabled { opacity: .4; cursor: default; }
+  /* the filter chips: radio groups (Show, Ownership, Browse), a Sort select, a toggle and a button. The check mark's room is always reserved, so choosing never moves a neighbour. */
+  .wbar { position: static; display: flex; flex-wrap: wrap; gap: var(--s2) var(--s3); align-items: center; padding: var(--s1) var(--s3) var(--s2); background: transparent; border-bottom: 1px solid var(--tint-2); }
+  .wbar input[type=search] { width: 220px; background: #0008; border: 1px solid var(--line); color: var(--fg); padding: 4px 10px; font: inherit; border-radius: var(--radius); }
+  .wbar .cg { display: flex; align-items: center; gap: var(--s1); border: 0; margin: 0; padding: 0; min-width: 0; } .wbar .cg legend, .wbar .cl { float: left; padding: 0 var(--s1) 0 0; color: var(--muted); font-size: 13px; }
+  .wbar .chip, .wbar .cbtn { font-size: 13px; padding: 2px 10px 2px 4px; line-height: 1.5; position: relative; }
+  .wbar .chip::before, .wbar .cbtn::before { content: "✓"; display: inline-block; width: 1.1em; text-align: center; visibility: hidden; } .wbar .chip.on::before { visibility: visible; }
+  .wbar .cbtn { cursor: pointer; border: 1px solid var(--line); border-radius: 99px; background: none; color: var(--muted); font: inherit; font-size: 13px; padding-left: 10px; } .wbar .cbtn::before { display: none; } .wbar .cbtn:hover { border-color: var(--accent2); color: var(--fg); }
+  .wbar .chip input { position: absolute; opacity: 0; width: 1px; height: 1px; } .wbar .chip:focus-within { outline: 2px solid var(--accent2); outline-offset: 2px; }
+  .wbar select { background: #0008; border: 1px solid var(--line); color: var(--fg); padding: 2px 8px; font: inherit; font-size: 13px; border-radius: 99px; } .wbar .wn { color: var(--muted); font-size: 13px; margin-left: auto; font-variant-numeric: tabular-nums; }
+  #wlist { flex: 1; min-height: 0; overflow-y: auto; padding-bottom: 12px; } #wlist::-webkit-scrollbar, #fscroll::-webkit-scrollbar, #ftr::-webkit-scrollbar, #falb::-webkit-scrollbar { width: 8px; } #wlist::-webkit-scrollbar-thumb, #fscroll::-webkit-scrollbar-thumb, #ftr::-webkit-scrollbar-thumb, #falb::-webkit-scrollbar-thumb { background: var(--line); }
+  /* wishlist rows: artist > album > song. Wide: one line, fixed columns (name | count | playlists | chips | actions | status). Narrower than 1500px: the playlist text and the chips drop to a second line. */
+  .wr { display: grid; grid-template-columns: minmax(0, 1fr) 64px 132px 32px; grid-template-areas: "nm ct ac stc" "pl ch ch ch"; gap: 0 var(--s2); align-items: center; padding: 3px 8px 3px 8px; border-bottom: 1px solid var(--tint); }
+  .wr > .nm { grid-area: nm; } .wr > .ct { grid-area: ct; } .wr > .pl { grid-area: pl; } .wr > .ch { grid-area: ch; } .wr > .ac { grid-area: ac; } .wr > .stc { grid-area: stc; }
+  @media (min-width: 1500px) { .wr { grid-template-columns: minmax(0, 1fr) 72px minmax(0, 24%) 250px 150px 32px; grid-template-areas: "nm ct pl ch ac stc"; } }
+  .wr:hover { background: var(--tint); } .wr.ctx { background: #8a7cf533; } .wr:focus-visible { outline: 2px solid var(--accent2); outline-offset: -2px; }
+  .wr.ar { background: #ffffff0d; margin-top: 8px; border-bottom: 1px solid var(--line); font-size: 15px; cursor: pointer; } .wr.ar b { font-weight: 600; }
+  .wr.al { padding-left: 24px; cursor: pointer; } .wr.so { padding-left: 52px; color: #cfd6de; font-size: 13.5px; }
+  .wr .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .wr .nm small { color: var(--muted); } .wr .pl { color: var(--muted); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .wr .pl b { color: var(--fg); font-weight: 400; }
+  .wr .tw { color: var(--muted); display: inline-block; width: 14px; } .wr .ct { color: var(--muted); font-size: 13px; text-align: right; }
+  .wr .ch { display: flex; gap: var(--s1); justify-content: flex-end; overflow: hidden; white-space: nowrap; } .wr .ac { display: flex; gap: var(--s1); justify-content: flex-end; align-items: center; }
+  .wr .stc { width: 32px; height: 24px; display: flex; align-items: center; justify-content: center; } .wr .stc .ph { width: 28px; padding: 0; cursor: default; } .wr .stc .qs { display: inline-flex; width: 24px; height: 24px; align-items: center; justify-content: center; color: var(--accent2); cursor: default; }
+  .wr .stc.hasqs .ph { display: none; }
+  .wr .ac button { background: none; border: 1px solid var(--line); color: var(--fg); font: inherit; font-size: 12px; padding: 0 8px; cursor: pointer; border-radius: var(--radius); white-space: nowrap; min-height: 24px; } .wr .ac button:hover { border-color: var(--accent2); }
+  .wr .ac button.wx { padding: 0 6px; color: var(--muted); } .wr .ac button.wx:hover { color: var(--bad); }
+  .wch { display: inline-block; font-size: 11.5px; padding: 0 7px; border: 1px solid var(--line); border-radius: 9px; color: var(--muted); white-space: nowrap; }
+  /* artist page: albums as a grid (own scroll, fixed share of the height), the track list below it */
+  #fart { flex: 1; min-height: 0; overflow-y: auto; } #fart .it { cursor: pointer; align-items: flex-start; } #fart .it .t { white-space: normal; } #fart .it small { display: block; }
+  #fpage { flex: 1; min-height: 0; display: flex; flex-direction: column; } #fartist[data-sub=results] #fpage, #fartist[data-sub=page] #fart { display: none; }
+  #fpage > .ptop { display: flex; align-items: center; gap: var(--s3); padding: var(--s1) var(--s3) var(--s2); min-height: 40px; } #fpage .pn { flex: none; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  #ftypes { display: flex; flex-wrap: wrap; gap: 6px; flex: 1; } #ftypes a { cursor: pointer; padding: 1px 10px; border: 1px solid var(--line); color: var(--muted); font-size: 13px; border-radius: 99px; } #ftypes a:hover { border-color: var(--accent2); color: var(--fg); }
+  #ftypes a.on { color: #fff; border-color: transparent; background: linear-gradient(90deg, var(--accent), var(--accent2)); } #ftypes a.on::before { content: "✓ "; }
+  #falb { flex: 0 0 38%; min-height: 120px; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); grid-auto-rows: 96px; gap: var(--s2); align-content: start; padding: 0 var(--s3) var(--s2); }
+  #falb > .rl, #falb > .empty { grid-column: 1 / -1; grid-row: 1 / span 1; }
+  .acard { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--tint); cursor: pointer; overflow: hidden; min-width: 0; }
+  .acard:hover { border-color: var(--accent2); } .acard.sel { background: linear-gradient(90deg, var(--accent), var(--accent2)); border-color: transparent; color: #fff; } .acard.sel small { color: #fffc; }
+  .acard b { font-weight: 600; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } .acard small { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .acard .wch { align-self: flex-start; margin-top: auto; }
+  #ftracks { flex: 1; min-height: 0; display: flex; flex-direction: column; border-top: 1px solid var(--tint-2); }
+  #fhead { padding: var(--s2) var(--s3) var(--s1); min-height: 64px; } #fhead .ti { font-size: 18px; } #fhead .hr { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; margin-top: var(--s1); } #fhead select { background: #0008; border: 1px solid var(--line); color: var(--fg); padding: 3px 8px; font: inherit; max-width: 100%; border-radius: var(--radius); }
+  #ftr { flex: 1; min-height: 0; overflow-y: auto; padding-bottom: 12px; } #ftr .it { cursor: default; } #ftr .it .t { white-space: normal; } #ftr .it .wch { flex: none; }
+  .fimp { border: 0; padding: 2px 10px; font: inherit; font-size: 13px; cursor: pointer; white-space: nowrap; color: #fff; border-radius: var(--radius); } #fhead .fimp { padding: 4px 14px; font-size: 14px; }
+  #fhead .fimp.wadd:disabled { opacity: .6; }
+  /* bottom bar: what is importing now, how far, and how many wait. Always there at one fixed height (it says "nothing importing" when idle) so nothing moves when an import starts. */
+  #ibar { grid-column: 1 / -1; display: flex; align-items: stretch; gap: var(--s3); height: 44px; background: var(--surface-2); border: 1px solid var(--line); border-bottom: 0; padding: 0 var(--s3); }
+  #ibar .ij { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: var(--s2); overflow: hidden; } #ibar .ij + .ij { border-left: 1px solid var(--tint-2); padding-left: var(--s3); } #ibar .idle { color: var(--muted); font-size: 14px; }
+  #ibar .ij .rl { flex: 1 1 0; min-width: 0; flex-wrap: nowrap; padding: 0; font-size: 14px; } #ibar .ij .rl .rm { flex: 1 1 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #ibar .ij .rl .rn { flex: none; white-space: nowrap; } #ibar .ij .rl .rbar { flex: 0 0 80px; } #ibar .ij .rl small { display: none; }
+  #ibar .ij .qn { flex: none; font-size: 13px; color: var(--muted); white-space: nowrap; } #ibar .ij .ok { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
+  #ibar button { flex: none; background: none; border: 1px solid var(--line); color: var(--fg); padding: 2px 12px; font: inherit; font-size: 13px; cursor: pointer; border-radius: var(--radius); } #ibar button:hover { border-color: var(--accent2); } #ibar button:focus-visible { outline: 2px solid var(--accent2); outline-offset: 2px; }
+  body.fv #ytpill, body.fv #yapill { display: none !important; }      /* in Find music the bottom bar shows them */
+  @media (max-width: 719px) {
+    #find { grid-template-columns: var(--stripw) minmax(0, 1fr); padding-left: 14px; padding-right: 14px; }
+    #fstrip { display: flex; align-items: center; justify-content: flex-start; gap: var(--s2); flex-direction: column; padding: var(--s3) 0; background: var(--panel); border: 0; border-right: 1px solid var(--line); color: var(--muted); font: inherit; font-size: 18px; cursor: pointer; min-height: 0; }
+    #fstrip span { writing-mode: vertical-rl; } #fstrip:hover, body.listopen #fstrip { color: var(--fg); } #fstrip i { font-style: normal; display: inline-block; } body.listopen #fstrip i { transform: rotate(180deg); }
+    #fstrip:focus-visible { outline: 2px solid var(--accent2); outline-offset: 2px; }
+    #flist { display: none; } body.listopen #flist { display: flex; position: absolute; z-index: 6; top: 8px; bottom: 44px; left: calc(14px + var(--stripw) + 4px); width: var(--listw); background: var(--surface); border: 1px solid var(--line); animation: lc-in .4s ease-out; }
+    #fbar input { width: auto; flex: 1 1 120px; } #fbar #fgo { padding: 5px 10px; } #fmsg { display: none; } #ibar { padding: 0 var(--s2); gap: var(--s2); } #ibar .ij .rl .rbar { display: none; } #ibar .ij .rl svg { display: none; } #falb { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+  }
+  @media (prefers-reduced-motion: reduce) { body.listopen #flist { animation: none; } }
+  #ytbox button.go, .fimp { background: linear-gradient(90deg, var(--accent), var(--accent2)) !important; border: 0 !important; color: #fff !important; } #ytbox button:disabled { opacity: .4; cursor: default; }
+  .wmore { padding: 10px 14px; }
+  #ytbox button, #ytpill button, #yabox button, #yapill button { background: none; border: 1px solid var(--line); color: var(--fg); padding: 4px 14px; font: inherit; cursor: pointer; } #ytbox button:hover:not(:disabled) { border-color: var(--accent2); }
   #ytmenu { position: fixed; z-index: 30; background: #111; border: 1px solid var(--line); min-width: 230px; display: none; } #ytmenu div { padding: 7px 14px; cursor: pointer; } #ytmenu div:hover { background: linear-gradient(90deg, var(--accent), var(--accent2)); }
   #yt { position: fixed; inset: 0; background: var(--scrim); z-index: 25; display: none; align-items: center; justify-content: center; } #yt.show { display: flex; }
   #ytbox { width: min(860px, 95vw); max-height: 90vh; display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); }
@@ -318,12 +379,8 @@
   .yach { display: inline-block; font-size: 11.5px; padding: 0 7px; border: 1px solid var(--line); border-radius: 9px; margin-right: 6px; } .yach.imported { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 53%, transparent); } .yach.needs_you { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 53%, transparent); } .yach.failed { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 53%, transparent); } .yach.working { color: var(--accent2); border-color: var(--accent2); }
   #yabody h3 { font-weight: 400; font-size: 17px; margin: 14px 0 4px; } #yabody a { color: var(--accent2); }
   /* wishlist (#110): the to-buy list, in the find-music page */
-  #fnav { display: flex; gap: 8px; padding: 0 0 10px; } #fnav a { cursor: pointer; padding: 3px 16px; border: 1px solid var(--line); border-radius: 99px; color: var(--muted); } #fnav a.on { color: var(--fg); border-color: var(--accent); } #fnav small { color: var(--muted); }
-  #find[data-mode=wish] #fbar, #find[data-mode=wish] #fcols { display: none; } #find[data-mode=search] #fwish { display: none; }
-  #fwish { flex: 1; min-height: 0; display: flex; flex-direction: column; } #fwish .wbar { background: transparent; } #wlist { flex: 1; min-height: 0; overflow-y: auto; padding-bottom: 12px; }
-  .wch.man { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 53%, transparent); } .wr .ow button, .fimp.wadd { background: none; border: 1px solid var(--line); color: var(--fg); font: inherit; font-size: 12px; padding: 0 8px; cursor: pointer; margin-left: 4px; } .wr .ow button:hover, .fimp.wadd:hover { border-color: var(--accent2); }
+  .wch.man { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 53%, transparent); } .fimp.wadd { background: none; border: 1px solid var(--line); color: var(--fg); font: inherit; font-size: 12px; padding: 0 8px; cursor: pointer; margin-left: 4px; } .fimp.wadd:hover { border-color: var(--accent2); }
   .fimp.wadd { background: none !important; border: 1px solid var(--line) !important; color: var(--fg) !important; margin-left: 6px; } .fimp.wadd:disabled { opacity: .5; cursor: default; }
-  .wr .ow { text-align: right; } .wr .pl b { color: var(--fg); font-weight: 400; }
 .sq{margin-top:6px;font-size:.9em}.sqx{cursor:pointer;margin-left:4px}
   /* shared loading / error component (#111). One markup (RL.busy / RL.err in the script), used by every pane that waits on a call.
      The rune traces itself slowly; with prefers-reduced-motion it is a still rune. The message is always text, so status never rides on motion or colour. */
@@ -352,10 +409,18 @@
   <section id="detail"><nav id="crumb" aria-label="where you are"></nav><div id="selbar"></div>
     <div id="dscroll"><div id="albums"></div><div id="songs"></div></div></section>
 </main>
-<section id="find" data-mode="wish"><div id="fnav"><a id="fnwish" class="on" title="songs and albums you want: missing from your Spotify playlists, plus the ones you added by hand">wishlist <small id="fnwn"></small></a><a id="fnsearch" title="search MusicBrainz for an artist, album or song">search for music</a></div>
-  <div id="fwish"><div class="wsum" id="wsum"></div><div class="wbar" id="wbar"></div><div id="wlist"></div></div>
-  <div id="fbar"><input id="fq" type="search" placeholder="artist name" autocomplete="off"><button id="fgo" class="go">search</button><span id="fmsg">search MusicBrainz for an artist, pick an album, then import a song or the whole album from YouTube</span></div>
-  <div id="fcols"><section class="col"><h2>artists</h2><div class="list" id="fart"></div></section><section class="col"><h2>albums</h2><div id="ftypes"></div><div class="list" id="falb"></div></section><section class="col"><h2>tracks</h2><div id="fhead"></div><div class="list" id="ftr"></div></section></div></section>
+<section id="find" data-mode="wish">
+  <button id="fstrip" aria-expanded="false" aria-controls="flist" title="show the playlist list"><i aria-hidden="true">›</i><span>wishlist</span></button>
+  <section class="col" id="flist"><h2>wishlist</h2><div class="list" id="fpl" role="listbox" aria-label="show the wishlist for one playlist"></div></section>
+  <section id="fmain">
+    <div id="fbar" role="search"><input id="fq" type="search" placeholder="search MusicBrainz for an artist" aria-label="search MusicBrainz for an artist" autocomplete="off"><button id="fgo" class="go">search</button><button id="fback" title="back to the wishlist">← wishlist</button><span id="fmsg" role="status" aria-live="polite"></span></div>
+    <nav id="fcrumb" aria-label="where you are"></nav>
+    <div id="fwish"><div id="wsum"></div><div class="wbar" id="wbar" role="group" aria-label="filter the wishlist"></div><div id="wlist"></div></div>
+    <div id="fartist" data-sub="results"><div id="fart"></div>
+      <div id="fpage"><div class="ptop"><div id="ftypes" role="group" aria-label="release types"></div><span class="pn" id="fpn"></span></div><div id="falb"></div>
+        <div id="ftracks"><div id="fhead"></div><div id="ftr"></div></div></div></div>
+  </section>
+  <div id="ibar" role="region" aria-label="imports in flight"></div></section>
 <a id="devbtn" title="devices: what is plugged in, what is on it, send music to it">devices</a>
 <div id="tray"></div>
 <div id="dev"><div id="devhd"><h2>devices</h2><button id="devref" title="look for devices again">↻ detect</button><button id="devx" title="close">✕</button></div><div id="devbody"></div></div>
@@ -486,17 +551,22 @@ $('nowheart').onclick = () => { const t = byId[queue[st.pos]]; if (t) toggleHear
 
 // ---- pinned list / strip (#124): the list is pinned; below 720px it folds into a strip (CSS media query) and body.listopen lays it over the detail pane
 const smallWin = () => matchMedia('(max-width: 719px)').matches;
-function setListOpen(on) { document.body.classList.toggle('listopen', on); $('pinstrip').setAttribute('aria-expanded', on); $('pinstrip').title = (on ? 'hide the ' : 'show the ') + $('h1c').textContent + ' list'; }
-$('pinstrip').onclick = () => setListOpen(!document.body.classList.contains('listopen'));
+function setListOpen(on) { document.body.classList.toggle('listopen', on); for (const b of [$('pinstrip'), $('fstrip')]) { b.setAttribute('aria-expanded', on); b.title = (on ? 'hide the ' : 'show the ') + (b.id === 'fstrip' ? 'playlist' : $('h1c').textContent) + ' list'; } }
+$('pinstrip').onclick = $('fstrip').onclick = () => setListOpen(!document.body.classList.contains('listopen'));
+$('flist').addEventListener('click', e => { if (smallWin() && e.target.closest('.it') && !(e.ctrlKey || e.metaKey || e.shiftKey)) setListOpen(false); });
+$('fmain').addEventListener('click', () => { if (smallWin()) setListOpen(false); });
 $('listcol').addEventListener('click', e => { if (smallWin() && e.target.closest('.it:not(.tool)') && !e.target.closest('button') && !(e.ctrlKey || e.metaKey || e.shiftKey)) setListOpen(false); });
 $('detail').addEventListener('click', () => { if (smallWin()) setListOpen(false); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('listopen')) { setListOpen(false); $('pinstrip').focus(); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('listopen')) { setListOpen(false); (view === 'find' ? $('fstrip') : $('pinstrip')).focus(); } });
 // breadcrumb: Collection > Artists > name [> album]; Playlists > name. Fixed height, long names truncate
 function drawCrumb() {
   const parts = view === 'playlists' ? [['playlists', null], [selPl || '', 'here']] :
     [['collection', () => { selArtist = null; selAlbum = null; draw(); }], ['artists', () => { selArtist = null; selAlbum = null; draw(); }],
      [selArtist || 'all artists', selAlbum ? () => { selAlbum = null; draw(); } : 'here'], ...(selAlbum ? [[selAlbum.name, 'here']] : [])];
-  const c = $('crumb'); c.textContent = '';
+  crumbInto($('crumb'), parts);
+}
+function crumbInto(c, parts) {
+  c.textContent = '';
   parts.forEach(([name, act], i) => {
     if (i) { const sp = document.createElement('span'); sp.className = 'sep'; sp.textContent = '›'; sp.setAttribute('aria-hidden', 'true'); c.append(sp); }
     let el;
@@ -509,7 +579,7 @@ function setView(v) {
   view = v; document.body.classList.toggle('pv', v === 'playlists'); document.body.classList.toggle('fv', v === 'find');
   $('tabc').classList.toggle('on', v === 'collection'); $('tabp').classList.toggle('on', v === 'playlists'); $('tabf').classList.toggle('on', v === 'find');
   document.querySelectorAll('header .tabs a').forEach(a => a.setAttribute('aria-selected', a.classList.contains('on')));
-  if (v === 'find') { findMode(F.mode); return; }
+  if (v === 'find') { setListOpen(false); findMode(F.mode); ibarPaint(); return; }
   $('h1c').textContent = $('striplbl').textContent = v === 'playlists' ? 'playlists' : 'artists'; setListOpen(false);
   if (v === 'playlists') { loadPls(); if (!selPl) selPl = FAV; openPl(selPl); } else draw();
 }
@@ -1021,7 +1091,7 @@ async function loadDetail() {
   try { const d = await (await fetch('/api/device?id=' + encodeURIComponent(active))).json(); if (d.error) return; dd = d; } catch (e) { return; }
   const prev = onSet.size; onSet = new Set(dd.on || []);
   dsel = new Set([...dsel].filter(p => (dd.contents || []).some(c => c.p === p)));
-  paintDevBtn();
+  paintDevBtn(); if (view === 'find') paintWishQS();
   const y = ['artists', 'dscroll'].map(i => $(i).scrollTop); draw(); ['artists', 'dscroll'].forEach((i, k) => $(i).scrollTop = y[k]);
   if (devOpen) renderDev();
 }
@@ -1644,6 +1714,7 @@ function ytGot(t) {
 function ytPill() {
   const t = YT.task, show = t && !$('yt').classList.contains('show') && ['working', 'review'].includes(t.state) || (t && t.state === 'done' && YT.seen !== t.id && !$('yt').classList.contains('show'));
   $('ytpill').classList.toggle('show', !!show);
+  ibarPaint();
   if (show) $('ytpilltx').textContent = t.state === 'working' ? `YouTube import: ${PHASES[t.phase] || t.phase}${t.progress && t.progress.of ? ' ' + t.progress.n + '/' + t.progress.of : ''}` : t.state === 'review' ? 'YouTube import: waiting for your review' : 'YouTube import finished';
 }
 $('ytpillgo').onclick = () => { YT.shown = ''; ytShow(true); ytTaskView(); };
@@ -1742,7 +1813,7 @@ function ytCancelled(t) { $('ytbody').innerHTML = '<div style="padding:10px 0">C
 function ytUndone(t) { $('ytbody').innerHTML = `<div style="padding:10px 0">Removed ${(t.result || {}).undone || 0} file(s) from the library again.</div>`; ytFoot('<button id="ytclose">close</button>', ''); ytAct('ytclose', ytDismissClose); }
 // what changed in the library: the to-buy report and the find page re-ask, the collection reloads
 function ytChanged() {
-  W.d = null; if (view === 'find' && F.mode === 'wish') wishLoad();
+  if (view === 'find') wishLoad(F.mode === 'search'); else W.d = null;
   reloadLib(); if (view === 'find') { findOpenRel(F.rg, F.relId); findDisc(F.art, true); }
 }
 async function ytResume() { const r = await yj('/api/yt/task'); if (r.ok && r.d.state !== 'idle') { YT.task = r.d; if (r.d.state === 'working') ytPoll(); ytPill(); } }
@@ -1770,13 +1841,13 @@ document.addEventListener('click', ytMenuHide); document.addEventListener('keydo
 // Every row carries stable data-* hooks for the right-click actions (#105): data-kind = artist | album | song, data-id (ar:/al:/t: + key), data-artist,
 // data-album, data-year, and for a song (or a one-song album row) data-uri, data-title, data-status (missing | youtube), data-rel (the YouTube copy).
 // A right-click fires a cancelable 'wantedmenu' event on document ({detail: {kind, id, el, x, y, data}}); a listener that handles it calls preventDefault().
-const W = {d: null, busy: false}, wq = {q: '', st: 'all', own: 'all', pl: '', by: 'artist', sort: 'rank', va: true, open: new Set(), limit: 60};
+const W = {d: null, busy: false, err: false, again: false}, wq = {q: '', st: 'all', own: 'all', pl: '', by: 'artist', sort: 'rank', va: true, open: new Set(), limit: 60, act: ''};
 async function wishLoad(quiet) {
-  if (W.busy) return; W.busy = true;
-  if (!quiet) { $('wsum').textContent = ''; $('wbar').textContent = ''; RL.show($('wlist'), RL.busy('loading the wishlist…')); }       // quiet = a refresh after adding: the list stays put
+  if (W.busy) { W.again = true; return; } W.busy = true; W.err = false;
+  if (!quiet) { $('wsum').textContent = ''; $('wbar').textContent = ''; RL.show($('wlist'), RL.busy('loading the wishlist…')); fplDraw(); }       // quiet = a refresh after adding: the list stays put
   const r = await yj('/api/wishlist'); W.busy = false;
-  if (!r.ok) { $('wsum').textContent = ''; return RL.show($('wlist'), RL.err('could not load the wishlist', {hint: r.d.error, retry: true}), () => wishLoad()); }
-  W.d = r.d; $('fnwn').textContent = r.d.missing_songs; drawWish();
+  if (!r.ok) { W.err = true; $('wsum').textContent = ''; fplDraw(); return RL.show($('wlist'), RL.err('could not load the wishlist', {hint: r.d.error, retry: true}), () => wishLoad()); }
+  W.d = r.d; drawWish(); if (W.again) { W.again = false; wishLoad(true); }
 }
 function wantedView(d) {
   const q = wq.q.trim().toLowerCase(), out = [];
@@ -1810,60 +1881,127 @@ function wplc(names, t) {
   const txt = names.map(n => n + (t ? wpos(t, n) : '')).join(', ');
   return `<span class="pl" title="${esc(txt)}">${names.length} playlist${names.length > 1 ? 's' : ''}: ${esc(txt)}</span>`;
 }
-const wrm = songs => { const ids = songs.flatMap(t => t.manual.map(id => [id, songs.length === 1 ? t.title : ''])); return ids.length ? `<button class="wx" data-rm="${esc(JSON.stringify(ids))}" title="take what you added by hand off the wishlist (songs from a playlist stay until you own them)">remove</button>` : ''; };
+// the row's buttons: find more (artist, album), import (album, song), and a small remove for what was added by hand (songs from a playlist stay until you own them)
+const wrm = songs => { const ids = songs.flatMap(t => t.manual.map(id => [id, songs.length === 1 ? t.title : ''])); return ids.length ? `<button class="wx" data-rm="${esc(JSON.stringify(ids))}" title="take what you added by hand off the wishlist (songs from a playlist stay until you own them)" aria-label="remove from the wishlist">✕</button>` : ''; };
+const wbtn = (cls, txt, tip) => `<button class="${cls}" title="${esc(tip)}">${txt}</button>`;
+const wFind = a => wbtn('wgo', 'find more', `search MusicBrainz for ${a}`), wImp = (what, tip) => wbtn('wimp', 'import', tip || `import ${what} from YouTube`);
+const wstc = '<span class="stc"></span>';
 function wsongRow(g, a, t, cls) {
-  return `<div class="wr ${cls}"${wattrs({kind: 'song', id: t.id, artist: a.artist, album: a.album, year: a.year, uri: t.uri, title: t.title, status: t.status, rel: t.rel})}><span class="nm" title="${esc(t.title)}">${esc(t.title)} ${wst(t)} ${wman(t.manual.length)}${cls === 'so' ? '' : ` <small>· ${esc(a.artist)}${a.album ? ' — ' + esc(a.album) : ''}</small>`}</span><span class="ct"></span>${wplc(t.playlists, t)}<span class="ow">${wrm([t])}</span></div>`;
+  const where = cls === 'so' ? '' : ` <small>· ${esc(a.artist)}${a.album ? ' — ' + esc(a.album) : ''}</small>`;
+  return `<div class="wr ${cls}" tabindex="-1"${wattrs({kind: 'song', id: t.id, artist: a.artist, album: a.album, year: a.year, uri: t.uri, title: t.title, status: t.status, rel: t.rel})}><span class="nm" title="${esc(t.title)}">${esc(t.title)}${where}</span><span class="ct"></span>${wplc(t.playlists, t)}<span class="ch">${wst(t)}${wman(t.manual.length)}</span><span class="ac">${wImp('this song')}${wrm([t])}</span>${wstc}</div>`;
 }
+const WCH = {
+  st: ['show', [['all', 'all', 'every song you want'], ['missing', 'missing', 'songs you have no copy of at all'], ['youtube', 'YouTube copy', 'songs you only have as a YouTube import: still worth buying']]],
+  own: ['ownership', [['all', 'any', 'any album'], ['finish', 'finish an album', 'albums you already own part of'], ['have', 'new album', 'a new album from an artist you have in the library'], ['new', 'new artist', 'an artist you have nothing by']]],
+  by: ['browse', [['artist', 'artists', 'artist, then albums, then songs'], ['album', 'albums', 'a flat list of albums'], ['song', 'songs', 'a flat list of songs (one playlist chosen: in its own order)']]],
+};
 function wishBar(d) {
-  const pls = d.playlist_list.map(p => `<option value="${esc(p.name)}">${esc(p.name)} (${p.songs})</option>`).join('');
-  $('wbar').innerHTML = `<input type="search" id="wq" placeholder="filter artist, album, song" value="${esc(wq.q)}">
-    <select id="wby" title="how to browse"><option value="artist">by artist</option><option value="album">by album</option><option value="song">by song</option></select>
-    <select id="wpl" title="only songs from one playlist (songs show their position there)"><option value="">all playlists</option>${pls}${d.manual_songs ? `<option value="@manual">added by hand (${d.manual_songs})</option>` : ''}</select>
-    <select id="wst"><option value="all">all songs</option><option value="missing">missing</option><option value="youtube">have a YouTube version</option></select>
-    <select id="wown"><option value="all">any ownership</option><option value="finish">finish an album I own</option><option value="have">artist in library, new album</option><option value="new">new artist</option></select>
-    <select id="wsort"><option value="rank">best to buy first</option><option value="pl">most playlists</option><option value="az">A–Z</option></select>
-    <label><input type="checkbox" id="wva"> compilations &amp; soundtracks</label><button id="wexp">expand all</button><button id="wauto" title="work out which songs and albums of the selected playlist are missing, show them as a checklist, then import the confident matches from YouTube on their own">auto import this playlist</button><span class="wn" id="wn"></span>`;
-  $('wby').value = wq.by; $('wpl').value = wq.pl; $('wst').value = wq.st; $('wown').value = wq.own; $('wsort').value = wq.sort; $('wva').checked = wq.va;
-  if ($('wpl').value !== wq.pl) wq.pl = '';
-  const ch = () => { wq.q = $('wq').value; wq.by = $('wby').value; wq.pl = $('wpl').value; wq.st = $('wst').value; wq.own = $('wown').value; wq.sort = $('wsort').value; wq.va = $('wva').checked; wq.limit = 60; wautoBtn(); paintWanted(); };
-  for (const id of ['wq', 'wby', 'wpl', 'wst', 'wown', 'wsort', 'wva']) $(id).oninput = ch;
-  $('wauto').onclick = () => yaPlan(wq.pl); wautoBtn();
+  const grp = k => `<div class="cg" role="radiogroup" aria-labelledby="wl${k}"><span class="cl" id="wl${k}">${WCH[k][0]}</span>${WCH[k][1].map(([v, t, tip]) => `<label class="chip${wq[k] === v ? ' on' : ''}" title="${esc(tip)}"><input type="radio" name="w${k}" value="${v}"${wq[k] === v ? ' checked' : ''}>${t}</label>`).join('')}</div>`;
+  $('wbar').innerHTML = `<input type="search" id="wq" placeholder="filter artist, album, song" aria-label="filter the wishlist by artist, album or song" value="${esc(wq.q)}">
+    ${grp('by')}${grp('st')}${grp('own')}
+    <div class="cg"><label class="cl" for="wsort">sort</label><select id="wsort"><option value="rank">best to buy first</option><option value="pl">most playlists</option><option value="az">A–Z</option></select></div>
+    <label class="chip${wq.va ? ' on' : ''}" title="show compilations and soundtracks too"><input type="checkbox" id="wva"${wq.va ? ' checked' : ''}>compilations &amp; soundtracks</label>
+    <button class="cbtn" id="wexp" style="min-width:98px">${wq.open.size ? 'collapse all' : 'expand all'}</button><span class="wn" id="wn"></span>`;
+  $('wsort').value = wq.sort;
+  const ch = () => { wq.q = $('wq').value; wq.by = ($('wbar').querySelector('input[name=wby]:checked') || {}).value || 'artist'; wq.st = $('wbar').querySelector('input[name=wst]:checked').value; wq.own = $('wbar').querySelector('input[name=wown]:checked').value;
+    wq.sort = $('wsort').value; wq.va = $('wva').checked; wq.limit = 60; $('wbar').querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c.querySelector('input').checked)); paintWanted(); };
+  $('wbar').oninput = ch;
   $('wexp').onclick = () => { const all = $('wexp').textContent === 'expand all'; $('wexp').textContent = all ? 'collapse all' : 'expand all'; wq.open = all ? new Set(wq.view.flatMap(x => x.albums.filter(y => y.songs.length > 1).map(y => y.a.id))) : new Set(); paintWanted(); };
 }
+// the summary line: for All, the totals; for one playlist, what it is missing, with the Auto import button (#112)
+function plStats(d, pl) {
+  const alb = new Set(), art = new Set(); let n = 0, yt = 0;
+  for (const g of d.artists) for (const a of g.albums) for (const t of a.songs) if (pl === '@manual' ? t.manual.length : t.playlists.includes(pl)) { n++; alb.add(a.id); art.add(g.id); if (t.status === 'youtube') yt++; }
+  return {n, albums: alb.size, artists: art.size, yt};
+}
+function wishSum() {
+  const d = W.d, el = $('wsum'), pl = wq.pl; if (!d) return;
+  if (!pl) { el.innerHTML = `<div class="sm"><b>${d.missing_songs} song${d.missing_songs == 1 ? '' : 's'} you want and do not own</b><small>${d.counts.items} albums · ${d.counts.artists} artists · from ${d.playlists} Spotify playlists${d.manual_songs ? ' + ' + d.manual_songs + ' added by hand' : ''}${d.youtube_songs ? ' · ' + d.youtube_songs + ' have a YouTube copy' : ''}. A YouTube copy does not count as owning a song.</small></div>`; el.firstChild.title = el.firstChild.textContent; return; }
+  const s = plStats(d, pl), name = pl === '@manual' ? 'Added by hand' : pl;
+  el.innerHTML = `<div class="sm"><b>${esc(name)}</b>: ${s.n ? `${s.n} song${s.n == 1 ? '' : 's'} missing` : 'nothing missing'}<small>${s.n ? `${s.albums} album${s.albums == 1 ? '' : 's'} · ${s.artists} artist${s.artists == 1 ? '' : 's'}${s.yt ? ' · ' + s.yt + ' have a YouTube copy' : ''}${pl === '@manual' ? '' : '. Each song shows its position on the playlist.'}` : pl === '@manual' ? 'nothing was added by hand' : 'every song on this playlist is in your library'}</small></div>`
+    + (pl === '@manual' ? '' : `<button id="wauto" title="work out which songs and albums of this playlist are missing, show them as a checklist, then import the confident matches from YouTube on their own">Auto import this playlist</button>`);
+  if ($('wauto')) $('wauto').onclick = () => yaPlan(wq.pl);
+  const sm = el.querySelector('.sm'); if (sm) sm.title = sm.textContent;
+}
+// the pinned list: the playlist filter. All, each playlist with its missing-song count, Added by hand. Arrow keys move and select.
+function fplDraw() {
+  const el = $('fpl'), d = W.d, on = wq.pl;
+  if (!d) { RL.show(el, W.err ? RL.err('could not load the playlists', {retry: true}) : RL.busy('loading playlists…'), () => wishLoad()); return; }
+  const row = (pl, name, n, tip) => `<div class="it${on === pl ? ' sel' : ''}${n === 0 ? ' zero' : ''}" role="option" aria-selected="${on === pl}" tabindex="${on === pl ? 0 : -1}" data-pl="${esc(pl)}" title="${esc(tip || name)}"><span class="t">${esc(name)}</span><span class="cnt">${n}</span><span class="stc"></span></div>`;
+  el.innerHTML = row('', 'All', d.missing_songs, 'every song you want and do not own') + '<div class="sepl"></div>'
+    + d.playlist_list.map(p => row(p.name, p.name, p.songs, p.songs ? `${p.name}: ${p.songs} missing` : `${p.name}: nothing missing`)).join('')
+    + (d.manual_songs ? '<div class="sepl"></div>' + row('@manual', 'Added by hand', d.manual_songs, 'songs and albums you added from the search') : '');
+  if (!el.querySelector('[tabindex="0"]')) el.querySelector('.it').tabIndex = 0;
+  fplQS();
+}
+function fplQS() {      // a playlist whose auto import is running shows the same "importing" shape as the rows below
+  const r = YA.run, run = r && r.state === 'running';
+  document.querySelectorAll('#fpl .it[data-pl]').forEach(d => { const sc = d.querySelector('.stc'), pl = d.dataset.pl, hit = run && pl && pl === r.playlist;
+    wsetQS(sc, hit ? 'sending' : '', false, hit ? `auto import of ${pl} running — ${yaDoneCount(r)} of ${r.items.length} done` : '', null); });
+}
+function fplPick(pl, key) {
+  if (F.mode !== 'wish') findMode('wish');
+  wq.pl = pl; wq.limit = 60; wishSum(); fplDraw(); paintWanted(); drawFCrumb();
+  if (key) { const s = $('fpl').querySelector('[tabindex="0"]'); if (s) s.focus(); }
+}
+$('fpl').onclick = e => { const r = e.target.closest('.it'); if (r) fplPick(r.dataset.pl); };
+$('fpl').onkeydown = e => {
+  const r = e.target.closest('.it'); if (!r) return; const rows = [...$('fpl').querySelectorAll('.it')]; let i = rows.indexOf(r);
+  if (e.key === 'ArrowDown') i++; else if (e.key === 'ArrowUp') i--; else if (e.key === 'Home') i = 0; else if (e.key === 'End') i = rows.length - 1;
+  else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); return fplPick(r.dataset.pl, true); } else return;
+  e.preventDefault(); fplPick(rows[Math.max(0, Math.min(rows.length - 1, i))].dataset.pl, true);
+};
 function drawWish() {
   const d = W.d; if (!d) return;
-  $('wsum').innerHTML = `<b>${d.missing_songs} songs you want and do not own</b> <small>${d.counts.items} albums · ${d.counts.artists} artists · from ${d.playlists} Spotify playlists${d.manual_songs ? ' + ' + d.manual_songs + ' added by hand' : ''}${d.youtube_songs ? ' · ' + d.youtube_songs + ' have a YouTube copy' : ''}. A YouTube copy does not count as owning a song. Right-click a row to import it from YouTube.</small>`;
-  wishBar(d);
+  if (wq.pl && !(wq.pl === '@manual' ? d.manual_songs : d.playlist_list.some(p => p.name === wq.pl))) wq.pl = '';
+  wishSum(); wishBar(d); fplDraw(); drawFCrumb();
   const lst = $('wlist');
   lst.onclick = async e => {
-    const x = e.target.closest('button.wx'), go = e.target.closest('button.wgo');
-    if (x) { for (const [id, title] of JSON.parse(x.dataset.rm)) await yj('/api/wishlist/remove', {id, title}); return wishLoad(); }
-    if (go) { $('fq').value = go.dataset.artist; findMode('search'); return findSearch(); }
-    const r = e.target.closest('.wr.al[data-multi]'); if (!r) return; const id = r.dataset.id; wq.open.has(id) ? wq.open.delete(id) : wq.open.add(id); paintWanted(true);
+    const x = e.target.closest('button.wx'), go = e.target.closest('button.wgo'), imp = e.target.closest('button.wimp');
+    if (x) { for (const [id, title] of JSON.parse(x.dataset.rm)) await yj('/api/wishlist/remove', {id, title}); return wishLoad(true); }
+    if (go) { $('fq').value = go.closest('.wr').dataset.artist; return findSearch(); }
+    if (imp) { const q = imp.closest('.wr').dataset; return q.kind === 'song' || (q.kind === 'album' && q.title) ? ytOpen('song', {artist: q.artist, title: q.title, album: q.album}, {}) : ytOpen('album', {artist: q.artist, album: q.album}, {}); }
+    const r = e.target.closest('.wr.al[data-multi]'); if (!r) return; const id = r.dataset.id; wq.act = id; wq.open.has(id) ? wq.open.delete(id) : wq.open.add(id); paintWanted(true);
   };
   lst.oncontextmenu = e => {
     const r = e.target.closest('.wr'); if (!r) return;
-    const ev = new CustomEvent('wantedmenu', {cancelable: true, detail: {kind: r.dataset.kind, id: r.dataset.id, el: r, x: e.clientX, y: e.clientY, data: {...r.dataset}}});
+    const ev = new CustomEvent('wantedmenu', {cancelable: true, detail: {kind: r.dataset.kind, id: r.dataset.id, el: r, x: e.clientX || r.getBoundingClientRect().left + 40, y: e.clientY || r.getBoundingClientRect().bottom, data: {...r.dataset}}});
     if (!document.dispatchEvent(ev)) e.preventDefault();
   };
+  // keyboard: one row is in the tab order (and its buttons with it); the arrow keys move between rows, Enter / Space / → / ← open and close an album
+  lst.onkeydown = e => {
+    const r = e.target.closest('.wr'); if (!r || e.target.closest('button')) return;
+    const rows = [...lst.querySelectorAll('.wr')]; let i = rows.indexOf(r), multi = r.dataset.multi;
+    if (e.key === 'ArrowDown') i++; else if (e.key === 'ArrowUp') i--; else if (e.key === 'Home') i = 0; else if (e.key === 'End') i = rows.length - 1;
+    else if (multi && (e.key === 'Enter' || e.key === ' ' || (e.key === 'ArrowRight' && !wq.open.has(r.dataset.id)) || (e.key === 'ArrowLeft' && wq.open.has(r.dataset.id)))) { e.preventDefault(); wq.open.has(r.dataset.id) ? wq.open.delete(r.dataset.id) : wq.open.add(r.dataset.id); return paintWanted(true); }
+    else return;
+    e.preventDefault(); wRove(rows[Math.max(0, Math.min(rows.length - 1, i))].dataset.id, true);
+  };
+  lst.onfocusin = e => { const r = e.target.closest('.wr'); if (r && r.dataset.id !== wq.act) wRove(r.dataset.id); };
   paintWanted();
 }
+function wRove(id, focus) {
+  const rows = [...$('wlist').querySelectorAll('.wr')]; if (!rows.length) return;
+  const cur = rows.find(r => r.dataset.id === id) || rows[0]; wq.act = cur.dataset.id;
+  for (const r of rows) { const on = r === cur; r.tabIndex = on ? 0 : -1; r.querySelectorAll('button').forEach(b => b.tabIndex = on ? 0 : -1); }
+  if (focus) cur.focus();
+}
 function paintWanted(keep) {
-  const d = W.d, lst = $('wlist'), top = lst.scrollTop; if (!d) return; wq.view = wantedView(d);
+  const d = W.d, lst = $('wlist'), top = lst.scrollTop, hadFocus = lst.contains(document.activeElement); if (!d) return; wq.view = wantedView(d);
   const total = wq.view.reduce((n, x) => n + x.n, 0); let h = '', shown = 0, units = 'artist';
   const albumRow = (g, a, songs, indent) => {
     const yr = a.year ? ` <small>(${esc(a.year)})</small>` : '', plt = a.playlists;
     if (songs.length === 1) { const t = songs[0];       // one song: a single row that is both the song and its album
-      return `<div class="wr al"${wattrs({kind: 'album', id: a.id, artist: a.artist, album: a.album, year: a.year, uri: t.uri, title: t.title, status: t.status, rel: t.rel})}><span class="nm" title="${esc(t.title)}"><span class="tw"></span>${esc(t.title)} ${wst(t)} ${wman(t.manual.length)} <small>· ${indent ? esc(a.artist) + ' — ' : ''}${esc(a.album || 'no album')}${a.year ? ' (' + esc(a.year) + ')' : ''}</small></span><span class="ct">1 song</span>${wplc(t.playlists, t)}<span class="ow">${indent ? '' : wown(a)}${wrm([t])}</span></div>`; }
+      return `<div class="wr al" tabindex="-1"${wattrs({kind: 'album', id: a.id, artist: a.artist, album: a.album, year: a.year, uri: t.uri, title: t.title, status: t.status, rel: t.rel})}><span class="nm" title="${esc(t.title)}"><span class="tw"></span>${esc(t.title)} <small>· ${indent ? esc(a.artist) + ' — ' : ''}${esc(a.album || 'no album')}${a.year ? ' (' + esc(a.year) + ')' : ''}</small></span><span class="ct">1 song</span>${wplc(t.playlists, t)}<span class="ch">${wst(t)}${wman(t.manual.length)}${indent ? '' : wown(a)}</span><span class="ac">${wFind(a.artist)}${wImp('this song')}${wrm([t])}</span>${wstc}</div>`; }
     const op = wq.open.has(a.id), ytn = songs.filter(t => t.status === 'youtube').length;
-    let o = `<div class="wr al" data-multi="1"${wattrs({kind: 'album', id: a.id, artist: a.artist, album: a.album, year: a.year})}><span class="nm" title="${esc(a.album)}"><span class="tw">${op ? '▾' : '▸'}</span>${indent ? esc(a.artist) + ' — ' : ''}${esc(a.album || 'no album')}${yr}${ytn ? ` <span class="wch yt">${ytn} YouTube</span>` : ''} ${wman(songs.some(t => t.manual.length))}</span><span class="ct">${songs.length} songs</span>${wplc(plt)}<span class="ow">${indent ? '' : wown(a)}${wrm(songs)}</span></div>`;
+    let o = `<div class="wr al" tabindex="-1" data-multi="1" aria-expanded="${op}"${wattrs({kind: 'album', id: a.id, artist: a.artist, album: a.album, year: a.year})}><span class="nm" title="${esc(a.album)}"><span class="tw">${op ? '▾' : '▸'}</span>${indent ? esc(a.artist) + ' — ' : ''}${esc(a.album || 'no album')}${yr}</span><span class="ct">${songs.length} songs</span>${wplc(plt)}<span class="ch">${ytn ? `<span class="wch yt">${ytn} YouTube</span>` : ''}${wman(songs.some(t => t.manual.length))}${indent ? '' : wown(a)}</span><span class="ac">${wFind(a.artist)}${wImp('this album', 'import the whole album from YouTube (what you already own is skipped)')}${wrm(songs)}</span>${wstc}</div>`;
     if (op) for (const t of songs) o += wsongRow(g, a, t, 'so');
     return o;
   };
   if (wq.by === 'artist') {
     for (const {g, albums, n} of wq.view.slice(0, wq.limit)) {
       const yt = albums.reduce((k, x) => k + x.songs.filter(t => t.status === 'youtube').length, 0);
-      h += `<div class="wr ar"${wattrs({kind: 'artist', id: g.id, artist: g.artist})}><span class="nm"><b>${esc(g.artist)}</b></span><span class="ct">${n} song${n > 1 ? 's' : ''}</span><span class="pl"></span><span class="ow">${yt ? `<span class="wch yt">${yt} YouTube</span>` : ''}${g.va ? ' <span class="wch va">compilation</span>' : ''}<button class="wgo" data-artist="${esc(g.artist)}" title="search MusicBrainz for this artist">find more</button></span></div>`;
+      h += `<div class="wr ar" tabindex="-1"${wattrs({kind: 'artist', id: g.id, artist: g.artist})}><span class="nm"><b>${esc(g.artist)}</b></span><span class="ct">${n} song${n > 1 ? 's' : ''}</span><span class="pl"></span><span class="ch">${yt ? `<span class="wch yt">${yt} YouTube</span>` : ''}${g.va ? '<span class="wch va">compilation</span>' : ''}</span><span class="ac">${wFind(g.artist)}</span>${wstc}</div>`;
       for (const {a, songs} of albums) h += albumRow(g, a, songs, false);
     }
     shown = Math.min(wq.limit, wq.view.length); units = 'artist';
@@ -1884,15 +2022,49 @@ function paintWanted(keep) {
     shown = Math.min(wq.limit, flat.length); units = 'song'; wq.flatN = flat.length;
   }
   const count = wq.by === 'artist' ? wq.view.length : wq.flatN;
-  if (count > wq.limit) h += `<div class="wmore"><button id="wmore">show ${Math.min(60, count - wq.limit)} more ${units}s</button> <small>${count - wq.limit} not shown</small></div>`;
-  lst.innerHTML = h || `<div class="empty">${d.missing_songs ? 'nothing matches' : 'nothing on the wishlist: add songs and albums from the search'}</div>`;
+  if (count > wq.limit) h += `<div class="wmore"><button id="wmore" class="cbtn">show ${Math.min(60, count - wq.limit)} more ${units}s</button> <small>${count - wq.limit} not shown</small></div>`;
+  lst.innerHTML = h || `<div class="empty">${wq.pl && wq.pl !== '@manual' && !plStats(d, wq.pl).n ? 'nothing missing from this playlist: every song on it is in your library' : !d.missing_songs ? 'nothing on the wishlist: search for an artist above and add songs or albums' : wq.pl === '@manual' && !d.manual_songs ? 'nothing added by hand yet: use Add to wishlist on an artist page' : 'nothing matches: change the filters above'}</div>`;
   $('wn').textContent = `${total} song${total == 1 ? '' : 's'}` + (wq.by === 'artist' ? ` · ${wq.view.length} artist${wq.view.length == 1 ? '' : 's'}` : '') + (count > wq.limit ? ` (first ${wq.limit} shown)` : '');
   if ($('wmore')) $('wmore').onclick = () => { wq.limit += 60; paintWanted(true); };
+  wRove(wq.act, hadFocus && keep); paintWishQS();
   if (keep) lst.scrollTop = top;
+}
+// status column of a wishlist row (#121 / #122): what is not in the library has no device state, so the slot shows the import state in the same shapes as a send:
+// importing now (the filling disc) or waiting in an auto import (the ring with lines); a row whose YouTube copy is on the device shows the loaded icon.
+const nk = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+function importJobs() {
+  const out = [], t = YT.task, r = YA.run;
+  if (t && t.state === 'working') { const a = t.args || {}; out.push({kind: t.kind, artist: nk(a.artist), title: nk(a.title), album: nk(a.album), state: 'sending', frac: t.progress && t.progress.of ? Math.max(0, t.progress.n - 1) / t.progress.of : null}); }
+  if (r && r.state === 'running') for (const i of r.items) if (i.state === 'working' || i.state === 'pending') out.push({kind: i.kind, artist: nk(i.artist), title: nk(i.title), album: nk(i.album), state: i.state === 'working' ? 'sending' : 'queued', frac: null});
+  return out;
+}
+function wsetQS(sc, kind, part, tip, frac) {
+  if (!sc) return; let el = sc.querySelector(':scope > .qs');
+  if (!kind) { if (el) el.remove(); sc.classList.remove('hasqs'); return; }
+  if (!el) { el = document.createElement('span'); el.setAttribute('role', 'img'); sc.prepend(el); }
+  const sig = kind + part + (frac === null ? '' : Math.round(frac * 20));
+  el.className = 'qs ' + kind; el.title = tip; el.setAttribute('aria-label', (kind === 'sending' ? 'importing: ' : 'waiting to import: ') + tip);
+  if (el.dataset.sig !== sig) { el.innerHTML = qsGlyph(kind, part, frac); el.dataset.sig = sig; }
+  sc.classList.add('hasqs');
+}
+function paintWishQS() {
+  const jobs = importJobs(), rows = document.querySelectorAll('#wlist .wr');
+  rows.forEach(r => {
+    const q = r.dataset, a = nk(q.artist), al = nk(q.album), ti = nk(q.title), sc = r.querySelector(':scope > .stc'); let hit = [], part = false;
+    if (jobs.length) {
+      if (q.kind === 'artist') { hit = jobs.filter(j => j.artist === a); part = true; }
+      else if (q.kind === 'album' && !q.title) { hit = jobs.filter(j => j.artist === a && j.album === al); part = !hit.some(j => j.kind === 'album'); }
+      else hit = jobs.filter(j => j.artist === a && (j.kind === 'song' ? j.title === ti : j.album === al));
+    }
+    const kind = hit.some(j => j.state === 'sending') ? 'sending' : hit.length ? 'queued' : '', fr = (hit.find(j => j.state === 'sending') || {}).frac;
+    wsetQS(sc, kind, part && !!kind, kind === 'sending' ? 'importing from YouTube now' : 'waits in the auto import', fr === undefined ? null : fr);
+    let ph = sc.querySelector(':scope > .ph'), tr = q.rel && byId[q.rel], on = tr && cstate([tr]) === 'on';
+    if (on && !ph) { ph = document.createElement('span'); ph.className = 'ph on'; ph.setAttribute('role', 'img'); ph.innerHTML = PHONE; sc.append(ph); }
+    if (ph) { if (on) { ph.title = 'the YouTube copy is on ' + devLabel(); ph.setAttribute('aria-label', ph.title); } else ph.remove(); }
+  });
 }
 // ---- auto import of a playlist (#112): checklist -> one confirmation -> unattended run -> report. Server: /api/yt/auto/*, ytauto.py
 const YA = {plan: null, run: null, timer: null, seen: '', imported: 0};
-function wautoBtn() { const b = $('wauto'); if (b) { const ok = wq.pl && wq.pl !== '@manual'; b.disabled = !ok; b.title = ok ? 'work out what this playlist is missing, show it as a checklist, then import the confident matches from YouTube on their own' : 'pick one playlist in the playlist filter first'; } }
 function yaShow(on) { $('ya').classList.toggle('show', on); if (!on) yaPill(); }
 const yaName = i => `<b>${esc(i.artist)}</b> — ${esc(i.kind === 'album' ? i.album : i.title)}`;
 async function yaPlan(name) {
@@ -1933,7 +2105,7 @@ function yaGot(r) {
 }
 function yaPill() {
   const r = YA.run, open = $('ya').classList.contains('show'), run = r && r.state === 'running', fin = r && ['done', 'cancelled', 'stopped', 'interrupted'].includes(r.state) && YA.seen !== r.id;
-  $('yapill').classList.toggle('show', !!(r && !open && (run || fin)));
+  $('yapill').classList.toggle('show', !!(r && !open && (run || fin))); ibarPaint();
   if (r && (run || fin)) { const c = r.counts, n = r.items.length, cur = r.items.find(i => i.state === 'working');
     $('yapilltx').textContent = run ? `Auto import ${c.imported + c.needs_you + c.failed}/${n}${cur ? ': ' + cur.artist + ' — ' + (cur.title || cur.album) : ''}` : `Auto import ${r.state === 'done' ? 'finished' : r.state}: ${c.imported} in, ${c.needs_you} need you`; }
 }
@@ -1982,32 +2154,39 @@ async function yaToPanel(it, url) {
 }
 async function yaResume() { const r = await yj('/api/yt/auto/status'); if (r.ok && r.d.state !== 'idle') { YA.run = r.d; if (r.d.state === 'running') yaPoll(); yaPill(); } }
 
-// wishlist or search: the same page; the search is where new things get onto the wishlist
-function findMode(m) {
-  F.mode = m; $('find').dataset.mode = m; $('fnwish').classList.toggle('on', m === 'wish'); $('fnsearch').classList.toggle('on', m === 'search');
-  if (m === 'wish') { if (W.d) drawWish(); else wishLoad(); } else { findDraw(); $('fq').focus(); }
+// wishlist or search: the same page; searching replaces the main area with an artist page, and that is where new things get onto the wishlist
+function drawFCrumb() {
+  const plName = wq.pl === '@manual' ? 'added by hand' : wq.pl || 'all';
+  const toResults = () => { F.art = null; F.rg = ''; F.rel = null; F.pane = {}; findDraw(); const f = $('fart').querySelector('.it'); if (f) f.focus(); };
+  crumbInto($('fcrumb'), F.mode === 'wish' ? [['wishlist', null], [plName, 'here']]
+    : [['wishlist', () => findMode('wish')], ['search', F.art ? toResults : 'here'], ...(F.art ? [[F.art.name, 'here']] : [])]);
 }
-$('fnwish').onclick = () => findMode('wish'); $('fnsearch').onclick = () => findMode('search');
+function findMode(m) {
+  F.mode = m; $('find').dataset.mode = m; drawFCrumb();
+  if (m === 'wish') { if (W.d) drawWish(); else wishLoad(); } else findDraw();
+}
+$('fback').onclick = () => { findMode('wish'); $('fq').focus(); };
 async function wishAdd(btn, artist, album, year, rg, titles) {
   btn.disabled = true; const r = await yj('/api/wishlist/add', {artist, album, year, rg, tracks: titles});
   if (!r.ok) { btn.disabled = false; return fmsg('could not add to the wishlist: ' + (r.d.error || ''), true); }
-  btn.textContent = 'on the wishlist ✓'; fmsg('added to the wishlist'); W.d = null; wishLoad(true);
+  btn.textContent = 'on the wishlist ✓'; fmsg('added to the wishlist'); wishLoad(true);
 }
-const F = {mode: 'wish', pane: {}, artists: [], art: null, albums: [], type: 'album', rg: '', relId: '', rel: null, pressings: []};
+const F = {mode: 'wish', pane: {}, artists: [], art: null, albums: [], type: 'album', rg: '', relId: '', rel: null, pressings: [], q: '', searched: false};
 const fmsg = (t, err) => { $('fmsg').textContent = t; $('fmsg').className = err ? 'err' : ''; };
 async function findSearch() {
-  const q = $('fq').value.trim(); if (!q) return; fmsg('');
-  F.artists = []; F.art = null; F.albums = []; F.rel = null; F.rg = ''; F.pane = {art: {busy: `searching MusicBrainz for “${q}”…`}}; findDraw();
+  const q = $('fq').value.trim(); if (!q) return; fmsg(''); F.q = q; F.searched = true;
+  F.artists = []; F.art = null; F.albums = []; F.rel = null; F.rg = ''; F.pane = {art: {busy: `searching MusicBrainz for “${q}”…`}};
+  if (F.mode !== 'search') findMode('search'); else { drawFCrumb(); findDraw(); }
   const r = await yj('/api/find/artists?q=' + encodeURIComponent(q));
   if (!r.ok) { F.pane = {art: {err: 'MusicBrainz did not answer', hint: r.d.error, retry: findSearch}}; return findDraw(); }
-  F.pane = {}; F.artists = r.d.artists; fmsg(F.artists.length ? 'pick an artist' : 'no artist found'); findDraw();
+  F.pane = {}; F.artists = r.d.artists; fmsg(F.artists.length ? (F.artists.length > 1 ? 'pick an artist' : '') : ''); findDraw();
   if (F.artists.length === 1 || (F.artists[0] && F.artists[0].score >= 100 && (!F.artists[1] || F.artists[1].score < 90))) findDisc(F.artists[0]);
 }
 async function findDisc(a, quiet) {
   if (!a) return; F.art = a; if (!quiet) { F.albums = []; F.rel = null; F.rg = ''; F.pane = {alb: {busy: `loading ${a.name}'s albums…`}}; fmsg(''); } findDraw();
   const r = await yj(`/api/find/discography?mbid=${encodeURIComponent(a.mbid)}&name=${encodeURIComponent(a.name)}`);
   if (!r.ok) { F.pane = {alb: {err: `could not load ${a.name}'s albums`, hint: r.d.error, retry: () => findDisc(a)}}; return findDraw(); }
-  F.pane = {}; F.albums = r.d.albums; if (!F.albums.some(x => x.type === F.type)) F.type = 'all'; fmsg(`${F.albums.length} releases by ${a.name}`); findDraw();
+  F.pane = {}; F.albums = r.d.albums; if (!F.albums.some(x => x.type === F.type)) F.type = 'all'; fmsg(''); findDraw();
 }
 async function findOpenRel(rg, release) {
   if (!rg) return; F.rg = rg; if (!release) F.rel = null; F.pane = {tr: {busy: 'loading the tracks…'}}; fmsg(''); findDraw();
@@ -2020,26 +2199,33 @@ async function findOpenRel(rg, release) {
 function findDraw() {
   const paneSign = k => { const x = F.pane[k]; return !x ? '' : x.busy ? RL.busy(x.busy) : RL.err(x.err, {hint: x.hint, retry: !!x.retry}); };
   const paneRetry = (el, k) => { const b = el.querySelector('.rretry'); if (b && F.pane[k] && F.pane[k].retry) b.onclick = F.pane[k].retry; };
-  $('fart').innerHTML = F.pane.art ? paneSign('art') : F.artists.map((a, n) => `<div class="it ${F.art && F.art.mbid === a.mbid ? 'sel' : ''}" data-n="${n}"><span class="t"><b>${esc(a.name)}</b><small>${esc([a.type, a.country || a.area, (a.begin || '') + (a.begin || a.end ? '–' : '') + (a.end || (a.begin && !a.ended ? 'now' : '')), a.disambiguation].filter(Boolean).join(' · '))}</small></span></div>`).join('') || '<div class="empty">search for an artist above</div>';
+  $('fartist').dataset.sub = F.art ? 'page' : 'results'; drawFCrumb();
+  // 1. the search results: the artists MusicBrainz found
+  $('fart').innerHTML = F.pane.art ? paneSign('art') : F.artists.map((a, n) => `<div class="it ${F.art && F.art.mbid === a.mbid ? 'sel' : ''}" role="button" tabindex="0" data-n="${n}"><span class="t"><b>${esc(a.name)}</b><small>${esc([a.type, a.country || a.area, (a.begin || '') + (a.begin || a.end ? '–' : '') + (a.end || (a.begin && !a.ended ? 'now' : '')), a.disambiguation].filter(Boolean).join(' · '))}</small></span></div>`).join('')
+    || `<div class="empty">${F.searched ? `no artist found for “${esc(F.q)}”: check the spelling or try fewer words` : 'search for an artist above'}</div>`;
   $('fart').querySelectorAll('.it').forEach(d => d.onclick = () => findDisc(F.artists[d.dataset.n])); paneRetry($('fart'), 'art');
+  // 2. the artist page: release types, the albums as a grid, the tracks below
   const types = ['all', ...new Set(F.albums.map(x => x.type))], count = t => t === 'all' ? F.albums.length : F.albums.filter(x => x.type === t).length;
-  $('ftypes').innerHTML = F.albums.length ? types.map(t => `<a data-t="${t}" class="${t === F.type ? 'on' : ''}">${t} ${count(t)}</a>`).join('') : '';
-  $('ftypes').querySelectorAll('a').forEach(a => a.onclick = () => { F.type = a.dataset.t; findDraw(); });
+  $('ftypes').innerHTML = F.albums.length ? types.map(t => `<a data-t="${esc(t)}" role="button" tabindex="0" aria-pressed="${t === F.type}" class="${t === F.type ? 'on' : ''}">${esc(t)} ${count(t)}</a>`).join('') : '';
+  $('ftypes').querySelectorAll('a').forEach(a => { a.onclick = () => { F.type = a.dataset.t; findDraw(); $('ftypes').querySelector(`[data-t="${CSS.escape(a.dataset.t)}"]`).focus(); }; });
   const shown = F.albums.filter(x => F.type === 'all' || x.type === F.type);
-  $('falb').innerHTML = F.pane.alb ? paneSign('alb') : shown.map(x => `<div class="it ${F.rg === x.mbid ? 'sel' : ''}" data-g="${esc(x.mbid)}"><span class="t"><b>${esc(x.title)}</b>${x.disambiguation ? ' <small style="display:inline">(' + esc(x.disambiguation) + ')</small>' : ''}<small>${esc(x.year || 'undated')} · ${esc(x.type)}</small>${ownChip(x.ownership, x.ownership.approx)}</span></div>`).join('') || `<div class="empty">${F.art ? 'no ' + F.type + ' releases' : 'pick an artist'}</div>`;
-  $('falb').querySelectorAll('.it').forEach(d => d.onclick = () => findOpenRel(d.dataset.g)); paneRetry($('falb'), 'alb');
+  $('fpn').textContent = F.art && F.albums.length ? `${shown.length} of ${F.albums.length} releases` : '';
+  $('falb').innerHTML = F.pane.alb ? paneSign('alb') : shown.map(x => `<div class="acard ${F.rg === x.mbid ? 'sel' : ''}" role="button" tabindex="0" aria-pressed="${F.rg === x.mbid}" data-g="${esc(x.mbid)}" title="${esc(x.title)}"><b>${esc(x.title)}</b><small>${esc(x.year || 'undated')} · ${esc(x.type)}${x.disambiguation ? ' · ' + esc(x.disambiguation) : ''}</small>${ownChip(x.ownership, x.ownership.approx)}</div>`).join('') || `<div class="empty">${F.art ? (F.albums.length ? 'no ' + esc(F.type) + ' releases: pick another type above' : 'MusicBrainz lists no releases for this artist') : ''}</div>`;
+  $('falb').querySelectorAll('.acard').forEach(d => d.onclick = () => findOpenRel(d.dataset.g)); paneRetry($('falb'), 'alb');
   findDrawTracks();
 }
+// cards, chips and result rows are div/a buttons: Enter and Space press them
+$('fartist').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.acard, #ftypes a, #fart .it')) { e.preventDefault(); e.target.click(); } });
 function findDrawTracks() {
   const r = F.rel, h = $('fhead'), el = $('ftr');
   if (!r) {
     h.innerHTML = ''; const x = F.pane.tr;
-    if (x) RL.show(el, x.busy ? RL.busy(x.busy) : RL.err(x.err, {hint: x.hint, retry: !!x.retry}), x.retry); else el.innerHTML = '<div class="empty">pick an album</div>';
+    if (x) RL.show(el, x.busy ? RL.busy(x.busy) : RL.err(x.err, {hint: x.hint, retry: !!x.retry}), x.retry); else el.innerHTML = F.pane.alb || !F.albums.length ? '' : '<div class="empty">pick an album above to see its tracks</div>';
     return;
   }
   h.innerHTML = `<div class="ti">${esc(r.title)} <small>${esc(r.artist)} ${esc(r.year || '')}</small> ${ownChip(r.ownership)}</div>
-    ${F.pressings.length > 1 ? `<div><select id="fpress" title="which release (pressing) the track list comes from: single / deluxe / reissue">${F.pressings.map(p => `<option value="${esc(p.mbid)}">${esc([p.year || p.date, p.country, p.tracks + ' tracks', p.format, p.disambiguation, p.status && p.status !== 'Official' ? p.status : ''].filter(Boolean).join(' · '))}</option>`).join('')}</select></div>` : ''}
-    <button class="fimp" id="falbimp">Import album from YouTube</button><button class="fimp wadd" id="falbwish" title="put the tracks you do not own on the wishlist">Add album to wishlist</button>`;
+    <div class="hr">${F.pressings.length > 1 ? `<select id="fpress" aria-label="which release (pressing) the track list comes from" title="which release (pressing) the track list comes from: single / deluxe / reissue">${F.pressings.map(p => `<option value="${esc(p.mbid)}">${esc([p.year || p.date, p.country, p.tracks + ' tracks', p.format, p.disambiguation, p.status && p.status !== 'Official' ? p.status : ''].filter(Boolean).join(' · '))}</option>`).join('')}</select>` : ''}
+    <button class="fimp" id="falbimp">Import album from YouTube</button><button class="fimp wadd" id="falbwish" title="put the tracks you do not own on the wishlist">Add album to wishlist</button></div>`;
   if ($('fpress')) { $('fpress').value = r.mbid; $('fpress').onchange = () => findOpenRel(F.rg, $('fpress').value); }
   const need = r.tracks.filter(t => t.status !== 'owned');
   if (!need.length) { $('falbwish').disabled = true; $('falbwish').textContent = 'you own all of it'; }
@@ -2047,14 +2233,39 @@ function findDrawTracks() {
   $('falbimp').onclick = () => ytOpen('album', {artist: r.artist, album: r.title}, {release: r.mbid, pressings: F.pressings});
   el.innerHTML = r.tracks.map((t, n) => `<div class="it"><span class="num">${r.disc_total > 1 ? t.disc + '-' : ''}${t.number}</span><span class="t">${esc(t.title)}${t.artist && t.artist !== r.artist ? ' <small style="display:inline">— ' + esc(t.artist) + '</small>' : ''}</span><small>${t.length_ms ? mmss(t.length_ms / 1000) : ''}</small>
     ${t.status === 'owned' ? `<span class="wch fin" title="${esc(t.rel)}">you own this${t.elsewhere ? ' (on another album)' : ''}</span>` : t.status === 'youtube' ? `<span class="wch yt" title="${esc(t.rel)}">you have a YouTube version</span>` : ''}
-    ${t.status === 'owned' ? '' : `<button class="fimp" data-n="${n}">Import from YouTube</button><button class="fimp wadd" data-w="${n}" title="put this song on the wishlist">+ wishlist</button>`}</div>`).join('');
+    ${t.status === 'owned' ? '' : `<button class="fimp" data-n="${n}" title="import this song from YouTube">Import song</button><button class="fimp wadd" data-w="${n}" title="put this song on the wishlist">Add to wishlist</button>`}</div>`).join('');
   el.querySelectorAll('button[data-w]').forEach(b => b.onclick = () => { const t = r.tracks[b.dataset.w]; wishAdd(b, t.artist || r.artist, r.title, r.year, F.rg, [t.title]); });
   el.querySelectorAll('button[data-n]').forEach(b => b.onclick = () => { const t = r.tracks[b.dataset.n]; ytOpen('song', {artist: t.artist || r.artist, title: t.title, album: r.title}, {release: r.mbid, relLabel: `${r.title} — ${r.artist}${r.year ? ' (' + r.year + ')' : ''}`}); });
 }
-$('fgo').onclick = findSearch; $('fq').onkeydown = e => { if (e.key === 'Enter') findSearch(); };
+$('fgo').onclick = findSearch; $('fq').onkeydown = e => { if (e.key === 'Enter') findSearch(); if (e.key === 'Escape' && F.mode === 'search' && !$('yt').classList.contains('show')) { e.stopPropagation(); findMode('wish'); } };
+
+// the bottom bar (#125): what is importing now, how far, and how many wait. The YouTube import and the auto import each get a segment; "open" brings back the panel.
+const yaDoneCount = r => r.counts.imported + r.counts.needs_you + r.counts.failed + (r.counts.undone || 0);
+function ibarPaint() {
+  const el = $('ibar'); if (!el) return; const segs = [], t = YT.task, r = YA.run;
+  const bar = (act, label, tip) => `<button data-act="${act}" title="${esc(tip)}">${label}</button>`;
+  if (t && (['working', 'review', 'failed'].includes(t.state) || (t.state === 'done' && YT.seen !== t.id))) {
+    const a = t.args || {}, who = t.kind === 'song' ? `${a.artist} — ${a.title}` : `${a.artist} — ${a.album}`, p = t.progress && t.progress.of ? {n: t.progress.n, of: t.progress.of} : {};
+    segs.push(`<div class="ij" title="${esc(who)}">${t.state === 'working' ? RL.busy(`importing ${who}: ${PHASES[t.phase] || t.phase}`, p)
+      : t.state === 'review' ? `<span class="ok" title="${esc(who)}">⏸ ${esc(who)}: waiting for your review</span>`
+      : t.state === 'failed' ? RL.err(`import failed: ${who}`, {}) : `<span class="ok" title="${esc(who)}">✓ imported ${esc(who)}</span>`}${bar('yt', t.state === 'review' ? 'review' : t.state === 'failed' ? 'see why' : 'open', 'open the YouTube import panel')}</div>`);
+  }
+  const run = r && r.state === 'running', fin = r && ['done', 'cancelled', 'stopped', 'interrupted'].includes(r.state) && YA.seen !== r.id;
+  if (run || fin) {
+    const c = r.counts, n = r.items.length, cur = r.items.find(i => i.state === 'working'), left = r.items.filter(i => i.state === 'pending').length;
+    segs.push(`<div class="ij" title="${esc(r.playlist)}${cur ? ': ' + esc((cur.artist ? cur.artist + ' — ' : '') + (cur.title || cur.album)) : ''}">${run ? RL.busy(`auto import ${r.playlist}: ${cur ? (cur.artist ? cur.artist + ' — ' : '') + (cur.title || cur.album) : 'pausing between items'}`, {n: yaDoneCount(r), of: n}) + `<span class="qn" title="items still waiting in this auto import">${left} waiting</span>`
+      : `<span class="ok">✓ auto import ${esc(r.playlist)} ${r.state === 'done' ? 'finished' : esc(r.state)}: ${c.imported} in, ${c.needs_you} need you</span>`}${bar('ya', 'open', 'open the auto import panel')}</div>`);
+  }
+  const html = segs.length ? segs.join('') : '<div class="ij"><span class="idle">nothing importing: use import on a song or album, or Auto import on a playlist</span></div>';
+  const key = html.replace(/--rl-delay:[^;"]*/g, '');
+  if (el._key !== key) { el.innerHTML = html; el._key = key; }
+  paintWishQS(); fplQS();
+}
+$('ibar').onclick = e => { const b = e.target.closest('button[data-act]'); if (!b) return; if (b.dataset.act === 'yt') { YT.shown = ''; ytShow(true); ytTaskView(); } else { yaShow(true); yaView(); } };
 $('tabf').onclick = () => setView('find');
 ytResume();
 yaResume();
+ibarPaint();
 
 async function firstLoad() {
   RL.show($('artists'), RL.busy('loading your library…'));
