@@ -86,7 +86,7 @@
   .ph.stale { color: var(--warn); } .ph.stale svg { stroke-width: 1.4; }
   .ph.copy { opacity: 0; } .it:hover .ph.copy, .ph.copy:focus-visible { opacity: 1; }       /* playlist not on the device: a faint copy button, only on hover/focus */
   .it.sel .ph.on, .it.sel .ph.stale { color: #fff; }
-  :root { --dw: min(440px, 94vw); }
+  :root { --dw: min(520px, 94vw); }
   #devbtn { position: fixed; right: 0; top: 50%; transform: translateY(-50%); z-index: 9; cursor: pointer; writing-mode: vertical-rl; padding: 16px 9px; font-size: 17px;
             background: #000d; border: 1px solid var(--line); border-right: 0; border-radius: 8px 0 0 8px; color: var(--muted); text-decoration: none; transition: right .18s; }
   #devbtn:hover, #devbtn.on { color: var(--fg); } body.devopen #devbtn { right: var(--dw); }
@@ -103,27 +103,62 @@
   #tray button.plain, #dev button.plain { background: var(--tint-2); color: var(--fg); }
   #tray button:disabled, #dev button:disabled { opacity: .4; cursor: default; }
   #tray select { background: #000a; border: 1px solid var(--line); color: var(--fg); padding: 4px 8px; font: inherit; }
-  #dev { position: fixed; right: 0; top: 58px; bottom: 92px; width: var(--dw); z-index: 8; display: none; flex-direction: column; background: #0b0d12f2; border-left: 1px solid var(--line); }
+  /* Devices drawer (#128): fixed width (never sized by its content), sections with room between them, the page's own type, buttons and colours. See DESIGN.md "Devices drawer". */
+  #dev { position: fixed; right: 0; top: 58px; bottom: 92px; width: var(--dw); z-index: 8; display: none; flex-direction: column; background: var(--surface-2); border-left: 1px solid var(--line); font-size: 15px; }
   #dev.show { display: flex; }
-  #devhd { display: flex; align-items: center; gap: 8px; padding: 10px 16px 4px; } #devhd h2 { flex: 1; margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 24px; }
-  #devhd button, .dact button { background: none; border: 1px solid var(--line); color: var(--muted); padding: 3px 11px; font: inherit; font-size: 14px; cursor: pointer; border-radius: 6px; }
-  #devhd button:hover, .dact button:hover { color: var(--fg); border-color: var(--accent2); }
-  #devbody { flex: 1; overflow-y: auto; padding: 4px 16px 12px; font-size: 14px; }
-  .dcard { padding: 9px 12px; margin: 6px 0; border: 1px solid var(--tint-2); cursor: pointer; border-radius: 6px; } .dcard:hover { border-color: #fff5; }
-  .dcard.act { border-color: var(--accent2); background: #8a7cf51a; } .dcard b { font-weight: 600; } .dcard small, #devbody small, .dsum { color: var(--muted); }
-  .dcard .st { float: right; color: var(--muted); } .dcard.ok .st { color: var(--ok); }
-  #devbody { overflow-x: hidden; } .dsum { word-break: break-all; } #dev button { border: 0; }
-  .brow { display: flex; align-items: center; gap: 4px; } .brow small { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .brow button { padding: 0 6px; }
-  .dsum input { background: #000a; border: 1px solid var(--line); color: var(--fg); padding: 3px 6px; font: inherit; width: 45%; }
-  .dsum div { padding: 1px 0; } .dsum b { color: var(--fg); font-weight: 400; }
-  .dact { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
-  .dban { padding: 8px 10px; margin: 8px 0; background: var(--tint); border-radius: 6px; } .dban button { margin-left: 6px; }
-  #devprog { margin: 8px 0; color: var(--accent2); } #devprog .err { color: var(--bad); font-size: 13px; } #devprog .fl { max-height: 90px; overflow-y: auto; }
-  #devfind { width: 100%; background: #000a; border: 1px solid var(--line); color: var(--fg); padding: 5px 8px; font: inherit; margin: 6px 0; }
-  details.dg > summary { cursor: pointer; padding: 3px 0; list-style: none; display: flex; gap: 8px; align-items: center; } details.dg > summary::-webkit-details-marker { display: none; }
-  details.dg > summary::before { content: '▸'; color: var(--muted); width: 10px; } details.dg[open] > summary::before { content: '▾'; }
-  details.dg > div { padding-left: 18px; } .dt { display: flex; gap: 8px; align-items: center; padding: 1px 0; } .dt span, details.dg > summary span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  #devrm { position: sticky; bottom: -12px; display: none; gap: 8px; align-items: center; padding: 8px 0; background: #0b0d12; } #devrm.show { display: flex; } #devrm span { flex: 1; }
+  #devhd { display: flex; align-items: center; gap: var(--s2); padding: var(--s3) var(--s4) var(--s2); } #devhd h2 { flex: 1; margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 26px; text-transform: lowercase; }
+  #dev button { font: inherit; cursor: pointer; border-radius: var(--radius); }
+  #dev .dbtn { background: none; border: 1px solid var(--line); color: var(--fg); padding: 4px 14px; min-height: 30px; } #dev .dbtn:hover:not(:disabled) { border-color: var(--accent2); }
+  #dev :focus-visible { outline: 2px solid var(--accent2); outline-offset: 2px; } #devbtn:focus-visible { outline: 2px solid var(--accent2); outline-offset: -2px; }
+  #devtabs { display: flex; gap: var(--s5); padding: 0 var(--s4); border-bottom: 1px solid var(--line); }
+  #devtabs button { background: none; border: 0; border-bottom: 3px solid transparent; border-radius: 0; color: var(--muted); font-size: 17px; padding: var(--s2) 0; margin-bottom: -1px; }      /* the same weight in every state, so selecting never changes a tab's width */
+  #devtabs button:hover, #devtabs button[aria-selected=true] { color: var(--fg); } #devtabs button[aria-selected=true] { border-bottom-color: var(--accent2); }
+  #devtabs .dchip { margin-left: var(--s1); }
+  #devbody { flex: 1; overflow-y: auto; overflow-x: hidden; scrollbar-gutter: stable; padding: var(--s1) var(--s4) var(--s5); }
+  #devbody:focus-visible { outline-offset: -2px; }
+  #dev input:not([type]), #dev input[type=text], #dev input[type=number], #dev select { background: var(--surface); border: 1px solid var(--line); color: var(--fg); padding: 6px 10px; font: inherit; border-radius: var(--radius); min-width: 0; }
+  #dev input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--accent2); margin: 3px 0 0; }
+  .dsec { margin-top: var(--s4); } .dsec[hidden] { display: none; }
+  .dsh { display: flex; align-items: center; gap: var(--s2); min-height: 32px; border-bottom: 1px solid var(--tint-2); margin-bottom: var(--s2); }
+  .dsh h3 { flex: 1; margin: 0; font: 400 13px var(--font); letter-spacing: .06em; color: var(--muted); text-transform: lowercase; } .dslot { display: inline-flex; align-items: center; }
+  .dempty { color: var(--muted); line-height: 1.5; margin: var(--s2) 0; } .dempty b { color: var(--fg); font-weight: 600; }
+  .dsub, .dhint, #dev small { color: var(--muted); font-size: 13px; } .dhint { display: block; line-height: 1.4; }
+  .dnote { color: var(--muted); line-height: 1.45; margin: var(--s2) 0; }
+  .dchip { display: inline-block; font-size: 13px; border: 1px solid var(--line); border-radius: 99px; padding: 1px 10px; white-space: nowrap; color: var(--muted); }
+  .dchip.ok { color: var(--ok); border-color: currentColor; } .dchip.warn { color: var(--warn); border-color: currentColor; }
+  .dcard { display: grid; grid-template-columns: 16px 28px minmax(0, 1fr) auto; align-items: center; gap: var(--s3); width: 100%; text-align: left; padding: var(--s3); margin: 0 0 var(--s2); background: var(--tint); border: 1px solid var(--line); color: var(--fg); }
+  .dcard:hover { border-color: var(--accent2); } .dcard[aria-pressed=true] { background: var(--tint-2); border-color: var(--accent2); box-shadow: inset 3px 0 var(--accent2); }
+  .dmk { visibility: hidden; color: var(--accent2); } .dcard[aria-pressed=true] .dmk { visibility: visible; }      /* the selection is a check mark and a bar, not only a colour */
+  .dic { display: flex; justify-content: center; color: var(--muted); } .dic svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; } .dcard[aria-pressed=true] .dic { color: var(--accent2); }
+  .dnm { display: flex; flex-direction: column; min-width: 0; } .dnm b { font-weight: 600; } .dnm b, .dnm .dsub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .dfree { font-size: 17px; margin-bottom: var(--s2); } .dfree b { font-weight: 600; } .dfree .pbar { height: 6px; margin-top: var(--s2); }
+  .dline { display: flex; align-items: flex-start; gap: var(--s2); padding: 3px 0; line-height: 1.4; } .dline > span:last-child { min-width: 0; }
+  .ic { flex: none; width: 20px; height: 22px; display: inline-flex; align-items: center; justify-content: center; } .ic svg { width: 14px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; }
+  .ic.on { color: var(--accent2); } .ic.on svg { fill: currentColor; } .ic.on svg line { stroke: var(--surface-2); } .ic.stale { color: var(--warn); } .ic.stale svg { stroke-width: 1.4; }
+  details.ddet { margin-top: var(--s2); } details.ddet > summary, details.dg > summary { cursor: pointer; list-style: none; display: flex; gap: var(--s2); align-items: center; min-height: 30px; color: var(--muted); } details.ddet > summary::-webkit-details-marker, details.dg > summary::-webkit-details-marker { display: none; }
+  details.ddet > summary::before, details.dg > summary::before { content: '▸'; color: var(--muted); width: 12px; } details.ddet[open] > summary::before, details.dg[open] > summary::before { content: '▾'; }
+  .ddet dl { display: grid; grid-template-columns: 5em minmax(0, 1fr); gap: var(--s1) var(--s3); margin: var(--s1) 0 0 20px; font-size: 13px; color: var(--muted); } .ddet dd { margin: 0; color: var(--fg); overflow-wrap: anywhere; } .ddet dt { margin: 0; }
+  .dact { display: flex; flex-wrap: wrap; gap: var(--s2); margin: var(--s3) 0 var(--s2); }
+  #devmsg:empty { display: none; } #devmsg, #csmsg .rl { display: flex; align-items: flex-start; gap: var(--s2); } #devmsg .rl { flex: 1; padding: var(--s2) 0; min-width: 0; }
+  .dban { padding: var(--s3); margin: 0 0 var(--s2); background: var(--tint); border-left: 3px solid var(--warn); border-radius: 0 var(--radius) var(--radius) 0; line-height: 1.45; } .dban.info { border-left-color: var(--info); }
+  .dban.ic-row { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: var(--s2); } .dban.ic-row > .bt, .dban.ic-row > details { grid-column: 2; }
+  .bt { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s2); }
+  #dev button.go, #dev button.plain { min-height: 30px; border: 0; }
+  .dprg { display: flex; justify-content: space-between; margin-bottom: var(--s1); } .dprg b { font-weight: 600; } .dcount { margin: var(--s2) 0 var(--s1); } .dcur { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: var(--s1); }
+  #devprog .err { color: var(--bad); font-size: 13px; } #devprog .fl { max-height: 90px; overflow-y: auto; margin: var(--s2) 0; }
+  .sq { margin-top: var(--s3); } .sqh { color: var(--muted); font-size: 13px; margin-bottom: var(--s1); }
+  .sqr { display: grid; grid-template-columns: 24px minmax(0, 1fr) 4.5em 32px; align-items: center; gap: var(--s2); min-height: 34px; }
+  .sqr .qs { display: inline-flex; width: 24px; height: 24px; align-items: center; justify-content: center; color: var(--accent2); } .sqt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .sqw { color: var(--muted); font-size: 13px; }
+  .sqx { padding: 0 !important; min-height: 28px !important; } .sqres { padding: var(--s1) 0; line-height: 1.4; } .sqres small { display: block; } .sqres .sqretry { margin-top: var(--s1); }
+  .dsum { background: var(--tint); padding: var(--s3); border-radius: var(--radius); margin: 0 0 var(--s2); line-height: 1.5; } .dsum div { padding: 2px 0; } .dsum b { font-weight: 600; } .dsum input:not([type]), .dsum input[type=text] { width: 100%; margin: var(--s1) 0; }
+  .brow { display: flex; align-items: center; gap: var(--s1); min-height: 32px; } .brow small { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #dev .brow button { padding: 0 8px; min-height: 28px; }
+  #devfind { width: 100%; margin: var(--s1) 0 var(--s2); }
+  details.dg > div { padding-left: 18px; } .dt { display: flex; gap: var(--s2); align-items: center; min-height: 30px; } .dt span, details.dg > summary span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } details.dg > summary { color: var(--fg); }
+  #devrm { position: sticky; bottom: calc(-1 * var(--s5)); display: none; gap: var(--s2); align-items: center; padding: var(--s2) 0; background: var(--surface-2); border-top: 1px solid var(--line); } #devrm.show { display: flex; } #devrm span { flex: 1; }
+  .dlab { color: var(--fg); } .dfield { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s1); padding: var(--s1) 0 var(--s2); } .dfield select { max-width: 100%; } .drow { display: flex; align-items: center; gap: var(--s2); } #csres { width: 7em; }
+  .dopt { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: var(--s2); padding: var(--s2) 0; } .dopt label { cursor: pointer; line-height: 1.4; }
+  .dhist { list-style: none; margin: 0; padding: 0; } .dhist li { display: grid; grid-template-columns: 6.5em minmax(0, 1fr); gap: var(--s2); padding: var(--s2) 0; border-bottom: 1px solid var(--tint); line-height: 1.4; } .dhist li > span { min-width: 0; overflow-wrap: anywhere; }
+  @media (prefers-reduced-motion: reduce) { #devbtn { transition: none; } }
   /* pivot header (#124): the section words are the page's title; the active one at full strength, the rest muted. Weight and underline mark the active one too, not colour alone */
   header .tabs { display: flex; gap: var(--s5); white-space: nowrap; }
   header .tabs a { cursor: pointer; color: var(--muted); font-size: 38px; line-height: 1.1; text-transform: lowercase; border-bottom: 3px solid transparent; }
@@ -421,9 +456,11 @@
         <div id="ftracks"><div id="fhead"></div><div id="ftr"></div></div></div></div>
   </section>
   <div id="ibar" role="region" aria-label="imports in flight"></div></section>
-<a id="devbtn" title="devices: what is plugged in, what is on it, send music to it">devices</a>
+<a id="devbtn" role="button" tabindex="0" aria-controls="dev" aria-expanded="false" title="devices: what is plugged in, what is on it, send music to it">devices</a>
 <div id="tray"></div>
-<div id="dev"><div id="devhd"><h2>devices</h2><button id="devref" title="look for devices again">↻ detect</button><button id="devx" title="close">✕</button></div><div id="devbody"></div></div>
+<div id="dev" role="region" aria-label="devices"><div id="devhd"><h2>devices</h2><button id="devref" class="dbtn" title="look for devices again">↻ detect</button><button id="devx" class="dbtn" title="close" aria-label="close devices">✕</button></div>
+  <div id="devtabs" role="tablist" aria-label="devices sections"><button role="tab" id="dtab-dev" data-tab="dev" aria-controls="devbody" aria-selected="true">devices</button><button role="tab" id="dtab-cs" data-tab="cs" aria-controls="devbody" aria-selected="false" tabindex="-1">card sync</button></div>
+  <div id="devbody" role="tabpanel" tabindex="0" aria-labelledby="dtab-dev"></div></div>
 <div id="ytmenu"></div>
 <div id="ytpill"><span id="ytpilltx"></span><button id="ytpillgo">open</button></div>
 <div id="yapill"><span id="yapilltx"></span><button id="yapillgo">open</button></div>
@@ -1038,7 +1075,7 @@ function wireQueue(el) {
   el.querySelectorAll('.sqx').forEach(a => a.onclick = async () => { await fetch('/api/device/unqueue', {method: 'POST', body: JSON.stringify({id: active, index: +a.dataset.i})}); pollSend(); });
   el.querySelectorAll('.sqretry').forEach(b => b.onclick = async () => {
     const r = await fetch('/api/device/send', {method: 'POST', body: JSON.stringify({id: b.dataset.id, files: JSON.parse(b.dataset.f)})});
-    if (!r.ok) return alert((await r.json()).error); sending = true; watchSend(); });
+    if (!r.ok) return devErr('could not retry the unsent songs', {hint: (await r.json()).error}); sending = true; watchSend(); });
 }
 const devLabel = () => (actDev() || {}).label || 'device';
 const canSend = () => { const d = actDev(); return !!d && d.can_send; };       // while one runs, more sends join the queue (#118)
@@ -1050,7 +1087,8 @@ function showOnDevice(list) { reveal = new Set(list.map(t => t.id)); devq = ''; 
 
 async function loadDevs(refresh) {
   let j;
-  try { j = await (await fetch('/api/devices' + (refresh ? '?refresh=1' : ''))).json(); } catch (e) { if (refresh) throw e; return; }
+  try { j = await (await fetch('/api/devices' + (refresh ? '?refresh=1' : ''))).json(); if (!j.devices) throw new Error(j.error || 'no answer from the server'); } catch (e) { if (refresh) throw e; return; }
+  devsLoaded = true;
   if (j.busy && !sending) { sending = true; openDev(); watchSend(); }       // a sync the card watcher started (#113)
   await loadCs();
   const before = actDev(), old = devs; devs = j.devices;
@@ -1065,30 +1103,89 @@ async function loadDevs(refresh) {
   if (devOpen && (sig !== devSig || refresh)) renderDev();
   devSig = sig; paintPicks();
 }
-async function loadCs() {
-  try { cs = await (await fetch('/api/cardsync')).json(); } catch (e) { return; }
-  const sig = JSON.stringify([cs.state, cs.summary, cs.error, cs.settings]);
-  if (sig !== csSig) { csSig = sig; if (cs.state === 'ask') openDev(); if (devOpen) renderDev(); }
+// ---- the Devices drawer (#128): two tabs, Devices and Card sync
+const KINDS = {card: 'SD card', mtp: 'phone', player: 'MP3 player', disc: 'CD drive'};
+const DEVICON = {
+  card: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h8l3 3v15H7z"/><path d="M10 6v3M13 6v3M16 6v3"/></svg>',
+  mtp: '<svg viewBox="0 0 14 20" aria-hidden="true"><rect x="1.5" y="1" width="11" height="18" rx="2"/><line x1="5" y1="16" x2="9" y2="16"/></svg>',
+  player: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2"/><circle cx="12" cy="14" r="3.5"/><path d="M9 6.5h6"/></svg>',
+  disc: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/></svg>',
+};
+let devTab = 'dev', devDet = {state: 'idle'}, devsLoaded = false, devMsg = null, ddErr = '', detOpen = false, csFail = '', csErr = null, csAsk = false;
+function stateWord(d) {      // plain words for a device's state; the raw state is under "details"
+  if (d.kind === 'disc') return [d.mounted ? d.state : 'no disc', d.mounted ? 'ok' : ''];
+  if (d.state === 'scanning') return ['reading…', 'warn'];
+  return d.mounted ? ['✓ connected', 'ok'] : ['not connected', ''];
 }
-async function csPost(d) { const r = await fetch('/api/cardsync', {method: 'POST', body: JSON.stringify(d)}); const j = await r.json(); if (!r.ok) alert(j.error); await loadCs(); return j; }
-function renderCs(add) {
-  if (!cs || !cs.settings) return;
-  const st = cs.state, m = cs.settings.mode, busy = st === 'running' || sending;
-  const note = st === 'running' ? 'syncing…' : st === 'ask' ? esc(cs.summary) : st === 'done' ? '✓ ' + esc(cs.summary) : st === 'error' ? `<span class="loss">${esc(cs.error)}</span>` :
+function sec(el, title) {      // a titled section; returns its body. The head keeps a slot for a small status (busy sign, button) so nothing moves when it fills
+  const s = document.createElement('section'); s.className = 'dsec';
+  s.innerHTML = `<div class="dsh"><h3>${title}</h3><span class="dslot"></span></div><div class="dsb"></div>`; el.append(s); return s.querySelector('.dsb');
+}
+const slotOf = b => b.parentNode.querySelector('.dslot');
+function paintDevMsg() {
+  const el = $('devmsg'); if (!el) return;
+  if (!devMsg) { el.innerHTML = ''; return; }
+  el.innerHTML = RL.err(devMsg.text, {hint: devMsg.hint, retry: !!devMsg.retry}) + '<button class="dbtn" id="devmsgx" aria-label="dismiss this message" title="dismiss">✕</button>';
+  const rt = el.querySelector('.rretry'); if (rt) rt.onclick = () => { const f = devMsg.retry; devMsg = null; paintDevMsg(); f(); };
+  $('devmsgx').onclick = () => { devMsg = null; paintDevMsg(); };
+}
+function devErr(text, o = {}) { devMsg = {text, ...o}; devTab = 'dev'; openDev(); renderDev(); }      // an inline message in the drawer instead of an alert()
+
+async function loadCs() {
+  try { const j = await (await fetch('/api/cardsync')).json(); if (j.error) throw new Error(j.error); cs = j; csFail = ''; }
+  catch (e) { if (!cs) { csFail = String(e.message || e); if (devOpen && devTab === 'cs') renderDev(); } return; }
+  const sig = JSON.stringify([cs.state, cs.summary, cs.error, cs.settings, cs.history && cs.history.length, cs.undo && cs.undo.ts]);
+  const ask = cs.state === 'ask'; if (ask && !csAsk) devTab = 'cs'; csAsk = ask;      // a question from the card watcher: show it, whatever tab was open
+  if (sig !== csSig) { csSig = sig; if (ask) openDev(); if (devOpen) renderDev(); }
+}
+async function csPost(d) {
+  let j;
+  try {
+    const r = await fetch('/api/cardsync', {method: 'POST', body: JSON.stringify(d)}); j = await r.json();
+    csErr = r.ok ? null : {text: 'that did not work', hint: j.error, d};
+  } catch (e) { j = {error: String(e.message || e)}; csErr = {text: 'could not reach the server', hint: j.error, d}; }
+  await loadCs(); if (devOpen) renderDev(); return j;
+}
+function renderCs(el) {
+  const top = sec(el, 'keep the card up to date');
+  if (!cs || !cs.settings) {
+    if (csFail) RL.show(top, RL.err('could not read the card sync settings', {hint: csFail, retry: true}), async () => { csFail = ''; renderDev(); await loadCs(); renderDev(); });
+    else top.innerHTML = RL.busy('reading the card sync settings…');
+    return;
+  }
+  const st = cs.state, s = cs.settings, m = s.mode, busy = st === 'running' || sending, cardOn = !!(devs.find(x => x.id === 'card') || {}).mounted;
+  const note = st === 'running' ? 'syncing…' : st === 'ask' ? esc(cs.summary) : st === 'done' ? '✓ ' + esc(cs.summary) : st === 'error' ? `<span class="loss">✗ ${esc(cs.error)}</span>` :
     m === 'off' ? 'off: nothing happens when the card connects' : 'when the card connects, tags, playlists and hearts are brought in line with the computer and the play log comes back; nothing is deleted';
-  const b = add(`<b>keep the card up to date</b> <select id="csmode">${['ask', 'auto', 'off'].map(x => `<option value="${x}"${x === m ? ' selected' : ''}>${{ask: 'ask first', auto: 'sync automatically', off: 'off'}[x]}</option>`).join('')}</select>` +
-    `<br><small>${note}</small><br><button class="go" id="csnow"${busy ? ' disabled' : ''}>sync now</button><button class="plain" id="cspre"${busy ? ' disabled' : ''}>what would change</button>` +
+  top.innerHTML = `<div class="dfield"><label class="dlab" for="csmode">when the card connects</label><select id="csmode">${['ask', 'auto', 'off'].map(x => `<option value="${x}"${x === m ? ' selected' : ''}>${{ask: 'ask first', auto: 'sync automatically', off: 'off'}[x]}</option>`).join('')}</select></div>` +
+    `<p class="dnote">${note}</p>` + (cardOn ? '' : '<p class="dhint">The card is not connected. Connect it to sync.</p>') +
+    `<div class="dact"><button class="go" id="csnow"${busy || !cardOn ? ' disabled' : ''}>sync now</button><button class="plain" id="cspre"${busy || !cardOn ? ' disabled' : ''}>what would change</button>` +
     (st === 'ask' ? '<button class="plain" id="csno">not now</button>' : '') +
-    (cs.undo ? `<button class="plain" id="csundo" title="${esc(cs.undo.summary)}"${busy ? ' disabled' : ''}>undo last sync</button>` : ''), 'dban');
-  b.querySelector('#csmode').onchange = e => csPost({mode: e.target.value});
-  b.querySelector('#csnow').onclick = async () => { const j = await csPost({act: 'now'}); if (!j.error) { sending = true; watchSend(); } };
-  b.querySelector('#cspre').onclick = async () => { const j = await csPost({act: 'preview'}); if (j.summary) lastNote('would do: ' + j.summary); };
-  const un = b.querySelector('#csundo');
+    (cs.undo ? `<button class="plain" id="csundo" title="${esc(cs.undo.summary)}"${busy ? ' disabled' : ''}>undo last sync</button>` : '') + '</div><div id="csmsg"></div>';
+  if (csErr) { const mg = $('csmsg'); RL.show(mg, RL.err(csErr.text, {hint: csErr.hint, retry: true}), () => { const d = csErr.d; csErr = null; csPost(d); }); }
+  $('csmode').onchange = e => csPost({mode: e.target.value});
+  $('csnow').onclick = async () => { const j = await csPost({act: 'now'}); if (!j.error) { sending = true; watchSend(); } };
+  $('cspre').onclick = async () => { const j = await csPost({act: 'preview'}); if (j.summary) lastNote('would do: ' + j.summary); };
+  const un = $('csundo');
   if (un) un.onclick = async () => { if (!confirm('Put back the playlists, library info and hearts from before the last sync? Songs it copied stay on the card.')) return; const j = await csPost({act: 'undo'}); if (!j.error) { lastNote('last sync undone'); loadDevs(true); loadPls(); } };
-  const no = b.querySelector('#csno'); if (no) no.onclick = () => csPost({act: 'not-now'});
+  const no = $('csno'); if (no) no.onclick = () => csPost({act: 'not-now'});
+  const pg = sec(el, 'sync progress'); pg.id = 'devprog'; paintProg();
+  const opt = (id, on, label, hint) => `<div class="dopt"><input type="checkbox" id="${id}"${on ? ' checked' : ''}><label for="${id}">${label}<span class="dhint">${hint}</span></label></div>`;
+  const op = sec(el, 'options');
+  op.innerHTML = `<div class="dfield"><label class="dlab" for="csres">space to keep free on the card</label><div class="drow"><input type="number" id="csres" min="0" step="64" value="${s.reserve_mb}"><span>MB</span></div>` +
+    '<span class="dhint">A sync leaves at least this much free; songs that would not fit are left out.</span></div>' +
+    opt('csrw', s.rewrite, 're-send songs whose tags or cover changed', 'Off: only the library info, playlists and hearts are brought up to date.') +
+    opt('csdeep', s.verify_deep, 'check the copies more thoroughly', 'Slower: compares what was written, not only its size.');
+  $('csres').onchange = e => { const v = parseInt(e.target.value, 10); if (!(v >= 0)) { e.target.value = s.reserve_mb; return; } csPost({reserve_mb: v}); };
+  $('csrw').onchange = e => csPost({rewrite: e.target.checked});
+  $('csdeep').onchange = e => csPost({verify_deep: e.target.checked});
+  const rc = sec(el, 'recent syncs'), h = (cs.history || []).slice().reverse();
+  rc.innerHTML = h.length ? '<ul class="dhist">' + h.map(x => { const j = x.job || {}, bad = (j.failed || []).length, vb = (j.verify || {}).bad || 0;
+    return `<li><span class="dhint">${ago(x.ts)}</span><span>${esc(x.summary || 'sync')}${x.undo ? ' <span class="dchip">undo</span>' : ''}${bad ? ` <span class="dchip warn">⚠ ${bad} failed</span>` : ''}${vb ? ` <span class="dchip warn">⚠ ${vb} did not check out</span>` : ''}</span></li>`; }).join('') + '</ul>'
+    : '<p class="dempty">No syncs yet. The first one is listed here once the card has connected or you press sync now.</p>';
 }
 async function loadDetail() {
-  try { const d = await (await fetch('/api/device?id=' + encodeURIComponent(active))).json(); if (d.error) return; dd = d; } catch (e) { return; }
+  try { const d = await (await fetch('/api/device?id=' + encodeURIComponent(active))).json(); if (d.error) throw new Error(d.error); dd = d; ddErr = ''; }
+  catch (e) { ddErr = String(e.message || e); if (devOpen) renderDev(); return; }
   const prev = onSet.size; onSet = new Set(dd.on || []);
   dsel = new Set([...dsel].filter(p => (dd.contents || []).some(c => c.p === p)));
   paintDevBtn(); if (view === 'find') paintWishQS();
@@ -1096,8 +1193,10 @@ async function loadDetail() {
   if (devOpen) renderDev();
 }
 function paintDevBtn() {
-  const b = $('devbtn'), any = devs.some(d => d.mounted);
-  b.innerHTML = 'devices' + (sending && prog ? ` · ${prog.done}/${prog.total}` : '') + (any ? '<i></i>' : '');
+  const b = $('devbtn'), n = devs.filter(d => d.mounted).length;
+  b.innerHTML = 'devices' + (sending && prog ? ` · ${prog.done}/${prog.total}` : '') + (n ? '<i></i>' : '');
+  b.setAttribute('aria-label', `devices: ${n ? n + ' connected' : 'none connected'}` + (sending && prog ? `, sending ${prog.done} of ${prog.total}` : ''));
+  b.setAttribute('aria-expanded', devOpen);
   b.classList.toggle('on', devOpen); document.body.classList.toggle('devopen', devOpen);
 }
 function openDev() { devOpen = true; $('dev').classList.add('show'); paintDevBtn(); }
@@ -1106,85 +1205,146 @@ const mgOpen = on => { $('mgd').classList.toggle('open', on); $('mgbtn').setAttr
 $('mgbtn').onclick = e => { e.stopPropagation(); mgOpen(!$('mgd').classList.contains('open')); };
 $('mgmenu').onclick = () => mgOpen(false);
 document.addEventListener('click', () => mgOpen(false));
-$('devbtn').onclick = () => { if (devOpen) return closeDev(); openDev(); renderDev(); loadDevs(true); };
-$('devx').onclick = closeDev;
-$('devref').onclick = async () => {
-  const b = $('devref'); b.disabled = true; $('devbody').insertAdjacentHTML('afterbegin', RL.busy('looking for devices…'));
-  try { await loadDevs(true); } catch (e) { $('devbody').querySelectorAll('.rl').forEach(x => x.remove()); $('devbody').insertAdjacentHTML('afterbegin', RL.err('could not look for devices', {hint: String(e.message || e)})); }
-  b.disabled = false;
-};
+$('devbtn').onclick = () => { if (devOpen) return closeDev(); openDev(); renderDev(); detectDevs(); $('dtab-' + devTab).focus(); };
+$('devbtn').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('devbtn').click(); } };
+$('devx').onclick = () => { closeDev(); $('devbtn').focus(); };
+$('devref').onclick = detectDevs;
+async function detectDevs() {      // look for devices again: the busy sign sits in the "plugged in" head, an error replaces it with a retry
+  devDet = {state: 'busy'}; $('devref').disabled = true; if (devOpen) renderDev();
+  try { await loadDevs(true); devDet = {state: 'idle'}; } catch (e) { devDet = {state: 'err', msg: String(e.message || e)}; }
+  $('devref').disabled = false; if (devOpen) renderDev();
+}
+function setDevTab(t, focus) { devTab = t; devMsg = null; renderDev(); $('devbody').scrollTop = 0; if (focus) $('dtab-' + t).focus(); }
+document.querySelectorAll('#devtabs [role=tab]').forEach(b => {
+  b.onclick = () => setDevTab(b.dataset.tab);
+  b.onkeydown = e => { const k = {ArrowRight: 1, ArrowLeft: -1}[e.key], t = ['dev', 'cs'];
+    if (k) { e.preventDefault(); setDevTab(t[(t.indexOf(devTab) + k + t.length) % t.length], true); }
+    else if (e.key === 'Home' || e.key === 'End') { e.preventDefault(); setDevTab(t[e.key === 'Home' ? 0 : t.length - 1], true); } };
+});
 
 function renderDev() {
-  const el = $('devbody'); el.textContent = '';
-  const add = (html, cls) => { const d = document.createElement('div'); if (cls) d.className = cls; d.innerHTML = html; el.append(d); return d; };
-  if (!devs.length) add('<small>no devices found</small>');
+  const el = $('devbody'), y = el.scrollTop, fa = document.activeElement, fid = fa && fa.id && el.contains(fa) ? fa.id : '', fs = fa && fa.selectionStart;
+  el.textContent = '';
+  const tabs = {dev: $('dtab-dev'), cs: $('dtab-cs')};
+  for (const k in tabs) { tabs[k].setAttribute('aria-selected', k === devTab); tabs[k].tabIndex = k === devTab ? 0 : -1; }
+  tabs.cs.innerHTML = 'card sync' + (cs && cs.state === 'ask' ? ' <span class="dchip warn">question</span>' : '');
+  el.setAttribute('aria-labelledby', 'dtab-' + devTab);
+  if (devTab === 'cs') renderCs(el); else renderDevTab(el);
+  el.scrollTop = y;
+  if (fid && $(fid)) { $(fid).focus(); try { $(fid).setSelectionRange(fs, fs); } catch (e) {} }      // a poll must not take the cursor out of the field being typed in
+}
+function renderDevTab(el) {
+  const add = (html, cls, to) => { const d = document.createElement('div'); if (cls) d.className = cls; d.innerHTML = html; (to || el).append(d); return d; };
+  // 1. what is plugged in
+  const pl = sec(el, 'plugged in');
+  if (devDet.state === 'busy' || (!devsLoaded && devDet.state !== 'err')) slotOf(pl).innerHTML = RL.busy('looking for devices…', {inline: true});
+  if (devDet.state === 'err') RL.show(add('', '', pl), RL.err('could not look for devices', {hint: devDet.msg, retry: true}), detectDevs);
+  else if (devsLoaded && !devs.some(x => x.mounted)) add('<p class="dempty"><b>Nothing is plugged in.</b> Put the SD card in its reader, or connect the phone (choose “file transfer” on it) or the MP3 player with a USB cable. It shows up here by itself; press detect if it does not.</p>', '', pl);
   for (const d of devs) {
-    const c = add(`<span class="st">${esc(d.state)}</span><b>${esc(d.label)}</b><br><small>${{card: 'SD card', mtp: 'phone, file transfer', player: 'MP3 player', disc: 'optical drive'}[d.kind] || d.kind}${d.mounted && d.tracks ? ` · ${d.tracks} ${d.kind === 'disc' ? 'audio tracks' : 'songs'}` : ''}</small>`, 'dcard' + (d.id === active ? ' act' : '') + (d.mounted ? ' ok' : ''));
-    c.onclick = () => { if (active === d.id) return; active = d.id; dd = null; reveal = null; dsel = new Set(); loadDetail(); };
+    const b = document.createElement('button'), [word, wc] = stateWord(d);
+    b.className = 'dcard'; b.setAttribute('aria-pressed', d.id === active);
+    const n = d.mounted && d.tracks ? ` · ${d.tracks.toLocaleString()} ${d.kind === 'disc' ? 'audio tracks' : 'songs'}` : '';
+    b.innerHTML = `<span class="dmk" aria-hidden="true">✓</span><span class="dic">${DEVICON[d.kind] || DEVICON.card}</span><span class="dnm"><b>${esc(d.label)}</b><span class="dsub">${esc(KINDS[d.kind] || d.kind)}${n}</span></span><span class="dchip ${wc}">${esc(word)}</span>`;
+    b.onclick = () => { if (active === d.id) return; active = d.id; dd = null; ddErr = ''; reveal = null; dsel = new Set(); devMsg = null; renderDev(); loadDetail(); };
+    pl.append(b);
   }
   const d = actDev(); if (!d) return;
-  const cap = d.capacity, sum = [];
-  if (cap && cap.total) sum.push(`<div class="pbar" title="${gb(cap.used)} used"><i style="width:${Math.round(100 * (cap.used || 0) / cap.total)}%"></i></div><div><b>${gb(cap.free)}</b> free of ${gb(cap.total)}</div>`);
-  else if (cap) sum.push(`<div><b>${gb(cap.free)}</b> free</div>`);
-  if (d.mounted && d.kind !== 'disc') sum.push(`<div><b>${d.tracks}</b> songs · <b>${d.albums}</b> albums</div>`);
-  sum.push(`<div>${esc(d.path)}${d.fs ? ' · ' + esc(d.fs) : ''}</div>`);
-  if (d.kind !== 'disc') sum.push(`<div>last send: ${ago(d.last_send)}</div>`);
-  if (d.note) sum.push(`<div>${d.slow ? '⚠ ' : ''}${esc(d.note)}</div>`);
-  add(sum.join(''), 'dsum');
-  if (d.kind !== 'disc' && d.mounted) renderCs(add);
-  const act = add('', 'dact'), btn = (label, fn, disabled) => { const b = document.createElement('button'); b.textContent = label; b.disabled = !!disabled; b.onclick = fn; act.append(b); };
-  const run = async (a, msg) => { const r = await fetch('/api/device/action', {method: 'POST', body: JSON.stringify({id: active, action: a})}); const j = await r.json(); if (!r.ok) alert(j.error); else if (msg) msg(j); loadDevs(true); };
-  if (d.kind !== 'disc') {
-    if (d.kind !== 'player') {
-      btn(dd && dd.hearts ? `♥ sync hearts (${dd.hearts})` : '♥ sync hearts', () => run('hearts', j => { if (j.hearts) lastNote(`hearts: ${j.hearts.to_pc} to PC, ${j.hearts.to_phone} to phone`); loadPls(); }), !d.mounted || sending);
-      btn('rescan device', () => run('rescan'), !d.mounted || sending);
-    }
-    btn('open folder', () => run('open'), !d.mounted);
+  // 2. the selected device in plain words; the technical detail is behind "details"
+  const me = sec(el, 'this device');
+  add('', '', me).id = 'devmsg'; paintDevMsg();
+  const cap = d.capacity, here = dd && dd.id === d.id;
+  if (!d.mounted && d.kind !== 'disc') add(`<p class="dempty"><b>${esc(d.label)} is not connected.</b> ${d.kind === 'card' ? 'Put the card in its reader' : 'Plug it in'}, then press detect.</p>`, '', me);
+  else if (d.mounted && d.kind !== 'disc') {
+    let h = '';
+    if (cap && cap.total) h += `<div class="dfree"><b>${gb(cap.free)}</b> free <span class="dsub">of ${gb(cap.total)}</span><div class="pbar" role="img" aria-label="${gb(cap.used)} of ${gb(cap.total)} used"><i style="width:${Math.round(100 * (cap.used || 0) / cap.total)}%"></i></div></div>`;
+    else if (cap) h += `<div class="dfree"><b>${gb(cap.free)}</b> free</div>`;
+    if (d.tracks) h += `<div class="dline"><span class="ic on" aria-hidden="true">${PHONE}</span><span><b>${d.tracks.toLocaleString()}</b> songs · <b>${d.albums}</b> albums loaded</span></div>`;
+    if (here && dd.drift && dd.drift.n) h += `<div class="dline"><span class="ic stale" aria-hidden="true">${PHONE_STALE}</span><span><b>needs update:</b> ${dd.drift.n} songs have newer info in your library</span></div>`;
+    h += `<div class="dline dsub">last send: ${ago(d.last_send)}</div>`;
+    if (d.note) h += `<div class="dline dsub">${d.slow ? '⚠ ' : ''}${esc(d.note)}</div>`;
+    add(h, 'dsum2', me);
   }
-  btn('eject', () => run('eject'), !d.mounted || sending);
+  const row = (k, v) => v ? `<dt>${k}</dt><dd>${esc(v)}</dd>` : '';
+  const det = add(`<details class="ddet"${detOpen ? ' open' : ''}><summary>details</summary><dl>${row('where', d.path)}${row('format', d.fs)}${row('kind', d.kind)}${row('status', d.state)}${row('id', d.id)}` +
+    (cap && cap.total ? row('space', `${cap.used} of ${cap.total} bytes used`) : '') + '</dl></details>', '', me);
+  det.firstChild.ontoggle = e => { detOpen = e.target.open; };
+  const act = add('', 'dact', me), btn = (label, fn, disabled) => { const b = document.createElement('button'); b.className = 'dbtn'; b.textContent = label; b.disabled = !!disabled; b.onclick = fn; act.append(b); };
+  const NAMES = {hearts: 'sync hearts', rescan: 'rescan the device', open: 'open the folder', eject: 'eject', library: 'update the phone info', clean: 'remove those files'};
+  const run = async (a, msg) => {
+    devMsg = null; paintDevMsg();
+    try {
+      const r = await fetch('/api/device/action', {method: 'POST', body: JSON.stringify({id: active, action: a})}), j = await r.json();
+      if (!r.ok) return devErr(`could not ${NAMES[a] || a}`, {hint: j.error, retry: () => run(a, msg)});
+      if (msg) msg(j);
+    } catch (e) { return devErr(`could not ${NAMES[a] || a}`, {hint: String(e.message || e), retry: () => run(a, msg)}); }
+    loadDevs(true);
+  };
+  if (!d.mounted) act.remove();
+  else {
+    if (d.kind !== 'disc') {
+      if (d.kind !== 'player') {
+        btn(dd && dd.hearts ? `♥ sync hearts (${dd.hearts})` : '♥ sync hearts', () => run('hearts', j => { if (j.hearts) lastNote(`hearts: ${j.hearts.to_pc} to PC, ${j.hearts.to_phone} to phone`); loadPls(); }), sending);
+        btn('rescan device', () => run('rescan'), sending);
+      }
+      btn('open folder', () => run('open'));
+    }
+    btn('eject', () => run('eject'), sending);
+  }
   if (d.kind === 'disc') {
-    if (d.state === 'blank') renderBurn(add);
-    else if (d.state === 'no disc') add('<small>no disc in the drive</small>');
+    const dv = sec(el, 'disc'), dadd = (h, c) => add(h, c, dv);
+    if (d.state === 'blank') renderBurn(dadd);
+    else if (d.state === 'no disc') dadd('<p class="dempty">No disc in the drive. Put one in, then press detect.</p>');
     else if (d.state === 'audio cd' || d.state === 'mixed disc') {
-      const box = add(RL.busy('reading the disc…'), 'dsum'), id = active;
+      const box = dadd(RL.busy('reading the disc…'), 'dsum'), id = active;
       fetch('/api/device/disc?id=' + encodeURIComponent(id)).then(r => r.json()).then(j => {
         if (active !== id) return;
-        if (j.error) { box.innerHTML = `<small>${esc(j.error)}</small>`; return; }
+        if (j.error) { box.innerHTML = RL.err('could not read the disc', {hint: j.error}); return; }
         const t = s => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`, lib = j.in_library || [];
         box.innerHTML = `<div><b>${esc(j.title || 'untitled disc')}</b>${j.performer.trim() ? ' · ' + esc(j.performer) : ''}</div>` +
           `<div>${lib.length ? '✓ in your library: ' + lib.map(a => esc(a.artist + ' — ' + a.album)).join('; ') : 'not in your library (no album with these track lengths); ripping arrives with #83'}</div>` +
           `<div><small>${j.tracks.length} tracks · ${t(j.total)}</small></div>` +
           j.tracks.map(k => `<div><small>${k.n}. ${esc(k.title || 'track ' + k.n)} · ${t(k.secs)}</small></div>`).join('');
-      }).catch(() => { box.innerHTML = '<small>could not read the disc</small>'; });
-    } else add('<small>data disc: contents are not shown</small>');
+      }).catch(() => { box.innerHTML = RL.err('could not read the disc'); });
+    } else dadd('<p class="dempty">This is a data disc: its contents are not shown.</p>');
     return;
   }
+  if (!d.mounted) return;
+  // 3. things that need a decision
+  const ban = (html, cls) => add(html, 'dban ' + (cls || ''), (ban.sec || (ban.sec = sec(el, 'needs attention'))));
   if (dd && dd.legacy) {
-    const b = add(`${dd.legacy} songs in your old wanted list. <button class="go">send them</button><button class="plain">discard</button>`, 'dban');
-    const go = act => async () => { const r = await fetch('/api/device/legacy', {method: 'POST', body: JSON.stringify({id: active, act})}); if (!r.ok) return alert((await r.json()).error); if (act === 'send') { sending = true; watchSend(); } loadDetail(); };
+    const b = ban(`<span>${dd.legacy} songs in your old wanted list.</span><div class="bt"><button class="go">send them</button><button class="plain">discard</button></div>`);
+    const go = act => async () => {
+      devMsg = null; paintDevMsg();
+      const r = await fetch('/api/device/legacy', {method: 'POST', body: JSON.stringify({id: active, act})});
+      if (!r.ok) return devErr(`could not ${act} the old wanted list`, {hint: (await r.json()).error, retry: go(act)});
+      if (act === 'send') { sending = true; watchSend(); } loadDetail(); };
     b.querySelector('.go').onclick = go('send'); b.querySelector('.plain').onclick = go('discard');
   }
   if (dd && dd.drift && dd.drift.n) {
-    const al = dd.drift.albums, b = add(`<b>${dd.drift.n} songs</b> have newer info in your library than on the phone (${al.length} album${al.length > 1 ? 's' : ''}). No audio is re-sent. ` +
-      `<button class="go">update phone info</button><details class="dg"><summary><span>which</span></summary><div>${al.map(a => `<div><small>${esc(a.artist)} — ${esc(a.album)}: ${a.n} · ${a.fields.join(', ')}</small></div>`).join('')}</div></details>`, 'dban');
-    b.querySelector('.go').onclick = async () => { const r = await fetch('/api/device/action', {method: 'POST', body: JSON.stringify({id: active, action: 'library'})}); if (!r.ok) return alert((await r.json()).error); lastNote('phone info updated'); loadDevs(true); };
+    const al = dd.drift.albums, b = ban(`<span class="ic stale" aria-hidden="true">${PHONE_STALE}</span><span><b>${dd.drift.n} songs</b> have newer info in your library than on the phone (${al.length} album${al.length > 1 ? 's' : ''}). No audio is re-sent.</span>` +
+      `<div class="bt"><button class="go">update phone info</button></div><details class="dg"><summary><span>which</span></summary><div>${al.map(a => `<div><small>${esc(a.artist)} — ${esc(a.album)}: ${a.n} · ${a.fields.join(', ')}</small></div>`).join('')}</div></details>`, 'ic-row');
+    b.querySelector('.go').onclick = () => run('library', () => lastNote('phone info updated'));
   }
   if (dd && dd.clean) {
-    const b = add(`${dd.clean} test or factory demo file${dd.clean > 1 ? 's' : ''} on the player (not from Rune). <button class="go">remove them</button>`, 'dban');
-    b.querySelector('.go').onclick = async () => {
+    const b = ban(`<span>${dd.clean} test or factory demo file${dd.clean > 1 ? 's' : ''} on the player (not from Rune).</span><div class="bt"><button class="go">remove them</button></div>`);
+    b.querySelector('.go').onclick = () => {
       if (!confirm(`Delete ${dd.clean} factory demo / test files from ${devLabel()}? The player's own library files are kept.`)) return;
-      const r = await fetch('/api/device/action', {method: 'POST', body: JSON.stringify({id: active, action: 'clean'})});
-      if (!r.ok) return alert((await r.json()).error); const j = await r.json(); lastNote(`removed ${j.removed} files`); loadDevs(true);
+      run('clean', j => lastNote(`removed ${j.removed} files`));
     };
   }
-  if (dd && dd.art) add(`<small>${dd.art} cover${dd.art > 1 ? 's' : ''} will be added on the next send</small>`);
-  add('', 'prg').id = 'devprog'; paintProg();
-  if (!d.mounted || !dd || dd.id !== active) return;
-  add(`<b>on this device</b> ${reveal ? `<button class="plain" id="devall" style="margin-left:8px">show all</button>` : ''}`);
-  const f = document.createElement('input'); f.id = 'devfind'; f.placeholder = 'find on device'; f.value = devq; f.oninput = () => { devq = f.value; reveal = null; drawContents(); }; el.append(f);
-  const cb = document.createElement('div'); cb.id = 'devlist'; el.append(cb);
-  const rm = document.createElement('div'); rm.id = 'devrm'; el.append(rm);
-  if (reveal) $('devall').onclick = () => { reveal = null; renderDev(); };
+  if (dd && dd.art) ban(`<span>${dd.art} cover${dd.art > 1 ? 's' : ''} will be added on the next send.</span>`, 'info');
+  // 4. sending: progress, and the queue with the shared queue-state shapes
+  const sg = sec(el, 'sending'); sg.id = 'devprog'; paintProg();
+  // 5. what is on the device
+  const on = sec(el, 'on this device');
+  if (ddErr) return RL.show(add('', '', on), RL.err(`could not read what is on ${d.label}`, {hint: ddErr, retry: true}), loadDetail);
+  if (d.state === 'scanning') { on.innerHTML = RL.busy(`reading what is on ${d.label}…`); return; }
+  if (!here) { on.innerHTML = RL.busy(`reading what is on ${d.label}…`); return; }
+  if (reveal) { slotOf(on).innerHTML = '<button class="dbtn" id="devall">show all</button>'; $('devall').onclick = () => { reveal = null; renderDev(); }; }
+  if (!dd.contents.length) { add(`<p class="dempty"><b>Nothing is loaded on ${esc(d.label)} yet.</b> Pick songs, albums or artists in the library, then press send in the bar at the bottom.</p>`, '', on); return; }
+  const f = document.createElement('input'); f.id = 'devfind'; f.type = 'text'; f.placeholder = 'find on device'; f.setAttribute('aria-label', 'find on device'); f.value = devq; f.oninput = () => { devq = f.value; reveal = null; drawContents(); }; on.append(f);
+  const cb = document.createElement('div'); cb.id = 'devlist'; on.append(cb);
+  const rm = document.createElement('div'); rm.id = 'devrm'; on.append(rm);
   drawContents();
 }
 function lastNote(t) { lastRes = {...(lastRes || {}), note: t}; paintProg(); }
@@ -1198,7 +1358,7 @@ function drawContents() {
     const parts = c.p.split('/'), ar = parts.length > 2 ? parts[0] : '(loose files)', al = parts.length > 2 ? parts[1] : parts.length > 1 ? parts[0] : '';
     if (!g.has(ar)) g.set(ar, new Map()); const m = g.get(ar); if (!m.has(al)) m.set(al, []); m.get(al).push(c);
   }
-  if (!g.size) { box.innerHTML = '<small>nothing</small>'; return; }
+  if (!g.size) { box.innerHTML = reveal ? '<p class="dempty">Those songs are not on the device any more.</p>' : '<p class="dempty">Nothing matches. Clear the search to see everything on the device.</p>'; return; }
   const sumb = es => es.reduce((a, c) => a + c.b, 0), cbx = es => { const c = document.createElement('input'); c.type = 'checkbox'; c._p = es.map(x => x.p);
     c.onclick = e => e.stopPropagation(); c.onchange = () => { c._p.forEach(p => c.checked ? dsel.add(p) : dsel.delete(p)); syncCbs(); }; return c; };
   const openAll = !!reveal || !!q;
@@ -1228,7 +1388,7 @@ function syncCbs() {
   $('rmgo').onclick = async () => {
     if (!confirm(`Remove ${dsel.size} songs from ${devLabel()}? Your library is not touched.`)) return;
     const r = await fetch('/api/device/remove', {method: 'POST', body: JSON.stringify({id: active, paths: [...dsel]})});
-    if (!r.ok) return alert((await r.json()).error);
+    if (!r.ok) return devErr('could not remove those songs', {hint: (await r.json()).error});
     dsel = new Set(); sending = true; lastRes = null; watchSend();
   };
 }
@@ -1262,7 +1422,7 @@ function renderBurn(add) {
   const start = async simulate => {
     if (!simulate && !confirm(`Burn ${burnQ.length} tracks (${mmss(p.secs)}) to the blank CD in the drive?\n\n“${burnTitle || 'untitled'}”\nThis cannot be undone.`)) return;
     const r = await fetch('/api/device/burn/start', {method: 'POST', body: JSON.stringify({id: active, files: burnQ, title: burnTitle, performer: burnPerf, simulate, confirm: !simulate})});
-    const j = await r.json(); if (!r.ok) return alert(j.error);
+    const j = await r.json(); if (!r.ok) return devErr(simulate ? 'could not start the test run' : 'could not start the burn', {hint: j.error, retry: () => start(simulate)});
     watchBurn();
   };
   if ($('bgo')) $('bgo').onclick = () => start(false);
@@ -1353,7 +1513,7 @@ async function sendFiles(ids) {
   let skipped = mine - fresh.length;
   if (!fresh.length) return qToast(`${skipped === 1 ? 'that song is' : `all ${skipped} songs are`} already queued or sending — nothing added`);
   const r = await fetch('/api/device/send', {method: 'POST', body: JSON.stringify({id: active, files: fresh})});
-  const j = await r.json(); if (!r.ok) return alert(j.error);
+  const j = await r.json(); if (!r.ok) return devErr('could not send to ' + devLabel(), {hint: j.error, retry: () => sendFiles(ids)});
   skipped += j.skipped || 0;
   if (skipped) qToast(`${fresh.length - (j.skipped || 0)} added, ${skipped} skipped (already queued or sending)`);
   if (!j.queued) lastRes = null;
@@ -1365,36 +1525,38 @@ async function pollSend() {
   if (j.state === 'running' || (j.queue && j.queue.active)) return setTimeout(pollSend, 700);
   watching = false; sending = false; lastRes = {...(lastRes || {}), ...j}; paintProg(); paintDevBtn(); paintQS(); loadDevs(true); loadPls(); paintPicks();
 }
-function queueHtml(q) {
+function queueHtml(q) {      // the send queue in the drawer: one row per send, with the shared queue-state shapes (#122) and the state in words
   if (!q || (!q.active && !q.results.length)) return '';
   let h = '';
+  const dev = esc(devLabel()), row = (kind, label, n, extra) => `<div class="sqr"><span class="qs ${kind}" role="img" aria-label="${kind}: ${esc(label)}" title="${kind === 'sending' ? 'sending to' : 'queued for'} ${dev}${kind === 'queued' ? ' — waits its turn' : ''}">${qsGlyph(kind, false, kind === 'sending' && q.current && q.current.id === active ? qs.frac : null)}</span>` +
+    `<span class="sqt">${esc(label)} <small>${n} file${n === 1 ? '' : 's'}</small></span><span class="sqw">${kind}</span>${extra || '<span></span>'}</div>`;
   if (q.active) {
-    h += '<div class="sq"><b>send queue</b>' + (q.current ? `<br>▶ ${esc(q.current.label)} (${q.current.n} files)` : '');
-    q.items.forEach((it, i) => h += `<br>… ${esc(it.label)} (${it.n} files) <a class="sqx" data-i="${i}" title="remove from the queue">✕</a>`);
+    h += '<div class="sq"><div class="sqh">send queue</div>' + (q.current ? row('sending', q.current.label, q.current.n) : '');
+    q.items.forEach((it, i) => h += row('queued', it.label, it.n, `<button class="dbtn sqx" data-i="${i}" title="remove from the queue" aria-label="remove ${esc(it.label)} from the queue">✕</button>`));
     h += '</div>';
   }
   const bad = q.results.filter(r => r.unsent.length);
   if (q.results.length && (q.results.length > 1 || bad.length)) {
-    h += `<div class="sq"><b>queue results</b>` + q.results.map(r => r.unsent.length
-      ? `<br><span class="loss">✗ ${esc(r.label)}: ${r.unsent.length} of ${r.n} not sent</span>` + (r.errors.length ? ` — ${esc(r.errors[0])}` : '') + (q.active ? '' : ` <button class="go sqretry" data-id="${esc(r.id)}" data-f="${esc(JSON.stringify(r.unsent))}">retry unsent</button>`)
-      : `<br><span class="gain">✓ ${esc(r.label)}: ${r.sent} sent</span>`).join('') + '</div>';
+    h += '<div class="sq"><div class="sqh">queue results</div>' + q.results.map(r => r.unsent.length
+      ? `<div class="sqres"><span class="loss">✗ ${esc(r.label)}: ${r.unsent.length} of ${r.n} not sent</span>` + (r.errors.length ? `<small>${esc(r.errors[0])}</small>` : '') + (q.active ? '' : `<button class="go sqretry" data-id="${esc(r.id)}" data-f="${esc(JSON.stringify(r.unsent))}">retry unsent</button>`) + '</div>'
+      : `<div class="sqres"><span class="gain">✓ ${esc(r.label)}: ${r.sent} sent</span></div>`).join('') + '</div>';
   }
   return h;
 }
 function paintProg() {
   const el = $('devprog'); if (!el) return;
-  const q = prog && prog.queue;
-  const j = sending ? prog : lastRes && lastRes.state ? lastRes : null;
-  if (!j) { el.innerHTML = (lastRes && lastRes.note ? esc(lastRes.note) : '') + queueHtml(q); return wireQueue(el); }
-  const sent = j.copied + j.encoded, there = (j.already || 0) + j.skipped, run = j.state === 'running';
-  el.innerHTML = (run ? `sending ${j.done}/${j.total}` : '✓ done') + ` — <span class="gain">${sent} sent</span> · ${j.updated} updated · ${there} already there · ` +
-    `<span class="${j.failed.length ? 'loss' : ''}">${j.failed.length} failed</span>` + (j.removed ? ` · ${j.removed} removed` : '') +
-    (run && j.current ? '<br><small></small>' : '') + (j.hearts && (j.hearts.to_pc || j.hearts.to_phone) ? `<br>♥ ${j.hearts.to_pc} to PC, ${j.hearts.to_phone} to phone` : '') +
-    (!run && j.safe === true ? '<br><span class="gain">✓ checked: safe to remove the card</span>' : !run && j.safe === false ? '<br><span class="loss">⚠ not everything checked out: keep the card in</span>' : '') +
-    (j.errors && j.errors.length ? `<div class="err fl">${j.errors.map(esc).join('<br>')}</div>` : '') + (!run && j.failed.length ? ' <button class="go" id="devretry">retry failed</button>' : '') +
-    (lastRes && lastRes.note ? `<br>${esc(lastRes.note)}` : '');
-  el.insertAdjacentHTML('beforeend', queueHtml(q)); wireQueue(el);
-  if (run && j.current) el.querySelector('small').textContent = j.current;
+  const q = prog && prog.queue, j = sending ? prog : lastRes && lastRes.state ? lastRes : null, sg = el.closest('.dsec');
+  const put = h => { el.innerHTML = h; if (sg) sg.hidden = !h.trim(); };      // nothing to say: the whole section is out of the way
+  if (!j) { put((lastRes && lastRes.note ? `<p class="dnote">${esc(lastRes.note)}</p>` : '') + queueHtml(q)); return wireQueue(el); }
+  const sent = j.copied + j.encoded, there = (j.already || 0) + j.skipped, run = j.state === 'running', pct = j.total ? Math.round(100 * j.done / j.total) : 0;
+  put((run ? `<div class="dprg"><b>sending</b><span>${j.done} of ${j.total}</span></div><div class="pbar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="width:${pct}%"></i></div><div class="dcur dsub"></div>` : '<div class="dprg"><b>✓ done</b></div>') +
+    `<div class="dcount"><span class="gain">${sent} sent</span> · ${j.updated} updated · ${there} already there · <span class="${j.failed.length ? 'loss' : ''}">${j.failed.length ? '✗ ' : ''}${j.failed.length} failed</span>${j.removed ? ` · ${j.removed} removed` : ''}</div>` +
+    (j.hearts && (j.hearts.to_pc || j.hearts.to_phone) ? `<div>♥ ${j.hearts.to_pc} to PC, ${j.hearts.to_phone} to phone</div>` : '') +
+    (!run && j.safe === true ? '<div class="gain">✓ checked: safe to remove the card</div>' : !run && j.safe === false ? '<div class="loss">⚠ not everything checked out: keep the card in</div>' : '') +
+    (j.errors && j.errors.length ? `<div class="err fl">${j.errors.map(esc).join('<br>')}</div>` : '') + (!run && j.failed.length ? '<div class="bt"><button class="go" id="devretry">retry failed</button></div>' : '') +
+    (lastRes && lastRes.note ? `<p class="dnote">${esc(lastRes.note)}</p>` : '') + queueHtml(q));
+  wireQueue(el);
+  if (run && j.current) el.querySelector('.dcur').textContent = j.current;
   const rt = $('devretry'); if (rt) rt.onclick = () => sendFiles(j.failed);
 }
 
@@ -1603,7 +1765,7 @@ $('q').oninput = e => { filter = e.target.value.trim(); group(); draw(); };
 document.addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT' && e.target.type === 'search') return;
   if (e.key === 'Escape' && (msel.size || asel.size || bsel.size || psel.size)) return clearPicks();
-  if (e.key === 'Escape' && devOpen) return closeDev();
+  if (e.key === 'Escape' && devOpen) { const inside = $('dev').contains(document.activeElement); closeDev(); if (inside) $('devbtn').focus(); return; }
   if ((e.ctrlKey || e.metaKey) && e.key === 'a' && view === 'playlists' && plGood().length && !/INPUT|TEXTAREA|SELECT/.test((e.target || {}).tagName || '')) { e.preventDefault(); psel = new Set(plGood().map(t => t.id)); return paintPlSel(); }
   if ((e.ctrlKey || e.metaKey) && e.key === 'a' && view === 'collection' && shown.length) { e.preventDefault(); msel = new Set(shown.map(t => t.id)); return paintSel(); }
   if (e.code === 'Space') { e.preventDefault(); $('pp').click(); }
