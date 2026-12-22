@@ -468,11 +468,14 @@
   #kbhelp { position: fixed; inset: 0; background: var(--scrim); z-index: 40; display: none; align-items: center; justify-content: center; } #kbhelp.show { display: flex; }
   #kbhelpbox { width: min(720px, 94vw); max-height: 86vh; display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
   #kbhelpbox h2 { margin: 0; padding: 14px 18px 2px; font-weight: 400; font-size: 24px; font-family: var(--font-display); } #kbhelpbox .sub { padding: 0 18px 8px; color: var(--muted); font-size: 14px; }
-  #kbhelpbody { overflow-y: auto; flex: 1; padding: 0 18px 8px; font-size: 14px; } #kbhelpbody h3 { margin: 10px 0 4px; font-weight: 400; font-size: 13px; color: var(--muted); }
-  #kbhelpbody dl { display: grid; grid-template-columns: 11em minmax(0, 1fr); gap: 4px var(--s3); margin: 0; } #kbhelpbody dt { white-space: nowrap; } #kbhelpbody dd { margin: 0; }
-  #kbhelpbody kbd { font: inherit; font-size: 13px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: var(--radius); padding: 0 6px; background: var(--tint); }
+  #kbhelpbody { overflow-y: auto; flex: 1; padding: 0 18px 8px; font-size: 14px; }
+  .kbkeys h3 { margin: 10px 0 4px; font-weight: 400; font-size: 13px; color: var(--muted); }
+  .kbkeys dl { display: grid; grid-template-columns: 15em minmax(0, 1fr); gap: 6px var(--s3); margin: 0; } .kbkeys dt { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; align-content: flex-start; } .kbkeys dd { margin: 0; }
+  .kbkeys kbd { font: inherit; font-size: 13px; min-width: 1.8em; text-align: center; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: var(--radius); padding: 0 6px; background: var(--tint); white-space: nowrap; }
+  .kbkeys .kbplus, .kbkeys .kbor { color: var(--muted); font-size: 12px; } .kbkeys .kbnote { margin: var(--s3) 0 var(--s2); color: var(--muted); font-size: 13px; border-top: 1px solid var(--line); padding-top: var(--s2); }
+  #settings .kbkeys { max-width: 860px; }
   #kbhelpfoot { display: flex; justify-content: flex-end; padding: var(--s2) 18px var(--s3); }
-  @media (max-width: 719px) { #kbhelpbody dl { grid-template-columns: minmax(0, 1fr); } #kbhelpbody dd { margin-bottom: 4px; } }
+  @media (max-width: 719px) { .kbkeys dl { grid-template-columns: minmax(0, 1fr); } .kbkeys dd { margin-bottom: 4px; } }
 </style></head><body>
 <header>
   <h1>rune</h1><span class="tabs" role="tablist"><a id="tabc" class="on" role="tab" tabindex="0">collection</a><a id="tabp" role="tab" tabindex="0">playlists</a><a id="tabf" role="tab" tabindex="0" title="find an artist, album or song on MusicBrainz and import it from YouTube">find music</a></span><div id="gdd"><button id="gbtn" aria-haspopup="listbox" aria-expanded="false" title="show only one genre">all genres</button><div id="glist" role="listbox" tabindex="-1"></div></div>
@@ -812,7 +815,7 @@ function askInline(btn, text, yes, fn) {          // an inline yes / cancel in p
   n.onclick = () => { box.remove(); btn.hidden = false; btn.focus(); }; y.onclick = () => { box.remove(); btn.hidden = false; fn(); };
 }
 
-const SECS = [{id: 'library', name: 'library', hint: 'rescan, import, location'}, {id: 'checks', name: 'checks', hint: 'tags, duplicates, files, playlists'}, {id: 'genres', name: 'genres', hint: 'vocabulary, tracks with none'}, {id: 'appearance', name: 'appearance', hint: 'theme'}];
+const SECS = [{id: 'library', name: 'library', hint: 'rescan, import, location'}, {id: 'checks', name: 'checks', hint: 'tags, duplicates, files, playlists'}, {id: 'genres', name: 'genres', hint: 'vocabulary, tracks with none'}, {id: 'appearance', name: 'appearance', hint: 'theme'}, {id: 'keyboard', name: 'keyboard', hint: 'shortcuts and keys'}];
 const VIEWNAME = {collection: 'collection', playlists: 'playlists', find: 'find music'};
 const S = {sec: SECS.some(s => s.id === lsGet('rune.settings.sec')) ? lsGet('rune.settings.sec') : 'library', group: null, from: 'collection', tok: 0, ctok: 0, pick: {}, field: null};
 const live = tok => tok === S.tok && view === 'settings';
@@ -842,7 +845,7 @@ function scrumbPaint() {
 }
 function sPaint() {
   S.tok++; snavBuild(); snavSel(); scrumbPaint();
-  const el = $('spage'); ({library: sLibrary, checks: sChecks, genres: sGenres, appearance: sAppearance})[S.sec](el, S.tok);
+  const el = $('spage'); ({library: sLibrary, checks: sChecks, genres: sGenres, appearance: sAppearance, keyboard: sKeyboard})[S.sec](el, S.tok);
   $('sscroll').scrollTop = 0;
 }
 
@@ -2918,12 +2921,22 @@ function kbEsc(e) {
 }
 
 // ---- shortcuts. Never while typing, never with ctrl / meta / alt, and not under a dialog
-const KBKEYS = [
-  ['Move', [['↑ ↓', 'move through a list or the detail pane'], ['Home End', 'first / last item'], ['PgUp PgDn', 'ten items at a time'], ['← →', 'between the pinned list and the detail pane; in the wishlist also closes / opens an album'], ['Tab', 'next area: header, list, detail, player (one stop each)']]],
-  ['On the focused row', [['Enter', 'open it (an artist, album, playlist); a song plays; the wishlist imports'], ['Shift Enter', 'play it'], ['Menu or Shift F10', 'its right-click menu (↑ ↓ Enter, Esc closes)'], ['s', 'send it (or the whole selection) to the device'], ['w', 'add the track or release to the wishlist (Find music)'], ['f', 'favorite a song'], ['Delete', 'remove from the playlist, queue or wishlist'], ['Shift ↑ ↓', 'extend the selection'], ['x', 'pick or unpick the row']]],
-  ['Player', [['Space', 'play / pause (not while a button or field has focus)'], ['n', 'next track'], ['p', 'previous track'], ['q', 'show or hide the queue'], ['d', 'show or hide the devices drawer']]],
-  ['Page', [['/', 'search'], ['?', 'this list'], ['Esc', 'back one step: menu, dialog or field, drawer, then detail to list, then up a level']]],
+const KBKEYS = [      // the one list: the ? overlay and Settings > Keyboard are both built from it. Keys: alternatives are separated by " / ", a combination is joined with "+"
+  ['Moving around', [
+    ['Tab', 'next area: header, pinned list, detail pane, player. Each list is one stop; Shift+Tab goes back'],
+    ['↑ / ↓', 'move through a list or the detail pane'], ['Home / End', 'first / last item'], ['PgUp / PgDn', 'ten items at a time'],
+    ['← / →', 'between the pinned list and the detail pane (→ opens the list row first). In the wishlist they also close and open an album. Pivot tabs and settings sections switch as you arrow'],
+    ['Enter', 'the row\'s main action: open an artist, album or playlist; play a song; import on the wishlist and Find music'],
+    ['Shift+Enter', 'play what Enter would open'],
+    ['Esc', 'back one step, in this order: help, menu, dialog, field, devices drawer, queue panel, then the page: settings out of a group and out of Settings; detail pane to its list; then up one level (album, artist, all)']]],
+  ['Playback', [['Space', 'play / pause (a button, tab, radio, checkbox or field that has focus keeps its own Space)'], ['n', 'next track'], ['p', 'previous track'], ['f', 'favorite the focused song']]],
+  ['Panels', [['/', 'search (on Find music: the MusicBrainz box)'], ['?', 'this list'], ['q', 'show or hide the play queue'], ['d', 'show or hide the devices drawer']]],
+  ['Acting on rows', [['s', 'send the focused row, or the selection it is part of, to the active device'], ['w', 'add the focused Find music track, or the open release, to the wishlist'], ['x', 'pick or unpick the row (like Ctrl-click)'], ['Shift+↑ / Shift+↓', 'extend the selection (like Shift-click)'], ['Delete', 'remove the row from the playlist, queue or wishlist'], ['Menu / Shift+F10', 'open the row\'s right-click menu: ↑ ↓ choose, Enter runs it, Esc closes']]],
 ];
+const KBNOTE = 'Single keys do not fire while you are typing in a field, when Ctrl, Cmd or Alt is held (so the browser\'s own shortcuts keep working), or while a dialog or this list is open. Ctrl+A still selects all songs in a pane.';
+const kbCaps = keys => keys.split(' / ').map(alt => alt.split('+').map(k => `<kbd>${esc(k)}</kbd>`).join('<span class="kbplus" aria-hidden="true">+</span>')).join('<span class="kbor"> / </span>');
+const kbKeysHtml = () => KBKEYS.map(([g, rows]) => `<section><h3>${g}</h3><dl>${rows.map(([ks, d]) => `<dt>${kbCaps(ks)}</dt><dd>${esc(d)}</dd>`).join('')}</dl></section>`).join('') + `<p class="kbnote">${esc(KBNOTE)}</p>`;
+function sKeyboard(el) { el.innerHTML = '<p class="sintro">Every keyboard control on the page. The same list opens anywhere with the ? key.</p><div class="kbkeys" role="region" aria-label="keyboard controls" tabindex="0">' + kbKeysHtml() + '</div>'; }
 function kbShortcut(e) {
   const k = e.key, ae = document.activeElement;
   if (k === '?') { kbHelp(true); return true; }
@@ -2969,8 +2982,8 @@ for (const id of [...KBDLG, 'dev']) { const el = $(id); kbLayerObs.observe(el, {
 // ---- the help overlay (?)
 function kbHelpBuild() {
   const o = document.createElement('div'); o.id = 'kbhelp';
-  o.innerHTML = `<div id="kbhelpbox" role="dialog" aria-modal="true" aria-labelledby="kbhelph" tabindex="-1"><h2 id="kbhelph">keyboard</h2><div class="sub">Single keys work when no field has focus. Nothing here uses Ctrl, Cmd or Alt.</div><div id="kbhelpbody">` +
-    KBKEYS.map(([g, rows]) => `<section><h3>${g}</h3><dl>${rows.map(([ks, d]) => `<dt>${ks.split(' ').map(x => `<kbd>${esc(x)}</kbd>`).join(' ')}</dt><dd>${esc(d)}</dd>`).join('')}</dl></section>`).join('') +
+  o.innerHTML = `<div id="kbhelpbox" role="dialog" aria-modal="true" aria-labelledby="kbhelph" tabindex="-1"><h2 id="kbhelph">keyboard</h2><div class="sub">The same list is under Settings > Keyboard.</div><div id="kbhelpbody" class="kbkeys">` +
+    kbKeysHtml() +
     `</div><div id="kbhelpfoot"><button id="kbhelpx" class="go">close</button></div></div>`;
   document.body.append(o); $('kbhelpx').onclick = () => kbHelp(false); o.onclick = e => { if (e.target === o) kbHelp(false); };
 }
