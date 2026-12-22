@@ -66,3 +66,19 @@ def test_cancel_a_pending_send(monkeypatch):
     assert rs.queue_cancel(0) and not rs.queue_cancel(5)
     wait_drained()
     assert log == [["a.flac"], ["c.flac"]]
+
+
+def test_queue_view_names_the_files_and_a_duplicate_send_is_not_queued_twice(monkeypatch):
+    """#122: the page marks items queued/sending from the file lists; files already running or waiting are not added again."""
+    reset()
+    fake_starts(monkeypatch, [(200, [], []), (200, [], [])])
+    assert rs.enqueue_send("card", ["a.flac", "b.flac"], "one")[1] == {"total": 2}
+    v = rs.queue_view()
+    assert v["current"]["files"] == ["a.flac", "b.flac"] and v["current"]["id"] == "card"      # a send started straight away is reported too
+    assert rs.enqueue_send("card", ["b.flac", "c.flac"], "two", playlist="mix")[1] == {"queued": 1, "skipped": 1}      # b is already running
+    assert rs.enqueue_send("card", ["a.flac", "c.flac"], "three")[1] == {"queued": 1, "skipped": 2}      # nothing new: not queued
+    assert rs.enqueue_send("player", ["a.flac"], "other device")[1] == {"queued": 2}                          # another device is its own queue
+    v = rs.queue_view()
+    assert [(i["id"], i["files"], i["playlist"]) for i in v["items"]] == [("card", ["c.flac"], "mix"), ("player", ["a.flac"], "")]
+    wait_drained()
+    assert rs.queue_view()["current"] is None

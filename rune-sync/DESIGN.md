@@ -35,6 +35,21 @@ Every status has a word or a shape as well as a colour. Colour only reinforces.
 - State changes that matter are written ("queued", "sending", "done"), not only tinted. Selection is the gradient *and* a different row weight/marker, never colour alone.
 - Check any new status against a greyscale screenshot: if two states look the same, add a word or a shape.
 
+### Send-queue state on items (#122)
+
+Rows of artists, albums, songs and playlists show where they are in the send queue, in the status column (`.stc`, 32 px, never resized), in their own `.qs` element next to the loaded icon.
+
+| State | Shape | Words (tooltip + `aria-label`) |
+|---|---|---|
+| queued | ring with list lines | "queued for <device> — waits its turn" |
+| sending | ring with a disc that fills with the send's progress (a quarter when unknown) | "sending to <device> — 42% of this send done" |
+| done | no indicator of ours: the loaded icon is back | |
+
+- A dashed ring means only some of the row's songs are queued or sending; the tooltip gives the count. Roll-up: sending if any song is sending, else queued if any is queued (rules are written above `qsCompute` in `library.html`).
+- While queued or sending, the indicator takes the slot of the loaded icon (`.stc.hasqs .ph` is hidden); the loaded icon returns when the send ends.
+- Doubles are prevented: the selection tray, the right-click "send to ..." and every other send path leave out songs already queued or sending, and say how many were skipped ("2 new, skip 6", a toast). When nothing new is left the action is disabled with a tooltip saying why. The server also drops files already running or waiting for the same device.
+- The fill steps with no animation; under `prefers-reduced-motion` its transition is removed too. Nothing pulses.
+
 ## Motion and reduce-motion
 
 - Every animation has a static fallback under `@media (prefers-reduced-motion: reduce)`: the animation is removed, not shortened.

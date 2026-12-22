@@ -1111,19 +1111,43 @@ def _queue_drain():
             sendq["results"].append(res)
 
 
-def enqueue_send(did, rels, label="", after=None, plists=None):
-    """Start the send now if nothing is running, else queue it. Returns (http code, body)."""
+def enqueue_send(did, rels, label="", after=None, plists=None, playlist=""):
+    """Start the send now if nothing is running, else queue it. Returns (http code, body).
+    `playlist` names the playlist a send came from, so the page can mark that playlist as queued (#122).
+    A plain file send that arrives while some of its files are already running or queued for the same device
+    does not add them twice: they are dropped and counted in `skipped` (#122)."""
     rels = list(rels)
     with lock:
         busy = job["state"] == "running" or sendq["active"]
         if busy:
-            sendq["items"].append({"id": did, "files": rels, "label": label or did, "after": after, "plists": plists})
+            skipped = 0
+            if not after and not plists:
+                have = _pending_files(did)
+                fresh = [r for r in rels if r not in have]
+                skipped, rels = len(rels) - len(fresh), fresh
+                if not rels:
+                    return 200, {"queued": len(sendq["items"]), "skipped": skipped}
+            sendq["items"].append({"id": did, "files": rels, "label": label or did, "after": after, "plists": plists, "playlist": playlist})
             if not sendq["active"]:
                 sendq["active"] = True
                 threading.Thread(target=_queue_drain, daemon=True).start()
-            return 200, {"queued": len(sendq["items"])}
+            return 200, {"queued": len(sendq["items"]), **({"skipped": skipped} if skipped else {})}
         sendq["results"] = []                                   # a fresh run: forget the last queue's summary
-    return _queue_start({"id": did, "files": rels, "after": after, "plists": plists})
+    item = {"id": did, "files": rels, "label": label or did, "playlist": playlist}
+    code, body = _queue_start({"id": did, "files": rels, "after": after, "plists": plists})
+    with lock:
+        sendq["direct"] = item if code == 200 and body.get("total") else None      # what the running send holds, for queue_view
+    return code, body
+
+
+def _pending_files(did):
+    """Files already running or waiting for device `did`. Call with `lock` held."""
+    cur = sendq["current"] or (sendq.get("direct") if job["state"] == "running" else None)
+    out = set(cur["files"]) if cur and cur["id"] == did else set()
+    for it in sendq["items"]:
+        if it["id"] == did:
+            out.update(it["files"])
+    return out
 
 
 def queue_cancel(i):
@@ -1135,10 +1159,15 @@ def queue_cancel(i):
 
 
 def queue_view():
+    """The queue for the page. `current` is the send running now (a queued one or one started straight away);
+    `files`/`id`/`playlist` let the page mark each item as queued or sending (#122)."""
     with lock:
-        cur = sendq["current"]
-        return {"active": sendq["active"], "current": cur and {"label": cur["label"], "n": len(cur["files"])},
-                "items": [{"label": it["label"], "n": len(it["files"])} for it in sendq["items"]], "results": list(sendq["results"])}
+        if job["state"] != "running":
+            sendq["direct"] = None
+        cur = sendq["current"] or sendq.get("direct")
+        brief = lambda it: {"label": it["label"], "n": len(it["files"]), "id": it["id"], "files": list(it["files"]), "playlist": it.get("playlist", "")}
+        return {"active": sendq["active"], "current": cur and brief(cur),
+                "items": [brief(it) for it in sendq["items"]], "results": list(sendq["results"])}
 
 
 def player_device():
@@ -1837,7 +1866,7 @@ class H(BaseHTTPRequestHandler):
                     if not data.get("on"):
                         m6player.remove_playlist(root, name)
                     else:
-                        code, body = enqueue_send("player", pl.tracks_of(name), f"playlist {name} → MP3 player", plists={name: pl.tracks_of(name)})
+                        code, body = enqueue_send("player", pl.tracks_of(name), f"playlist {name} → MP3 player", plists={name: pl.tracks_of(name)}, playlist=name)
                         if code != 200:
                             return self.send(json.dumps(body), code=code)
                 elif act == "device":
@@ -1846,7 +1875,7 @@ class H(BaseHTTPRequestHandler):
                     else:
                         if not Path(cfg["dest"]).is_dir():
                             return self.send(json.dumps({"error": f"{cfg['dest']} is not mounted"}), code=400)
-                        code, body = enqueue_send("card", pl.tracks_of(name), f"playlist {name} → card", after=lambda: pl.write_card(name))
+                        code, body = enqueue_send("card", pl.tracks_of(name), f"playlist {name} → card", after=lambda: pl.write_card(name), playlist=name)
                         if code != 200:
                             return self.send(json.dumps(body), code=code)
                 else:

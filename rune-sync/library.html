@@ -137,6 +137,17 @@
   /* the status column: one fixed-width slot at the right edge of every row for the device-state icon (#121) and the send-queue state (#122); empty rows keep the space */
   .it .stc { order: 99; flex: none; width: 32px; height: 24px; display: flex; align-items: center; justify-content: center; margin-left: auto; }
   .it .stc .ph { width: 28px; padding: 0; }
+  /* send-queue state (#122): its own element in the status column. While an item is queued or sending it takes the slot from the loaded icon (.ph); when the send is done it goes and the loaded icon is back. */
+  .it .stc .qs { display: inline-flex; width: 24px; height: 24px; align-items: center; justify-content: center; color: var(--accent2); cursor: default; }
+  .it .stc.hasqs .ph { display: none; }
+  .qs svg { width: 20px; height: 20px; display: block; } .qs .ring { fill: none; stroke: currentColor; stroke-width: 1.8; } .qs .ring.part { stroke-dasharray: 3 2.4; }
+  .qs .bars { fill: none; stroke: currentColor; stroke-width: 1.8; } .qs .pie { fill: none; stroke: currentColor; stroke-width: 9; transition: stroke-dasharray .6s linear; }
+  .qs.sending { color: var(--accent); } .it.sel .qs { color: #fff; }
+  #qtoast { position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%); z-index: 12; max-width: min(520px, calc(100vw - 28px)); display: none; background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius); padding: var(--s2) var(--s3); font-size: 14px; }
+  #qtoast.show { display: block; }
+  #menu div.dis { color: var(--muted); cursor: not-allowed; } #menu div.dis:hover { background: none; }
+  button:disabled.qsdis { cursor: not-allowed; }
+  @media (prefers-reduced-motion: reduce) { .qs .pie { transition: none; } }
   .it .dur { flex: none; width: 44px; text-align: right; }
   #listcol .it .t, #detail .it .t { min-width: 0; }
   /* the remaining hover-only button (remove from playlist) floats over the row instead of taking width from the name */
@@ -359,6 +370,7 @@
 <div id="ip"><div id="ipbox"><h2>import new music</h2><div class="sub" id="ipsub">type or paste the folder that holds the new music; nothing is touched until you press import</div><div id="ipbar"><input id="ippath" placeholder="/path/to/new/music" spellcheck="false"><button id="ipscan">check</button></div><div id="ipres"></div><div id="ipfoot"><label><input type="checkbox" id="ipcopy"> keep the originals (copy)</label><label title="albums with unreadable files (unfinished download) are held back unless this is ticked; the unreadable files stay in place for a later import"><input type="checkbox" id="ippartial"> import readable tracks of incomplete albums</label><span class="st" id="ipst"></span><button id="ipgo" class="go" disabled>import</button><button id="ipclose">close</button></div></div></div>
 <div id="ck"><div id="ckbox"><h2>missing tags</h2><div class="sub" id="cksub"></div><div id="cktabs"></div><div id="ckres"></div><button id="ckclose">close</button></div></div>
 <div id="mm"><div id="mmbox"><h2>match to a file in your library</h2><div class="sub" id="mmsub"></div><input id="mmq" type="search" placeholder="search your library"><div id="mmres"></div><button id="mmclose">cancel</button></div></div>
+<div id="qtoast" role="status" aria-live="polite"></div>
 <div id="queue"><h2>queue <button id="qclear">clear</button></h2><div class="list" id="qlist"></div></div>
 <div id="now">
   <div class="art" id="nart"></div>
@@ -435,12 +447,14 @@ function row(cls, html, onclick, ondbl, onadd, tl, ongen) {      // onadd is kep
   const d = document.createElement('div'); d.className = 'it ' + cls; d.innerHTML = html;
   d.onclick = onclick; d.ondblclick = ondbl;
   if (tl) d.oncontextmenu = e => { e.preventDefault(); menu(e, tl, false, ongen); };
+  d._tl = tl;      // the tracks this row stands for, so paintQS() can roll the queue state up (#122)
   const sc = document.createElement('span'); sc.className = 'stc'; d.append(sc);      // status column: always present, so every row has the same right edge (#121 / #122 fill it)
   if (tl) { const v = cstate(tl); if (v) {
     const b = document.createElement('button'); b.className = 'ph ' + v; b.dataset.tl = '';
     b.title = (tl.length > 1 ? 'every song is on ' : 'on ') + devLabel() + ' — click to see it in the device pane'; b.setAttribute('aria-label', b.title);
     b.innerHTML = PHONE; b.onclick = e => { e.stopPropagation(); showOnDevice(tl); }; b.ondblclick = e => e.stopPropagation();
     sc.append(b); } }
+  paintQSRow(d);
   return d;
 }
 let plSp = null, view = 'collection', pls = {lists: [], favs: new Set()}, selPl = null, plEntries = [], psel = new Set(), panchor = 0;
@@ -815,6 +829,7 @@ function drawPlaylists() {
       () => openPl(l.name), () => plPlay(l.name));
     const b = document.createElement('button'); b.className = 'ph ' + ({none: 'copy', current: 'on', stale: 'stale'}[k]); b.innerHTML = k === 'stale' ? PHONE_STALE : PHONE; b.title = devTitle[k]; b.setAttribute('aria-label', devTitle[k]);
     b.onclick = e => { e.stopPropagation(); plDevice(l, k); }; b.ondblclick = e => e.stopPropagation(); if (l.n) d.querySelector('.stc').append(b);
+    d._pl = l.name; paintQSRow(d);
     ar.append(d);
   }
   const el = $('songs'); el.textContent = '';
@@ -906,6 +921,7 @@ function plPlay(name) {
 }
 async function plDevice(l, k) {
   if (k === 'current') { await post('/api/playlist/device', {name: l.name, on: false, id: active}); return loadPls(); }
+  if (qsPl(l.name)) return qToast(`playlist ${l.name} is already ${qsPl(l.name)} for ${devLabel()}`);
   const r = await fetch('/api/playlist/device', {method: 'POST', body: JSON.stringify({name: l.name, on: true, id: active})});
   if (!r.ok) { alert((await r.json()).error); return; }
   sending = true; openDev(); watchSend();
@@ -915,9 +931,14 @@ function addToPlaylist(name, list) {
 }
 function menu(e, list, editable, ongen) {
   const m = $('menu'); m.textContent = '';
-  const item = (label, fn, cls) => { const d = document.createElement('div'); d.textContent = label; if (cls) d.className = cls; if (fn) d.onclick = () => { m.style.display = 'none'; fn(); }; m.append(d); };
+  const item = (label, fn, cls, tip) => { const d = document.createElement('div'); d.textContent = label; if (cls) d.className = cls; if (tip) d.title = tip; if (fn) d.onclick = () => { m.style.display = 'none'; fn(); }; m.append(d); };
   item('play', () => playList(list)); item('play next', () => nextList(list)); item('add to queue', () => addList(list));
-  if (canSend()) item('send to ' + devLabel(), () => sendFiles(list.map(t => t.id)));
+  if (canSend()) {      // already queued or sending: not offered twice; a mix sends only the new ones (#122)
+    const q = qsOf(list), to = 'send to ' + devLabel();
+    if (!q.fresh.length) item(to + ' (already queued or sending)', null, 'dis', 'not added again: ' + qsTip(q, list));
+    else if (q.skip) item(`${to} (${q.fresh.length} new, skip ${q.skip})`, () => sendFiles(q.fresh.map(t => t.id)), '', `${q.skip} of ${list.length} songs are already queued or sending and will be skipped`);
+    else item(to, () => sendFiles(list.map(t => t.id)));
+  }
   if (editable) item('edit genres…', () => openGenreEditor({mode: 'tracks', tracks: list}));
   else if (ongen) item('edit genres…', ongen);
   item('add to playlist', null, 'sep');
@@ -1191,19 +1212,88 @@ async function watchBurn() {
   loadDevs(true);
 }
 
+// ---- send-queue state on items (#122)
+/* Roll-up rules. The server lists the files of the send running now and of each waiting send, per device; only the active device counts.
+   - song: sending if its file is in the running send, queued if it is in a waiting send, else nothing (sending wins).
+   - album / artist / selection (any list of songs): sending if any song is sending, else queued if any is queued; "all" or "n of m" is in the tooltip,
+     and a partly covered item gets a dashed ring instead of a solid one.
+   - playlist: sending / queued if a send that came from that playlist is running / waiting (sent whole, so the name is enough), or if the
+     playlist row is a list of songs that are queued as above.
+   - done: no indicator of ours: the item goes back to the loaded icon (#121), which the page refreshes when the send ends.
+   Fill of the sending disc = done / total of the whole running send (the server reports no per-file progress), so every item in it shows the same fill. */
+let qs = {cur: new Set(), wait: new Set(), all: new Set(), curPl: '', waitPl: new Set(), frac: null, sig: ''};
+function qsCompute() {
+  const q = prog && prog.queue, n = {cur: new Set(), wait: new Set(), all: new Set(), curPl: '', waitPl: new Set(), frac: null, sig: ''};
+  if (q) {
+    const c = q.current && q.current.id === active ? q.current : null;
+    if (c) { c.files.forEach(f => n.cur.add(f)); n.curPl = c.playlist || ''; }
+    for (const it of q.items) if (it.id === active) { it.files.forEach(f => n.wait.add(f)); if (it.playlist) n.waitPl.add(it.playlist); }
+    if (c && prog.state === 'running' && prog.total) n.frac = Math.min(1, prog.done / prog.total);
+  }
+  const alias = id => (byId[id] && byId[id].id) || id;      // twins (FLAC/ALAC) share one entry
+  for (const set of [n.cur, n.wait]) for (const f of [...set]) set.add(alias(f));
+  n.cur.forEach(f => n.all.add(f)); n.wait.forEach(f => n.all.add(f));
+  n.sig = [active, JSON.stringify(q ? [q.current && [q.current.label, q.current.n], q.items.map(i => [i.label, i.n])] : 0), n.frac === null ? '' : Math.round(n.frac * 20)].join('|');
+  return n;
+}
+function qsOf(list) {      // {s: sending count, q: queued count, skip, fresh: songs not queued or sending}
+  let s = 0, q = 0; const fresh = [];
+  for (const t of list) { const k = qs.cur.has(t.id) ? 's' : qs.wait.has(t.id) ? 'q' : ''; if (k === 's') s++; else if (k === 'q') q++; else fresh.push(t); }
+  return {s, q, skip: s + q, fresh};
+}
+const qsPl = name => qs.curPl === name ? 'sending' : qs.waitPl.has(name) ? 'queued' : '';
+const qsTip = (q, list) => {
+  const dev = devLabel(), n = list.length, all = q.skip === n;
+  if (q.s && q.q) return `${q.s} sending and ${q.q} queued for ${dev}` + (all ? '' : `, of ${n} songs`);
+  if (q.s) return (all ? '' : `${q.s} of ${n} songs `) + `sending to ${dev}` + (qs.frac !== null ? ` — ${Math.round(qs.frac * 100)}% of this send done` : '');
+  return (all ? '' : `${q.q} of ${n} songs `) + `queued for ${dev} — waits its turn`;
+};
+function qToast(msg) {
+  const el = $('qtoast'); el.textContent = msg; el.classList.add('show'); clearTimeout(qToast.t); qToast.t = setTimeout(() => el.classList.remove('show'), 6000);
+}
+function qsGlyph(kind, part, frac) {
+  const ring = `<circle class="ring${part ? ' part' : ''}" cx="12" cy="12" r="9.5"/>`;
+  if (kind === 'queued') return `<svg viewBox="0 0 24 24" aria-hidden="true">${ring}<path class="bars" d="M8 9h8M8 12h8M8 15h5"/></svg>`;      // ring with list lines: waiting its turn
+  const L = 2 * Math.PI * 4.5, on = frac === null ? L * 0.25 : L * frac;      // a disc that fills as the send goes; unknown progress = a quarter
+  return `<svg viewBox="0 0 24 24" aria-hidden="true">${ring}<circle class="pie" cx="12" cy="12" r="4.5" stroke-dasharray="${on.toFixed(2)} ${L.toFixed(2)}" transform="rotate(-90 12 12)"/></svg>`;
+}
+function paintQSRow(d) {
+  const sc = d.querySelector(':scope > .stc'); if (!sc) return;
+  let kind = '', part = false, tip = '';
+  if (d._pl) { kind = {sending: 'sending', queued: 'queued'}[qsPl(d._pl)] || ''; tip = kind && `playlist ${kind === 'sending' ? 'sending to' : 'queued for'} ${devLabel()}${kind === 'queued' ? ' — waits its turn' : ''}`; }
+  else if (d._tl && !d._tl._all && d._tl.length) { const q = qsOf(d._tl); kind = q.s ? 'sending' : q.q ? 'queued' : ''; part = q.skip < d._tl.length; if (kind) tip = qsTip(q, d._tl); }
+  let el = sc.querySelector(':scope > .qs');
+  if (!kind) { if (el) el.remove(); sc.classList.remove('hasqs'); return; }
+  if (!el) { el = document.createElement('span'); el.setAttribute('role', 'img'); sc.prepend(el); }
+  const sig = kind + part + (kind === 'sending' ? Math.round((qs.frac || 0) * 20) : '');
+  el.className = 'qs ' + kind; el.title = tip; el.setAttribute('aria-label', (kind === 'sending' ? 'sending: ' : 'queued: ') + tip);
+  if (el.dataset.sig !== sig) { el.innerHTML = qsGlyph(kind, part, qs.frac); el.dataset.sig = sig; }
+  sc.classList.add('hasqs');
+}
+function paintQS() {      // called after every progress poll; touches the page only when the queue state changed
+  const n = qsCompute(); if (n.sig === qs.sig && !paintQS.force) return; paintQS.force = false;
+  qs = n; document.querySelectorAll('.it').forEach(d => { if (d._tl || d._pl) paintQSRow(d); });
+  if ($('tray').classList.contains('show')) paintPicks();
+}
+
 // ---- sending
 async function sendFiles(ids) {
   if (!ids.length) return;
-  const r = await fetch('/api/device/send', {method: 'POST', body: JSON.stringify({id: active, files: ids})});
+  const mine = ids.length, fresh = ids.filter(id => !qs.all.has(id));      // every send path ends here: what is already queued or sending is left out (#122)
+  let skipped = mine - fresh.length;
+  if (!fresh.length) return qToast(`${skipped === 1 ? 'that song is' : `all ${skipped} songs are`} already queued or sending — nothing added`);
+  const r = await fetch('/api/device/send', {method: 'POST', body: JSON.stringify({id: active, files: fresh})});
   const j = await r.json(); if (!r.ok) return alert(j.error);
+  skipped += j.skipped || 0;
+  if (skipped) qToast(`${fresh.length - (j.skipped || 0)} added, ${skipped} skipped (already queued or sending)`);
   if (!j.queued) lastRes = null;
   sending = true; openDev(); watchSend();
 }
 function watchSend() { if (!watching) { watching = true; pollSend(); } }      // one poller, however many sends are queued
 async function pollSend() {
-  const j = await (await fetch('/api/progress')).json(); prog = j; paintProg(); paintDevBtn();
+  const j = await (await fetch('/api/progress')).json(); prog = j; paintProg(); paintDevBtn(); paintQS();
   if (j.state === 'running' || (j.queue && j.queue.active)) return setTimeout(pollSend, 700);
-  watching = false; sending = false; lastRes = {...(lastRes || {}), ...j}; paintProg(); paintDevBtn(); loadDevs(true); loadPls(); paintPicks();
+  watching = false; sending = false; lastRes = {...(lastRes || {}), ...j}; paintProg(); paintDevBtn(); paintQS(); loadDevs(true); loadPls(); paintPicks();
 }
 function queueHtml(q) {
   if (!q || (!q.active && !q.results.length)) return '';
@@ -1269,12 +1359,12 @@ function paintPicks() {
   document.querySelectorAll('#albums .it[data-d]').forEach(d => d.classList.toggle('picked', bsel.has(d.dataset.d)));
   const tray = $('tray'), pv = view === 'playlists', multi = pv ? psel.size : asel.size || bsel.size || msel.size > 1;
   if (!multi || (view !== 'collection' && !pv)) { tray.classList.remove('show'); return; }
-  const tl = pv ? plGood().filter(t => psel.has(t.id)) : pickedTracks(), ids = tl.map(t => t.id);
+  const tl = pv ? plGood().filter(t => psel.has(t.id)) : pickedTracks(), qq = qsOf(tl), ids = qq.fresh.map(t => t.id);      // already queued or sending songs are left out of the send (#122)
   const parts = pv ? [`${tl.length} song${tl.length > 1 ? 's' : ''}`] : [asel.size && `${asel.size} artist${asel.size > 1 ? 's' : ''}`, bsel.size && `${bsel.size} album${bsel.size > 1 ? 's' : ''}`, msel.size > 1 && `${msel.size} songs`].filter(Boolean);
-  const sendable = devs.filter(d => d.can_send);
+  const sendable = devs.filter(d => d.can_send), skipNote = qq.skip ? ` · ${qq.skip} skipped (queued)` : '';
   tray.innerHTML = `<b>${parts.join(' + ')}</b><span class="sum" id="trsum">${tl.length} songs…</span>` +
     (sendable.length > 1 ? `<select id="trdev">${sendable.map(d => `<option value="${esc(d.id)}" ${d.id === active ? 'selected' : ''}>${esc(d.label)}</option>`).join('')}</select>` : '') +
-    `<button id="trsend" disabled>${sendable.length ? 'send to ' + esc(devLabel()) : 'no device'}</button>` +
+    `<button id="trsend" disabled${qq.skip && !ids.length ? ' class="qsdis" title="everything selected is already queued or sending"' : ''}>${sendable.length ? 'send to ' + esc(devLabel()) : 'no device'}</button>` +
     (devs.some(d => d.kind === 'disc' && d.state === 'blank') ? '<button class="plain" id="trburn">add to disc</button>' : '') + `<button class="plain" id="trclr">clear</button>`;
   tray.classList.add('show');
   $('trclr').onclick = clearPicks;
@@ -1282,11 +1372,12 @@ function paintPicks() {
   $('trsend').onclick = () => sendFiles(ids);
   if ($('trburn')) $('trburn').onclick = () => { burnAdd(tl.map(t => t.id)); clearPicks(); };
   clearTimeout(planTimer); const tok = ++planTok;
-  if (!canSend()) { $('trsum').textContent = `${tl.length} songs` + (sending ? ' — a send is running' : ''); return; }
+  if (!canSend()) { $('trsum').textContent = `${tl.length} songs` + (sending ? ' — a send is running' : '') + skipNote; return; }
+  if (!ids.length) { $('trsum').textContent = `${tl.length} songs — all already queued or sending`; return; }
   planTimer = setTimeout(async () => {
     const r = await fetch('/api/device/plan', {method: 'POST', body: JSON.stringify({id: active, files: ids})}); if (tok !== planTok || !r.ok) return;
     const p = await r.json(), s = $('trsum'); if (!s) return;
-    s.innerHTML = `${p.new.length} new · ${p.changed.length} updated · ${p.same.length} already there · ~${gb(p.bytes)}` + (p.fits ? '' : ` <span class="loss">— too big (${gb(p.free)} free)</span>`);
+    s.innerHTML = `${p.new.length} new · ${p.changed.length} updated · ${p.same.length} already there · ~${gb(p.bytes)}` + esc(skipNote) + (p.fits ? '' : ` <span class="loss">— too big (${gb(p.free)} free)</span>`);
     $('trsend').disabled = !(p.new.length + p.changed.length) || !p.fits;
   }, 250);
 }
@@ -1299,7 +1390,7 @@ function drawColl() {
   const names = artistNames();
   if (!artists.has(selArtist)) { selArtist = null; selAlbum = null; }
   const ar = $('artists'); ar.textContent = '';
-  ar.append(row(selArtist === null ? 'sel' : '', `<span class="t">all artists</span>`, () => { selArtist = null; selAlbum = null; draw(); }, () => playList(allTracks()), null, allTracks()));
+  ar.append(row(selArtist === null ? 'sel' : '', `<span class="t">all artists</span>`, () => { selArtist = null; selAlbum = null; draw(); }, () => playList(allTracks()), null, Object.assign(allTracks(), {_all: true})));
   for (const n of names) {
     const d = row(n === selArtist ? 'sel' : '', `<span class="t">${esc(n)}</span>`, e => pickArtist(e, n, names), () => playList(artistTracks(n)), () => addList(artistTracks(n)), artistTracks(n), () => openGenreEditor({mode: 'artist', artist: n}));
     d.dataset.a = n; ar.append(d);
@@ -1310,7 +1401,7 @@ function drawAlbums() {
   const el = $('albums'); el.textContent = '';
   const list = selArtist ? albumsOf(selArtist) : [];
   if (!selArtist) return;           // no artist: the grid is hidden (#albums:empty) and the songs of everything are listed
-  el.append(row(selAlbum === null ? 'sel' : '', `<span class="t">all albums</span>`, () => { selAlbum = null; drawAlbums(); drawSongs(); mark(); }, () => playList(artistTracks(selArtist)), null, artistTracks(selArtist)));
+  el.append(row(selAlbum === null ? 'sel' : '', `<span class="t">all albums</span>`, () => { selAlbum = null; drawAlbums(); drawSongs(); mark(); }, () => playList(artistTracks(selArtist)), null, Object.assign(artistTracks(selArtist), {_all: true})));
   for (const al of list) {
     const d = row(al === selAlbum ? 'sel' : '',
       `<div class="art" style="background-image:url('/art?dir=${encodeURIComponent(al.dir)}')"></div><span class="t">${esc(al.name)}<br><small>${al.y || ''} · ${al.tr.length} songs</small></span>`,
@@ -1970,7 +2061,7 @@ async function firstLoad() {
   try { tracks = await (await fetch('/api/library')).json(); } catch (e) { return RL.show($('artists'), RL.err('could not load your library', {hint: String(e.message || e), retry: true}), firstLoad); }
   tracks.forEach(addById); fillGenres();
   await Promise.all([loadDevs(), loadPls()]); group(); draw();
-  fetch('/api/progress').then(r => r.json()).then(j => { if (j.state === 'running') { sending = true; watchSend(); } });
+  fetch('/api/progress').then(r => r.json()).then(j => { if (j.state === 'running' || (j.queue && j.queue.active)) { sending = true; watchSend(); } });
   if (!window.__poll) { window.__poll = true; poll(); setInterval(() => loadDevs(), 4000); }
 }
 firstLoad();
