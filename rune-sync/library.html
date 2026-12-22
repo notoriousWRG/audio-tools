@@ -81,10 +81,11 @@
   .ph { border: 0; background: none; padding: 0 2px; width: 22px; height: 24px; cursor: pointer; color: #fff4; flex: none; }
   .ph svg { width: 14px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; }
   .it:hover .ph { color: #fff9; }
-  .ph.on { color: var(--accent2); } .ph.on svg { fill: currentColor; }
-  .ph.add { color: var(--ok); } .ph.part { color: var(--accent2); } .ph.rm { color: var(--bad); }
-  .it.sel .ph.on, .it.sel .ph.add, .it.sel .ph.part, .it.sel .ph.rm { color: #fff; }
-  .ph.rm svg { stroke-dasharray: 3 2; }
+  /* device icon (#121): only two states show: loaded (solid phone) and needs update (outline phone with an up arrow). Partial coverage shows nothing. */
+  .ph.on { color: var(--accent2); } .ph.on svg { fill: currentColor; } .ph.on svg line { stroke: var(--bg); }
+  .ph.stale { color: var(--warn); } .ph.stale svg { stroke-width: 1.4; }
+  .ph.copy { opacity: 0; } .it:hover .ph.copy, .ph.copy:focus-visible { opacity: 1; }       /* playlist not on the device: a faint copy button, only on hover/focus */
+  .it.sel .ph.on, .it.sel .ph.stale { color: #fff; }
   :root { --dw: min(440px, 94vw); }
   #devbtn { position: fixed; right: 0; top: 50%; transform: translateY(-50%); z-index: 9; cursor: pointer; writing-mode: vertical-rl; padding: 16px 9px; font-size: 17px;
             background: #000d; border: 1px solid var(--line); border-right: 0; border-radius: 8px 0 0 8px; color: var(--muted); text-decoration: none; transition: right .18s; }
@@ -437,7 +438,7 @@ function row(cls, html, onclick, ondbl, onadd, tl, ongen) {      // onadd is kep
   const sc = document.createElement('span'); sc.className = 'stc'; d.append(sc);      // status column: always present, so every row has the same right edge (#121 / #122 fill it)
   if (tl) { const v = cstate(tl); if (v) {
     const b = document.createElement('button'); b.className = 'ph ' + v; b.dataset.tl = '';
-    b.title = (v === 'on' ? 'on ' : 'some on ') + devLabel() + ' — click to see it in the device pane';
+    b.title = (tl.length > 1 ? 'every song is on ' : 'on ') + devLabel() + ' — click to see it in the device pane'; b.setAttribute('aria-label', b.title);
     b.innerHTML = PHONE; b.onclick = e => { e.stopPropagation(); showOnDevice(tl); }; b.ondblclick = e => e.stopPropagation();
     sc.append(b); } }
   return d;
@@ -445,7 +446,7 @@ function row(cls, html, onclick, ondbl, onadd, tl, ongen) {      // onadd is kep
 let plSp = null, view = 'collection', pls = {lists: [], favs: new Set()}, selPl = null, plEntries = [], psel = new Set(), panchor = 0;
 const FAV = 'Favorites';
 const devTitle = {none: 'not on the device — click to copy playlist + tracks', current: 'on the device and up to date — click to remove the playlist (tracks stay)',
-  stale: 'on the device but out of date — click to update', gap: 'on the device, but some tracks are not there yet — click to update'};
+  stale: 'on the device but out of date (the playlist changed, or some tracks are missing) — click to update'};
 async function loadPls() {
   try { const r = await (await fetch('/api/playlists')).json(); pls = {lists: r.lists, favs: new Set(r.favs)}; } catch (e) { return; }
   if (selPl && !plList().some(l => l.name === selPl)) selPl = null;
@@ -453,7 +454,7 @@ async function loadPls() {
 }
 const plList = () => [{name: FAV, n: 0, bad: 0, device: {state: 'none', missing: 0}}, ...pls.lists.filter(l => l.name !== FAV)].map(l => pls.lists.find(x => x.name === l.name) || l);
 const plDev = l => active === 'player' ? (l.player || {state: 'none', missing: 0}) : l.device;      // this playlist's state on the active device
-const devKey = l => { const x = plDev(l); return x.state === 'none' ? 'none' : x.state === 'stale' ? 'stale' : x.missing ? 'gap' : 'current'; };
+const devKey = l => { const x = plDev(l); return x.state === 'none' ? 'none' : x.state === 'stale' || x.missing ? 'stale' : 'current'; };      // loaded = the playlist itself is on the device; some of its songs being there does not count
 function heartBtn(t) {
   const b = document.createElement('button'); b.className = 'hb' + (pls.favs.has(t.id) ? ' on' : ''); b.textContent = '♥'; b.dataset.hid = t.id;
   b.title = 'favorite'; b.onclick = e => { e.stopPropagation(); toggleHeart(t); }; b.ondblclick = e => e.stopPropagation(); return b;
@@ -812,7 +813,7 @@ function drawPlaylists() {
     const k = devKey(l);
     const d = row(l.name === selPl ? 'sel' : '', `<span class="t">${esc(l.name)}<br><small>${l.n} songs${l.bad ? ` · ${l.bad} broken` : ''}${plDev(l).missing && plDev(l).state !== 'none' ? ` · ${plDev(l).missing} not on ${active === 'player' ? 'player' : 'card'}` : ''}</small>${l.sp && l.sp.missing ? `<div class="pbar" title="${l.sp.have} of ${l.sp.total} in your library"><i style="width:${Math.round(100 * l.sp.have / l.sp.total)}%"></i></div>` : ''}</span>`,
       () => openPl(l.name), () => plPlay(l.name));
-    const b = document.createElement('button'); b.className = 'ph ' + ({none: '', current: 'on', stale: 'add', gap: 'part'}[k]); b.innerHTML = PHONE; b.title = devTitle[k];
+    const b = document.createElement('button'); b.className = 'ph ' + ({none: 'copy', current: 'on', stale: 'stale'}[k]); b.innerHTML = k === 'stale' ? PHONE_STALE : PHONE; b.title = devTitle[k]; b.setAttribute('aria-label', devTitle[k]);
     b.onclick = e => { e.stopPropagation(); plDevice(l, k); }; b.ondblclick = e => e.stopPropagation(); if (l.n) d.querySelector('.stc').append(b);
     ar.append(d);
   }
@@ -934,6 +935,7 @@ document.addEventListener('click', () => $('menu').style.display = 'none');
 document.addEventListener('scroll', e => { if (e.target !== $('menu')) $('menu').style.display = 'none'; }, true);   // scrolling the menu itself must not close it
 
 const PHONE = '<svg viewBox="0 0 14 20"><rect x="1.5" y="1" width="11" height="18" rx="2"/><line x1="5" y1="16" x2="9" y2="16"/></svg>';
+const PHONE_STALE = '<svg viewBox="0 0 14 20"><rect x="1.5" y="1" width="11" height="18" rx="2"/><path d="M7 13V6M4.3 8.5L7 5.8l2.7 2.7"/></svg>';      // outline phone + up arrow: needs update
 // ---- devices (#88): the pane, the selection tray, and sending
 let watching = false, devSig = '', devs = [], active = 'card', dd = null, onSet = new Set(), sending = false, devOpen = false, reveal = null, devq = '', dsel = new Set(), lastRes = null, prog = null;
 let cs = null, csSig = '';
@@ -950,9 +952,8 @@ function wireQueue(el) {
 const devLabel = () => (actDev() || {}).label || 'device';
 const canSend = () => { const d = actDev(); return !!d && d.can_send; };       // while one runs, more sends join the queue (#118)
 const ago = t => { if (!t) return 'never'; const m = Math.round((Date.now() / 1000 - t) / 60); return m < 2 ? 'just now' : m < 90 ? m + ' min ago' : m < 2880 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' days ago'; };
-function cstate(list) {                       // loaded icon: on the active device (all / some / none)
-  let n = 0; for (const t of list) if (onSet.has(t.id)) n++;
-  return !n ? '' : n === list.length ? 'on' : 'part';
+function cstate(list) {                       // loaded icon: 'on' only when every song is on the active device; partial or none shows nothing (#121)
+  return list.length && list.every(t => onSet.has(t.id)) ? 'on' : '';
 }
 function showOnDevice(list) { reveal = new Set(list.map(t => t.id)); devq = ''; openDev(); renderDev(); }
 
