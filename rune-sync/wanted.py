@@ -149,7 +149,7 @@ def report(index, canon=None, tracker=None, data_dir=None, store=None, remember=
                      youtube_songs=sum(w["status"] == "youtube" for w in want.values()))
     rep["counts"] = {"items": len(items), "artists": len(artists)}
     per = Counter(n for w in want.values() for n in w["playlists"])
-    rep["playlist_list"] = [{"name": n, "songs": per[n]} for n in sorted(per, key=str.lower)]          # the playlists the wishlist can be filtered by
+    rep["playlist_list"] = [{"name": n, "songs": per[n]} for n in sorted(set(per) | set(tr.status), key=str.lower)]          # the playlists the wishlist can be filtered by; one with nothing missing stays, with 0 (#125)
     rep["manual_songs"] = sum(bool(w["manual"]) for w in want.values())
     return rep
 

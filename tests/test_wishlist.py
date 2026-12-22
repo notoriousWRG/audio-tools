@@ -39,6 +39,13 @@ def test_report_carries_playlist_positions_and_both_playlists_of_a_shared_song(t
     assert not (tmp_path / "data" / "wishlist.json").exists()                       # reading never writes (the command line view)
 
 
+def test_a_playlist_with_nothing_missing_is_still_listed_with_zero(tmp_path, monkeypatch):
+    data = setup(tmp_path, monkeypatch, {"road": [row("u1", "One", "Band", "Rec")], "done": [row("u2", "Two", "Band", "Rec")]})
+    idx = {"Band/Rec/02 Two.flac": info("Two", "Band", "Rec")}
+    rep = wanted.report(idx, {}, data_dir=data)
+    assert {p["name"]: p["songs"] for p in rep["playlist_list"]} == {"Road": 1, "Done": 0}
+
+
 def test_manual_entries_join_the_report_and_drop_off_when_owned(tmp_path, monkeypatch):
     data = setup(tmp_path, monkeypatch, {"road": [row("u1", "One", "Band", "Rec")]})
     store = tmp_path / "data" / "wishlist.json"

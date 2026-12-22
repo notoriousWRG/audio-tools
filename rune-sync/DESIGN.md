@@ -50,6 +50,16 @@ Rows of artists, albums, songs and playlists show where they are in the send que
 - Doubles are prevented: the selection tray, the right-click "send to ..." and every other send path leave out songs already queued or sending, and say how many were skipped ("2 new, skip 6", a toast). When nothing new is left the action is disabled with a tooltip saying why. The server also drops files already running or waiting for the same device.
 - The fill steps with no animation; under `prefers-reduced-motion` its transition is removed too. Nothing pulses.
 
+## Find music (#125)
+
+Same frame as Collection and Playlists: the pinned list (fixed 280 px, folds into a strip under 720 px) is the **playlist filter** (All, each playlist with its missing-song count, Added by hand; a playlist with nothing missing stays, with 0). The main area is either the **wishlist** or, after a search, an **artist page** (crumb `wishlist › search › artist`, `← wishlist` button, Esc in the search box).
+
+- Wishlist filters are chips, not dropdowns: Browse, Show, Ownership (radio groups: one Tab stop, arrows inside), Sort (a select), compilations (toggle), expand all. The chosen chip is the gradient *and* a check mark; the check's room is always reserved, so choosing never moves a neighbour.
+- Wishlist rows are artist > album > song. Buttons: *find more* (artist, album), *import* (album, song), a small ✕ for what was added by hand. One row is in the tab order at a time; arrows move, Enter / Space / → / ← open and close an album.
+- A wishlist row has no device state (it is not in the library), so its status column carries the **import state** in the #122 shapes: filling disc = importing now, ring with lines = waiting in an auto import, dashed ring = only some of the row's songs. A row whose YouTube copy is on the active device shows the loaded icon. The pinned list's playlist row shows the disc while its auto import runs.
+- The **bottom bar** (`#ibar`, always 44 px, says "nothing importing" when idle) holds one segment per job in flight: the YouTube import and the auto import, each with the shared loading sign, `n of m`, a queue count (`2 waiting`) and an *open* button for its panel. On Find music it replaces the floating pills (`#ytpill`, `#yapill`), which still show on the other tabs.
+- Empty states: empty wishlist, a playlist with nothing missing, nothing added by hand, nothing matches the filters, no artist found. Errors use `RL.err` with *try again* (wishlist, playlist list, search, albums, tracks).
+
 ## Motion and reduce-motion
 
 - Every animation has a static fallback under `@media (prefers-reduced-motion: reduce)`: the animation is removed, not shortened.
