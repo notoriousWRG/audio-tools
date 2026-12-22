@@ -103,7 +103,7 @@ Failed load: the error sign in the pane that failed, with retry. Failed action: 
 - [ ] Text contrast at least 4.5:1 on `bg`/`panel`/`surface` (`muted` only for secondary text; large text 3:1).
 - [ ] Status never by colour alone (word or shape too).
 - [ ] Every animation has a reduce-motion fallback; nothing flashes or pulses.
-- [ ] Everything reachable and operable by keyboard; visible focus ring (`outline: 2px solid var(--accent2)`).
+- [ ] Everything reachable and operable by keyboard; visible focus ring (`outline: 2px solid var(--accent2)`); see Keyboard (#130).
 - [ ] Loading and error signs announce themselves (`role="status"` / `role="alert"`).
 - [ ] Icon-only buttons have a `title` / accessible name.
 - [ ] Works at half a screen width without horizontal scrolling or hidden controls.
@@ -119,3 +119,36 @@ A **gear** in the header (top right, `aria-pressed`, underline when open) opens 
 - **Copy command** (`cmdBtn`): the command in `code`, a button whose label becomes `copied ✓` for two seconds; its width is fixed so nothing moves.
 - **Appearance:** radio cards, one per folder in `themes/` (swatch of bg, accent, accent2, fg, muted; chosen = gradient + ✓ + the words "in use"). Choosing applies live (`applyTheme` sets and clears the `--token` properties) and is saved with `POST /api/settings {theme}` (server, `~/.cache/rune-sync/web-settings.json`) and in `localStorage rune.theme` for the first paint. A failed save says so and offers *try again*.
 - States: every page has an empty state in words ("nothing found ✓"), loading and errors use `RL` in the pane that waits (a reserved `min-height`, so content replaces it in place), and a failed apply says what failed next to the control.
+
+## Keyboard (#130)
+
+One section of `library.html` ("keyboard (#130)", just above `firstLoad`) owns keys, focus and the screen-reader basics. New widgets join it by adding a line to `KBC`; they do not add their own `keydown` handler (a small local one is fine for a native-like widget such as the genre dropdown, the drawer tabs and text fields).
+
+**Tab order** follows the page: header (pivot tabs, genre filter, gear, search) > pinned list > detail pane > devices tab (right edge) > drawer when open > queue panel > now-playing bar. **One Tab stop per composite**: the pivot tabs, each list and each group of cards is a roving tabindex (the open or last-used row has `tabindex=0`, the rest `-1`). The active row's own buttons (device icon, heart, ×, *find more*, *import*) are Tab stops only while their row is the active one.
+
+**Inside a composite:** ↑ ↓ move, Home / End, PgUp / PgDn jump ten, cards in a grid also use ← →. Pivot tabs and the settings sections switch as you arrow (the same rule as the drawer tabs). **← →** hop between the pinned list and the detail pane (→ opens the list row first; in the wishlist ← → close and open an album before they hop). Under 720 px → hides and ← reopens the list overlay. **Enter** is the row's main action: open an artist, album or playlist; play a song; import (wishlist, tracks); Shift+Enter plays whatever opens. **Menu** or **Shift+F10** on a row opens its right-click menu (↑ ↓ Home End, Enter runs, Esc or Tab closes and gives focus back).
+
+**Esc goes back one step**, in this order: help overlay > menu > genre dropdown > inline question (cancels it) > dialog (match, genres, YouTube, auto import) > text field (clears the header search first; leaves Find results for the wishlist; otherwise leaves the field) > devices drawer > queue panel (when focus is in it) > list overlay (narrow) > multi-selection > Settings (out of a check group, then out of Settings) > detail pane to its list > up one crumb (album > artist > all, artist page > results > wishlist).
+
+**Single keys** work only when focus is not in an input, textarea, select or contenteditable, never with Ctrl / Meta / Alt (Ctrl+A keeps selecting all songs), and not while a dialog is open. They are listed by **?** (`KBKEYS` in the code is the one list; the overlay is generated from it).
+
+| Key | Does |
+|---|---|
+| `/` | focus search (Find music: the MusicBrainz box; none in Settings) |
+| `?` | the help overlay |
+| Space | play / pause, unless a button, tab, radio, checkbox or field has focus (they keep Space) |
+| `n` / `p` | next / previous track |
+| `q` / `d` | show or hide the queue / the devices drawer |
+| `s` | send the focused row (or the selection it is part of) to the active device |
+| `w` | add the focused Find track, or the open release, to the wishlist |
+| `f` | favorite the focused song |
+| `x`, Shift+↑ ↓ | pick / extend the selection (same as Ctrl- and Shift-click) |
+| Delete | remove the row from the playlist, queue or wishlist |
+
+Letters were chosen so they do not clash with the browser (no Ctrl / Alt) or with layout-dependent punctuation (AltGr counts as Ctrl+Alt on Windows). Screen readers that use single letters for their own browse mode pass them through once focus is in a list or field (focus mode).
+
+**Layers manage focus.** Dialogs (`#mm`, `#ge`, `#yt`, `#ya`) and the help overlay take focus when they open (the dialog box, `tabindex=-1`, `aria-modal`), trap Tab, and give focus back to what had it. The drawer is not modal: Esc closes it and returns focus; opened from a row's device icon it takes focus on its tab.
+
+**Focus survives redraws.** The section watches the lists and panels that redraw (`KBC`, `KBP`); when the focused node is removed and nothing else has focus, the same item (by its `data-*` and text, else the same position) gets focus back, and the roving stop is re-applied. A blur on purpose (a click on empty space) is not undone.
+
+**Screen reader:** pivot tabs are a `tablist` with `aria-selected`; lists are `role=list` with `listitem` rows named by their text (the focused row also carries `aria-current` when it is the selected one); the Find playlist filter and settings sections keep `listbox` / `tab`; the menu is `role=menu` with `menuitem`s; dialogs are `aria-modal`. A polite live region (`#kbsr`) says the new track, play / pause from the keyboard, favorites and when a send starts or ends; toasts, `RL` signs and the selection and wishlist summaries were already live. Not verified with a real screen reader (see the issue).

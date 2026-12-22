@@ -288,7 +288,7 @@
   #fstrip { display: none; } #flist, #fmain { min-width: 0; } #flist h2 { font-size: 20px; padding: 8px 14px 4px; }
   #fpl .it { cursor: pointer; } #fpl .it .t { min-width: 0; } #fpl .it .cnt { flex: none; min-width: 3ch; text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; } #fpl .it.sel .cnt { color: #fffc; }
   #fpl .it.sel .t { font-weight: 600; } #fpl .it.sel .t::before { content: "▸ "; } #fpl .it.zero .t { color: var(--muted); } #fpl .it.sel.zero .t { color: #fff; } #fpl .sepl { border-top: 1px solid var(--tint-2); margin: var(--s1) 0; }
-  #fpl .it:focus-visible, #fpl .it:focus { outline: 2px solid var(--accent2); outline-offset: -2px; }
+  #fpl .it:focus-visible { outline: 2px solid var(--accent2); outline-offset: -2px; }
   #fmain { display: flex; flex-direction: column; min-height: 0; background: var(--panel); }
   #fbar { display: flex; gap: var(--s2); align-items: center; padding: var(--s3) var(--s3) 0; min-height: 52px; }
   #fbar input { background: #0008; border: 1px solid var(--line); color: var(--fg); padding: 7px 10px; font: inherit; width: 340px; flex: 0 1 340px; min-width: 0; border-radius: var(--radius); }
@@ -458,6 +458,21 @@
     .sg { grid-template-columns: minmax(0, 1fr) 110px 12px; padding: var(--s3); } .kv { grid-template-columns: 1fr; } .themes { grid-template-columns: 1fr; }
   }
   @media (prefers-reduced-motion: reduce) { body.listopen #slist { animation: none; } }
+  /* keyboard (#130): one focus ring everywhere (never removed without a replacement); list rows draw it inside, over the selection gradient too */
+  :focus-visible { outline: 2px solid var(--accent2); outline-offset: 2px; }
+  .it:focus-visible, .wr:focus-visible, .acard:focus-visible, #snav .it:focus-visible { outline: 2px solid var(--accent2); outline-offset: -2px; box-shadow: inset 0 0 0 4px var(--bg); }
+  header .tabs a:focus-visible { outline-offset: 0; }
+  #menu div:focus, #ytmenu div:focus { outline: 2px solid var(--accent2); outline-offset: -2px; background: linear-gradient(90deg, var(--accent), var(--accent2)); color: #fff; }
+  #menu:focus, #menu div:focus:not(:focus-visible) { outline-offset: -2px; }
+  #kbsr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  #kbhelp { position: fixed; inset: 0; background: var(--scrim); z-index: 40; display: none; align-items: center; justify-content: center; } #kbhelp.show { display: flex; }
+  #kbhelpbox { width: min(720px, 94vw); max-height: 86vh; display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
+  #kbhelpbox h2 { margin: 0; padding: 14px 18px 2px; font-weight: 400; font-size: 24px; font-family: var(--font-display); } #kbhelpbox .sub { padding: 0 18px 8px; color: var(--muted); font-size: 14px; }
+  #kbhelpbody { overflow-y: auto; flex: 1; padding: 0 18px 8px; font-size: 14px; } #kbhelpbody h3 { margin: 10px 0 4px; font-weight: 400; font-size: 13px; color: var(--muted); }
+  #kbhelpbody dl { display: grid; grid-template-columns: 11em minmax(0, 1fr); gap: 4px var(--s3); margin: 0; } #kbhelpbody dt { white-space: nowrap; } #kbhelpbody dd { margin: 0; }
+  #kbhelpbody kbd { font: inherit; font-size: 13px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: var(--radius); padding: 0 6px; background: var(--tint); }
+  #kbhelpfoot { display: flex; justify-content: flex-end; padding: var(--s2) 18px var(--s3); }
+  @media (max-width: 719px) { #kbhelpbody dl { grid-template-columns: minmax(0, 1fr); } #kbhelpbody dd { margin-bottom: 4px; } }
 </style></head><body>
 <header>
   <h1>rune</h1><span class="tabs" role="tablist"><a id="tabc" class="on" role="tab" tabindex="0">collection</a><a id="tabp" role="tab" tabindex="0">playlists</a><a id="tabf" role="tab" tabindex="0" title="find an artist, album or song on MusicBrainz and import it from YouTube">find music</a></span><div id="gdd"><button id="gbtn" aria-haspopup="listbox" aria-expanded="false" title="show only one genre">all genres</button><div id="glist" role="listbox" tabindex="-1"></div></div>
@@ -501,6 +516,7 @@
 <div id="ge"><div id="gebox" role="dialog" aria-label="edit genres"><h2 id="getitle">genres</h2><div class="sub" id="gesub"></div><div id="gebody"></div><div id="gefoot"><span class="st" id="gest"></span><button id="gevoc">vocabulary…</button><button id="gepv">preview tag changes</button><button id="gesave" class="go">save</button><button id="geclose">close</button></div></div></div>
 <div id="mm"><div id="mmbox"><h2>match to a file in your library</h2><div class="sub" id="mmsub"></div><input id="mmq" type="search" placeholder="search your library"><div id="mmres"></div><button id="mmclose">cancel</button></div></div>
 <div id="qtoast" role="status" aria-live="polite"></div>
+<div id="kbsr" role="status" aria-live="polite" aria-atomic="true"></div>
 <div id="queue"><h2>queue <button id="qclear">clear</button></h2><div class="list" id="qlist"></div></div>
 <div id="now">
   <div class="art" id="nart"></div>
@@ -631,7 +647,6 @@ $('flist').addEventListener('click', e => { if (smallWin() && e.target.closest('
 $('fmain').addEventListener('click', () => { if (smallWin()) setListOpen(false); });
 $('listcol').addEventListener('click', e => { if (smallWin() && e.target.closest('.it:not(.tool)') && !e.target.closest('button') && !(e.ctrlKey || e.metaKey || e.shiftKey)) setListOpen(false); });
 $('detail').addEventListener('click', () => { if (smallWin()) setListOpen(false); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('listopen')) { setListOpen(false); (view === 'find' ? $('fstrip') : view === 'settings' ? $('sstrip') : $('pinstrip')).focus(); } });
 // breadcrumb: Collection > Artists > name [> album]; Playlists > name. Fixed height, long names truncate
 function drawCrumb() {
   const parts = view === 'playlists' ? [['playlists', null], [selPl || '', 'here']] :
@@ -644,7 +659,7 @@ function crumbInto(c, parts) {
   parts.forEach(([name, act], i) => {
     if (i) { const sp = document.createElement('span'); sp.className = 'sep'; sp.textContent = '›'; sp.setAttribute('aria-hidden', 'true'); c.append(sp); }
     let el;
-    if (typeof act === 'function') { el = document.createElement('a'); el.tabIndex = 0; if (i >= 2) el.className = 'mid'; el.onclick = act; el.onkeydown = e => { if (e.key === 'Enter') act(); }; }
+    if (typeof act === 'function') { el = document.createElement('a'); el.tabIndex = 0; if (i >= 2) el.className = 'mid'; el.onclick = act; el.setAttribute('role', 'link'); }
     else { el = document.createElement('span'); if (act === 'here') { el.className = 'here'; el.setAttribute('aria-current', 'page'); } }
     el.textContent = name; el.title = name; c.append(el);
   });
@@ -695,7 +710,6 @@ $('gbtn').onkeydown = e => {
   if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); open ? mv(ghi + (e.key === 'ArrowDown' ? 1 : -1)) : gopen(true); }
   else if (open && e.key === 'Home') { e.preventDefault(); mv(0); } else if (open && e.key === 'End') { e.preventDefault(); mv(gopts.length - 1); }
   else if (open && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pickGenre(ghi); }
-  else if (open && e.key === 'Escape') { e.preventDefault(); gopen(false); }
   else if (open && e.key === 'Tab') gopen(false);
 };
 document.addEventListener('click', () => gopen(false));
@@ -776,7 +790,6 @@ $('gepv').onclick = async () => {
 $('gevoc').onclick = () => { closeGe(); settingsOpen('genres'); };
 const closeGe = () => { $('ge').classList.remove('show'); ge = null; if (view === 'settings' && S.sec === 'genres') gnLoad(true); };
 $('geclose').onclick = closeGe;
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && ge) closeGe(); });
 $('ge').onclick = e => { if (e.target === $('ge')) closeGe(); };
 // ---- settings (#126): the gear in the header opens Library / Checks / Genres / Appearance as a page. The old manage menu and its modals are gone.
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
@@ -813,12 +826,6 @@ function snavBuild() {
   const nav = $('snav'); if (nav.children.length) return;
   nav.innerHTML = SECS.map(s => `<div class="it" role="tab" id="sn-${s.id}" data-s="${s.id}"><span class="t">${s.name}<br><small>${s.hint}</small></span><span class="cnt" title=""></span></div>`).join('');
   nav.onclick = e => { const it = e.target.closest('.it'); if (it) { sGo(it.dataset.s); it.focus(); } };
-  nav.onkeydown = e => {
-    const i = SECS.findIndex(s => s.id === S.sec);
-    const to = e.key === 'ArrowDown' ? Math.min(SECS.length - 1, i + 1) : e.key === 'ArrowUp' ? Math.max(0, i - 1) : e.key === 'Home' ? 0 : e.key === 'End' ? SECS.length - 1 : -1;
-    if (to >= 0) { e.preventDefault(); sGo(SECS[to].id); $('sn-' + SECS[to].id).focus(); }
-    else if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset.s) { e.preventDefault(); sGo(e.target.dataset.s); }
-  };
 }
 function snavSel() { for (const s of SECS) { const it = $('sn-' + s.id); it.classList.toggle('sel', s.id === S.sec); it.tabIndex = s.id === S.sec ? 0 : -1; it.setAttribute('aria-selected', s.id === S.sec); } snavCnt(); }
 function snavCnt() {
@@ -838,13 +845,6 @@ function sPaint() {
   const el = $('spage'); ({library: sLibrary, checks: sChecks, genres: sGenres, appearance: sAppearance})[S.sec](el, S.tok);
   $('sscroll').scrollTop = 0;
 }
-// Esc goes back one step: out of a check group to the checks overview, else out of settings. Not while a dialog, menu or the list overlay has its own Esc, and a first Esc in a field only leaves the field.
-document.addEventListener('keydown', e => {
-  if (e.key !== 'Escape' || view !== 'settings' || e.defaultPrevented) return;
-  if (ge || $('mm').classList.contains('show') || (typeof devOpen !== 'undefined' && devOpen) || document.body.classList.contains('listopen') || $('gdd').classList.contains('open') || document.querySelector('.ask')) return;
-  const t = e.target; if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) && t.type !== 'radio' && t.type !== 'checkbox') { t.blur(); return; }
-  e.preventDefault(); if (S.group) sGo(S.sec); else settingsClose();
-}, true);
 
 // ---- Library: rescan + location, import new music
 const RS = {info: null, busy: false, err: null, infoErr: null};
@@ -1207,7 +1207,6 @@ async function chooseTheme(name) {
 Object.assign(DRAW, {meta: drawMeta, albumartists: drawAA, duplicates: drawDupes, albums: drawAlbums, titles: drawAct, tracknumbers: drawAct, rules: drawAct});
 
 $('tabc').onclick = () => setView('collection'); $('tabp').onclick = () => setView('playlists');
-document.querySelectorAll('header .tabs a').forEach(a => a.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); a.click(); } });
 async function openPl(name) {
   selPl = name;
   try { const r = await fetch('/api/playlist?name=' + encodeURIComponent(name)); const j = r.ok ? await r.json() : {entries: [], sp: null}; plEntries = j.entries; plSp = j.sp; } catch (e) { plEntries = []; plSp = null; }
@@ -1312,7 +1311,6 @@ function openMatch(e) {
 }
 $('mmclose').onclick = () => $('mm').classList.remove('show');
 $('mm').onclick = ev => { if (ev.target === $('mm')) $('mm').classList.remove('show'); };
-document.addEventListener('keydown', ev => { if (ev.key === 'Escape') $('mm').classList.remove('show'); });
 function plPlay(name) {
   const list = (name === selPl ? plEntries : []).filter(e => e.id && e.inList !== false && byId[e.id]).map(e => byId[e.id]);
   if (list.length) playList(list);
@@ -1493,7 +1491,6 @@ function paintDevBtn() {
 function openDev() { devOpen = true; $('dev').classList.add('show'); paintDevBtn(); }
 function closeDev() { devOpen = false; reveal = null; $('dev').classList.remove('show'); paintDevBtn(); }
 $('devbtn').onclick = () => { if (devOpen) return closeDev(); openDev(); renderDev(); detectDevs(); $('dtab-' + devTab).focus(); };
-$('devbtn').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('devbtn').click(); } };
 $('devx').onclick = () => { closeDev(); $('devbtn').focus(); };
 $('devref').onclick = detectDevs;
 async function detectDevs() {      // look for devices again: the busy sign sits in the "plugged in" head, an error replaces it with a retry
@@ -2049,14 +2046,6 @@ $('vol').oninput = () => { fill($('vol')); post('/api/player/volume', {v: $('vol
 $('qbtn').onclick = () => { $('queue').classList.toggle('show'); $('qbtn').classList.toggle('on'); };
 $('qclear').onclick = () => post('/api/player/clear').then(poll);
 $('q').oninput = e => { filter = e.target.value.trim(); group(); draw(); };
-document.addEventListener('keydown', e => {
-  if (e.target.tagName === 'INPUT' && e.target.type === 'search') return;
-  if (e.key === 'Escape' && (msel.size || asel.size || bsel.size || psel.size)) return clearPicks();
-  if (e.key === 'Escape' && devOpen) { const inside = $('dev').contains(document.activeElement); closeDev(); if (inside) $('devbtn').focus(); return; }
-  if ((e.ctrlKey || e.metaKey) && e.key === 'a' && view === 'playlists' && plGood().length && !/INPUT|TEXTAREA|SELECT/.test((e.target || {}).tagName || '')) { e.preventDefault(); psel = new Set(plGood().map(t => t.id)); return paintPlSel(); }
-  if ((e.ctrlKey || e.metaKey) && e.key === 'a' && view === 'collection' && shown.length) { e.preventDefault(); msel = new Set(shown.map(t => t.id)); return paintSel(); }
-  if (e.code === 'Space') { e.preventDefault(); $('pp').click(); }
-});
 
 // ---- YouTube import (#105): right-click in the to-buy list and the find-music page open the same panel.
 // The server (ytweb.py) holds one import task at a time; the page only shows it: setup -> (poll) working -> review (low confidence only) -> done.
@@ -2267,7 +2256,6 @@ function ytChanged() {
 }
 async function ytResume() { const r = await yj('/api/yt/task'); if (r.ok && r.d.state !== 'idle') { YT.task = r.d; if (r.d.state === 'working') ytPoll(); ytPill(); } }
 $('yt').onclick = e => { if (e.target === $('yt')) ytShow(false); };
-$('yt').onkeydown = $('find').onkeydown = e => { e.stopPropagation(); if (e.key === 'Escape' && $('yt').classList.contains('show')) ytShow(false); };
 
 // right-click in the wishlist: the list fires 'wantedmenu' (#106); a song or a one-song album row imports a song, an album row the whole album
 function ytMenuHide() { $('ytmenu').style.display = 'none'; document.querySelectorAll('.wr.ctx').forEach(x => x.classList.remove('ctx')); }
@@ -2281,7 +2269,7 @@ document.addEventListener('wantedmenu', e => {
   for (const [label, fn] of items) { const d = document.createElement('div'); d.textContent = label; if (fn) d.onclick = () => { ytMenuHide(); fn(); }; else { d.style.cssText = 'color:var(--muted);font-size:12px;cursor:default;padding-top:0'; d.onmouseenter = () => d.style.background = 'none'; } m.append(d); }
   m.style.left = Math.min(x, innerWidth - m.offsetWidth - 8) + 'px'; m.style.top = Math.min(y, innerHeight - m.offsetHeight - 8) + 'px';
 });
-document.addEventListener('click', ytMenuHide); document.addEventListener('keydown', e => { if (e.key === 'Escape') ytMenuHide(); }, true);
+document.addEventListener('click', ytMenuHide);
 
 // ---- find music: artist -> albums -> tracks (MusicBrainz), ownership from the library
 
@@ -2376,11 +2364,10 @@ function wishSum() {
 function fplDraw() {
   const el = $('fpl'), d = W.d, on = wq.pl;
   if (!d) { RL.show(el, W.err ? RL.err('could not load the playlists', {retry: true}) : RL.busy('loading playlists…'), () => wishLoad()); return; }
-  const row = (pl, name, n, tip) => `<div class="it${on === pl ? ' sel' : ''}${n === 0 ? ' zero' : ''}" role="option" aria-selected="${on === pl}" tabindex="${on === pl ? 0 : -1}" data-pl="${esc(pl)}" title="${esc(tip || name)}"><span class="t">${esc(name)}</span><span class="cnt">${n}</span><span class="stc"></span></div>`;
+  const row = (pl, name, n, tip) => `<div class="it${on === pl ? ' sel' : ''}${n === 0 ? ' zero' : ''}" role="option" aria-selected="${on === pl}" tabindex="-1" data-pl="${esc(pl)}" title="${esc(tip || name)}"><span class="t">${esc(name)}</span><span class="cnt">${n}</span><span class="stc"></span></div>`;
   el.innerHTML = row('', 'All', d.missing_songs, 'every song you want and do not own') + '<div class="sepl"></div>'
     + d.playlist_list.map(p => row(p.name, p.name, p.songs, p.songs ? `${p.name}: ${p.songs} missing` : `${p.name}: nothing missing`)).join('')
     + (d.manual_songs ? '<div class="sepl"></div>' + row('@manual', 'Added by hand', d.manual_songs, 'songs and albums you added from the search') : '');
-  if (!el.querySelector('[tabindex="0"]')) el.querySelector('.it').tabIndex = 0;
   fplQS();
 }
 function fplQS() {      // a playlist whose auto import is running shows the same "importing" shape as the rows below
@@ -2388,18 +2375,11 @@ function fplQS() {      // a playlist whose auto import is running shows the sam
   document.querySelectorAll('#fpl .it[data-pl]').forEach(d => { const sc = d.querySelector('.stc'), pl = d.dataset.pl, hit = run && pl && pl === r.playlist;
     wsetQS(sc, hit ? 'sending' : '', false, hit ? `auto import of ${pl} running — ${yaDoneCount(r)} of ${r.items.length} done` : '', null); });
 }
-function fplPick(pl, key) {
+function fplPick(pl) {
   if (F.mode !== 'wish') findMode('wish');
   wq.pl = pl; wq.limit = 60; wishSum(); fplDraw(); paintWanted(); drawFCrumb();
-  if (key) { const s = $('fpl').querySelector('[tabindex="0"]'); if (s) s.focus(); }
 }
 $('fpl').onclick = e => { const r = e.target.closest('.it'); if (r) fplPick(r.dataset.pl); };
-$('fpl').onkeydown = e => {
-  const r = e.target.closest('.it'); if (!r) return; const rows = [...$('fpl').querySelectorAll('.it')]; let i = rows.indexOf(r);
-  if (e.key === 'ArrowDown') i++; else if (e.key === 'ArrowUp') i--; else if (e.key === 'Home') i = 0; else if (e.key === 'End') i = rows.length - 1;
-  else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); return fplPick(r.dataset.pl, true); } else return;
-  e.preventDefault(); fplPick(rows[Math.max(0, Math.min(rows.length - 1, i))].dataset.pl, true);
-};
 function drawWish() {
   const d = W.d; if (!d) return;
   if (wq.pl && !(wq.pl === '@manual' ? d.manual_songs : d.playlist_list.some(p => p.name === wq.pl))) wq.pl = '';
@@ -2410,33 +2390,17 @@ function drawWish() {
     if (x) { for (const [id, title] of JSON.parse(x.dataset.rm)) await yj('/api/wishlist/remove', {id, title}); return wishLoad(true); }
     if (go) { $('fq').value = go.closest('.wr').dataset.artist; return findSearch(); }
     if (imp) { const q = imp.closest('.wr').dataset; return q.kind === 'song' || (q.kind === 'album' && q.title) ? ytOpen('song', {artist: q.artist, title: q.title, album: q.album}, {}) : ytOpen('album', {artist: q.artist, album: q.album}, {}); }
-    const r = e.target.closest('.wr.al[data-multi]'); if (!r) return; const id = r.dataset.id; wq.act = id; wq.open.has(id) ? wq.open.delete(id) : wq.open.add(id); paintWanted(true);
+    const r = e.target.closest('.wr.al[data-multi]'); if (!r) return; const id = r.dataset.id; wq.open.has(id) ? wq.open.delete(id) : wq.open.add(id); paintWanted(true);
   };
   lst.oncontextmenu = e => {
     const r = e.target.closest('.wr'); if (!r) return;
     const ev = new CustomEvent('wantedmenu', {cancelable: true, detail: {kind: r.dataset.kind, id: r.dataset.id, el: r, x: e.clientX || r.getBoundingClientRect().left + 40, y: e.clientY || r.getBoundingClientRect().bottom, data: {...r.dataset}}});
     if (!document.dispatchEvent(ev)) e.preventDefault();
   };
-  // keyboard: one row is in the tab order (and its buttons with it); the arrow keys move between rows, Enter / Space / → / ← open and close an album
-  lst.onkeydown = e => {
-    const r = e.target.closest('.wr'); if (!r || e.target.closest('button')) return;
-    const rows = [...lst.querySelectorAll('.wr')]; let i = rows.indexOf(r), multi = r.dataset.multi;
-    if (e.key === 'ArrowDown') i++; else if (e.key === 'ArrowUp') i--; else if (e.key === 'Home') i = 0; else if (e.key === 'End') i = rows.length - 1;
-    else if (multi && (e.key === 'Enter' || e.key === ' ' || (e.key === 'ArrowRight' && !wq.open.has(r.dataset.id)) || (e.key === 'ArrowLeft' && wq.open.has(r.dataset.id)))) { e.preventDefault(); wq.open.has(r.dataset.id) ? wq.open.delete(r.dataset.id) : wq.open.add(r.dataset.id); return paintWanted(true); }
-    else return;
-    e.preventDefault(); wRove(rows[Math.max(0, Math.min(rows.length - 1, i))].dataset.id, true);
-  };
-  lst.onfocusin = e => { const r = e.target.closest('.wr'); if (r && r.dataset.id !== wq.act) wRove(r.dataset.id); };
   paintWanted();
 }
-function wRove(id, focus) {
-  const rows = [...$('wlist').querySelectorAll('.wr')]; if (!rows.length) return;
-  const cur = rows.find(r => r.dataset.id === id) || rows[0]; wq.act = cur.dataset.id;
-  for (const r of rows) { const on = r === cur; r.tabIndex = on ? 0 : -1; r.querySelectorAll('button').forEach(b => b.tabIndex = on ? 0 : -1); }
-  if (focus) cur.focus();
-}
 function paintWanted(keep) {
-  const d = W.d, lst = $('wlist'), top = lst.scrollTop, hadFocus = lst.contains(document.activeElement); if (!d) return; wq.view = wantedView(d);
+  const d = W.d, lst = $('wlist'), top = lst.scrollTop; if (!d) return; wq.view = wantedView(d);
   const total = wq.view.reduce((n, x) => n + x.n, 0); let h = '', shown = 0, units = 'artist';
   const albumRow = (g, a, songs, indent) => {
     const yr = a.year ? ` <small>(${esc(a.year)})</small>` : '', plt = a.playlists;
@@ -2475,7 +2439,7 @@ function paintWanted(keep) {
   lst.innerHTML = h || `<div class="empty">${wq.pl && wq.pl !== '@manual' && !plStats(d, wq.pl).n ? 'nothing missing from this playlist: every song on it is in your library' : !d.missing_songs ? 'nothing on the wishlist: search for an artist above and add songs or albums' : wq.pl === '@manual' && !d.manual_songs ? 'nothing added by hand yet: use Add to wishlist on an artist page' : 'nothing matches: change the filters above'}</div>`;
   $('wn').textContent = `${total} song${total == 1 ? '' : 's'}` + (wq.by === 'artist' ? ` · ${wq.view.length} artist${wq.view.length == 1 ? '' : 's'}` : '') + (count > wq.limit ? ` (first ${wq.limit} shown)` : '');
   if ($('wmore')) $('wmore').onclick = () => { wq.limit += 60; paintWanted(true); };
-  wRove(wq.act, hadFocus && keep); paintWishQS();
+  paintWishQS();
   if (keep) lst.scrollTop = top;
 }
 // status column of a wishlist row (#121 / #122): what is not in the library has no device state, so the slot shows the import state in the same shapes as a send:
@@ -2663,8 +2627,6 @@ function findDraw() {
   $('falb').querySelectorAll('.acard').forEach(d => d.onclick = () => findOpenRel(d.dataset.g)); paneRetry($('falb'), 'alb');
   findDrawTracks();
 }
-// cards, chips and result rows are div/a buttons: Enter and Space press them
-$('fartist').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.acard, #ftypes a, #fart .it')) { e.preventDefault(); e.target.click(); } });
 function findDrawTracks() {
   const r = F.rel, h = $('fhead'), el = $('ftr');
   if (!r) {
@@ -2686,7 +2648,7 @@ function findDrawTracks() {
   el.querySelectorAll('button[data-w]').forEach(b => b.onclick = () => { const t = r.tracks[b.dataset.w]; wishAdd(b, t.artist || r.artist, r.title, r.year, F.rg, [t.title]); });
   el.querySelectorAll('button[data-n]').forEach(b => b.onclick = () => { const t = r.tracks[b.dataset.n]; ytOpen('song', {artist: t.artist || r.artist, title: t.title, album: r.title}, {release: r.mbid, relLabel: `${r.title} — ${r.artist}${r.year ? ' (' + r.year + ')' : ''}`}); });
 }
-$('fgo').onclick = findSearch; $('fq').onkeydown = e => { if (e.key === 'Enter') findSearch(); if (e.key === 'Escape' && F.mode === 'search' && !$('yt').classList.contains('show')) { e.stopPropagation(); findMode('wish'); } };
+$('fgo').onclick = findSearch; $('fq').onkeydown = e => { if (e.key === 'Enter') findSearch(); };
 
 // the bottom bar (#125): what is importing now, how far, and how many wait. The YouTube import and the auto import each get a segment; "open" brings back the panel.
 const yaDoneCount = r => r.counts.imported + r.counts.needs_you + r.counts.failed + (r.counts.undone || 0);
@@ -2715,6 +2677,329 @@ $('tabf').onclick = () => setView('find');
 ytResume();
 yaResume();
 ibarPaint();
+
+// ============================================================================================================
+// ---- keyboard (#130): the one place that owns keys, focus and the screen-reader basics. Model in DESIGN.md.
+// Rule of thumb: a composite widget (pivot tabs, a list, the detail pane) is ONE Tab stop (roving tabindex, the active row and its own buttons);
+// arrows move inside it, ← → hop between the pinned list and the detail pane, Esc goes back one level, shortcuts are single keys that never fire
+// while typing and never with ctrl / meta / alt. Everything here is key handling, focus and ARIA: no layout, no new behaviour.
+const KB = {last: null, prev: null, input: 'mouse', ctxUntil: 0, from: new Map()};
+// composites: sel = root(s), rows = the items, zone = which side of the list | detail split, axis 'h' = left/right, follow = moving focus also opens (tabs)
+const KBC = [
+  {id: 'pivot',   sel: 'header .tabs', rows: 'a', axis: 'h', follow: true, role: 'tablist'},
+  {id: 'artists', sel: '#artists', rows: '.it', zone: 'list', pick: true, label: '#h1c'},
+  {id: 'detail',  sel: '#albums, #songs', rows: '.it', zone: 'detail', pick: true},
+  {id: 'fpl',     sel: '#fpl', rows: '.it', zone: 'list'},
+  {id: 'wlist',   sel: '#wlist', rows: '.wr', zone: 'detail', name: 'wishlist'},
+  {id: 'fart',    sel: '#fart', rows: '.it', zone: 'list', name: 'artists found'},
+  {id: 'ftypes',  sel: '#ftypes', rows: 'a', axis: 'h', down: 'falb'},
+  {id: 'falb',    sel: '#falb', rows: '.acard', zone: 'detail', name: 'releases', up: 'ftypes', down: 'ftr'},
+  {id: 'ftr',     sel: '#ftr', rows: '.it', zone: 'detail', name: 'tracks', up: 'falb'},
+  {id: 'snav',    sel: '#snav', rows: '.it', zone: 'list', follow: true},
+  {id: 'queue',   sel: '#qlist', rows: '.it', zone: 'queue', name: 'play queue'},
+];
+const KBP = ['#spage', '#wbar', '#fhead', '#selbar', '#tray', '#ytbody', '#ytfoot', '#yabody', '#yafoot', '#gebody', '#gefoot', '#mmres'];      // panels that redraw: focus goes back to the same control
+const KBROW = '.it, .wr, .acard', KBBTN = 'button, a[tabindex]';
+const kbRoots = c => c.sel.split(',').map(s => document.querySelector(s.trim())).filter(Boolean);
+const kbRows = c => [...document.querySelectorAll(c.sel.split(',').map(s => s.trim() + ' ' + c.rows).join(','))];
+const kbVis = el => !!el && el.isConnected && el.getClientRects().length > 0;
+const kbKey = el => Object.values(el.dataset).join('|') + '|' + ((el.querySelector('.t, .nm, b') || el).textContent || '').trim().slice(0, 60);
+const kbIn = (el, id) => !!el && !!el.closest(id);
+function kbComp(el) {
+  for (const c of KBC) { const root = el.closest(c.sel); if (!root) continue; const row = el.closest(c.rows); if (row && row !== root && root.contains(row)) return {c, row}; }
+  return null;
+}
+// ---- what is typing, and what owns Space
+const kbTyping = el => !!el && (el.isContentEditable || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || (el.tagName === 'INPUT' && !/^(button|submit|reset|checkbox|radio|range|image|file|color)$/.test(el.type)));
+const kbOwnsSpace = el => !!el && (/^(BUTTON|SUMMARY|SELECT|TEXTAREA)$/.test(el.tagName) || (el.tagName === 'INPUT' && el.type !== 'range') || !!el.closest('[role=button],[role=tab],[role=radio],[role=checkbox],[role=menuitem],[role=switch]'));
+// ---- polite live region: toasts already have their own; this carries status changes that only had a colour or an icon
+const kbSay = msg => { const r = $('kbsr'); r.textContent = ''; setTimeout(() => { r.textContent = msg; }, 30); };
+// ---- layers: the top one owns Esc and Tab
+const KBDLG = ['mm', 'ge', 'yt', 'ya'];
+const kbDlg = () => KBDLG.map($).find(d => d.classList.contains('show'));
+const kbMenuEl = () => ['menu', 'ytmenu'].map($).find(m => m.style.display === 'block');
+const kbHelpOpen = () => $('kbhelp').classList.contains('show');
+const kbLayer = () => kbHelpOpen() ? $('kbhelp') : kbDlg() || null;
+const kbFocusables = root => [...root.querySelectorAll('a[href], button, input, select, textarea, [tabindex]')].filter(x => x.tabIndex >= 0 && !x.disabled && !x.hidden && x.getClientRects().length && getComputedStyle(x).visibility !== 'hidden');
+function kbTrap(e, root) {
+  const f = kbFocusables(root); if (!f.length) { e.preventDefault(); return root.querySelector('[tabindex="-1"]').focus(); }
+  const a = document.activeElement, i = f.indexOf(a);
+  if (e.shiftKey && (i <= 0)) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && (i === -1 || i === f.length - 1)) { e.preventDefault(); f[0].focus(); }
+}
+function kbFocus(el, opts) { if (el && kbVis(el)) { el.focus(opts || {}); return true; } return false; }
+
+// ---- roving tabindex: one Tab stop per composite (the active row and its own buttons), re-applied after every redraw
+function kbRove(c) {
+  const rows = kbRows(c); if (!rows.length) { c.actEl = null; return; }
+  let act = c.act && rows.find(r => kbKey(r) === c.act);
+  if (!act && c.id === 'pivot' && view === 'settings') act = $('tab' + ({playlists: 'p', find: 'f'}[S.from] || 'c'));
+  if (!act) act = rows.find(r => r.classList.contains('sel') || r.classList.contains('on')) || rows[0];
+  const item = c.zone && kbRoots(c)[0].getAttribute('role') === 'list';
+  for (const r of rows) { r.tabIndex = -1; if (item && !r.hasAttribute('role')) r.setAttribute('role', 'listitem'); for (const b of r.querySelectorAll(KBBTN)) b.tabIndex = -1; }
+  kbSetAct(c, act);
+}
+function kbSetAct(c, row) {
+  const old = c.actEl; if (old && old !== row && old.isConnected) { old.tabIndex = -1; for (const b of old.querySelectorAll(KBBTN)) b.tabIndex = -1; }
+  c.actEl = row; c.act = kbKey(row); row.tabIndex = 0; for (const b of row.querySelectorAll(KBBTN)) b.tabIndex = 0;
+}
+function kbDemote(nodes) {      // a button added to a row by a later paint (the device icon, a heart) is not a Tab stop unless its row is the active one
+  for (const n of nodes) { if (n.nodeType !== 1) continue; for (const b of (n.matches(KBBTN) ? [n] : n.querySelectorAll(KBBTN))) { const r = b.closest(KBROW); if (r && r.tabIndex !== 0) b.tabIndex = -1; } }
+}
+// ---- focus is never lost to a redraw: remember what had it; when it is gone and nothing else has focus, give it to the same item (or the same place)
+document.addEventListener('focusin', e => {
+  const t = e.target, hit = kbComp(t);
+  if (hit) { kbSetAct(hit.c, hit.row); KB.last = {c: hit.c, key: kbKey(hit.row), idx: kbRows(hit.c).indexOf(hit.row), el: hit.row};
+    if (hit.row.matches('.it, .acard, .wr')) { if (hit.row.getAttribute('role') === 'listitem' && hit.row.title) hit.row.setAttribute('aria-label', hit.row.textContent.replace(/\s+/g, ' ').trim()); const sel = hit.row.classList.contains('sel'); sel ? hit.row.setAttribute('aria-current', 'true') : hit.row.removeAttribute('aria-current'); } }
+  else { const root = KBP.map(s => document.querySelector(s)).find(r => r && r.contains(t));
+    KB.last = root ? {root, el: t, key: (t.id ? '#' + t.id : [t.tagName, t.name, t.value, t.dataset && Object.values(t.dataset).join(','), (t.textContent || '').trim().slice(0, 40)].join('|')), tag: t.tagName} : null; }
+  if (!t.closest('#kbhelp, #mm, #ge, #yt, #ya, #dev, #menu, #ytmenu')) KB.prev = t;
+}, true);
+document.addEventListener('focusout', e => { const el = e.target; setTimeout(() => { if (KB.last && KB.last.el === el && el.isConnected && document.activeElement === document.body) KB.last = null; }, 0); }, true);   // blurred on purpose (a click on empty space): forget it
+function kbRestore() {
+  const L = KB.last; if (!L || L.el.isConnected) return;
+  const a = document.activeElement; if (a && a !== document.body && a.isConnected) return;
+  let to = null;
+  if (L.c) { const rows = kbRows(L.c); to = rows.find(r => kbKey(r) === L.key) || rows[Math.min(L.idx, rows.length - 1)]; }
+  else if (L.root && L.root.isConnected) { const all = [...L.root.querySelectorAll(L.tag)]; to = (L.key[0] === '#' ? document.querySelector(L.key) : all.find(x => [x.tagName, x.name, x.value, x.dataset && Object.values(x.dataset).join(','), (x.textContent || '').trim().slice(0, 40)].join('|') === L.key)); }
+  if (to && kbVis(to)) to.focus({preventScroll: true});
+}
+const kbRootMap = new Map(); for (const c of KBC) for (const r of kbRoots(c)) kbRootMap.set(r, c);
+const kbMO = new MutationObserver(recs => {
+  const dirty = new Set();
+  for (const r of recs) { const c = kbRootMap.get(r.target); if (c) dirty.add(c); else if (r.addedNodes.length) kbDemote(r.addedNodes); }
+  dirty.forEach(kbRove); kbRestore();
+});
+kbRootMap.forEach((c, r) => kbMO.observe(r, {childList: true, subtree: true}));
+KBP.forEach(s => { const r = document.querySelector(s); if (r) kbMO.observe(r, {childList: true, subtree: true}); });
+
+// ---- the two sides of the page: the pinned list and the detail pane (← →)
+function kbSides() {
+  if (view === 'settings') return {list: $('snav'), detail: () => kbFocusables($('spage'))[0] || $('spage')};
+  if (view === 'find') return F.mode === 'wish' ? {list: $('fpl'), detail: () => kbAct('wlist') || kbFocusables($('wbar'))[0]}
+    : {list: kbVis($('fart')) ? $('fart') : null, detail: () => kbAct('falb') || kbAct('ftr') || kbAct('ftypes') || kbFocusables($('fhead'))[0]};
+  return {list: $('artists'), detail: () => kbAct('detail') || kbFocusables($('detail'))[0]};
+}
+const kbAct = id => { const c = KBC.find(x => x.id === id); if (!c) return null; kbRove(c); const rows = kbRows(c); return rows.find(r => r.tabIndex === 0) || rows[0] || null; };
+const kbListRow = () => { const l = kbSides().list; const c = l && KBC.find(x => l.matches(x.sel)); return c ? (kbRove(c), kbRows(c).find(r => r.tabIndex === 0)) : null; };
+function kbToList() { if (!kbSides().list) return false; if (smallWin() && !document.body.classList.contains('listopen')) setListOpen(true); const r = kbListRow(); return kbFocus(r); }
+function kbToDetail() { const t = kbSides().detail(); if (!t) return false; if (smallWin()) setListOpen(false); return kbFocus(t); }
+function kbWait(fn, tries = 30) { if (fn() || tries <= 0) return; setTimeout(() => kbWait(fn, tries - 1), 50); }    // the detail of a list row may arrive from the server a moment later
+
+// ---- moving inside a composite
+function kbStep(c, rows, cur, key, grid) {
+  const n = rows.length, i = rows.indexOf(cur);
+  if (key === 'Home') return rows[0]; if (key === 'End') return rows[n - 1];
+  if (key === 'PageDown') return rows[Math.min(n - 1, i + 10)]; if (key === 'PageUp') return rows[Math.max(0, i - 10)];
+  const dir = key === 'ArrowDown' || key === 'ArrowRight' ? 1 : -1, root = cur.parentElement;
+  if (grid && root && getComputedStyle(root).display === 'grid') {
+    if (key === 'ArrowRight' || key === 'ArrowLeft') { const o = rows[i + dir]; return o && o.parentElement === root && Math.abs(o.getBoundingClientRect().top - cur.getBoundingClientRect().top) < 4 ? o : null; }
+    const r0 = cur.getBoundingClientRect(), cx = r0.left + r0.width / 2;
+    const pool = rows.filter(r => r.parentElement === root && (dir > 0 ? r.getBoundingClientRect().top > r0.top + 4 : r.getBoundingClientRect().top < r0.top - 4));
+    if (pool.length) { const edge = dir > 0 ? Math.min(...pool.map(r => r.getBoundingClientRect().top)) : Math.max(...pool.map(r => r.getBoundingClientRect().top));
+      return pool.filter(r => Math.abs(r.getBoundingClientRect().top - edge) < 4).sort((a, b) => Math.abs(a.getBoundingClientRect().left - r0.left) - Math.abs(b.getBoundingClientRect().left - r0.left))[0]; }
+    return (dir > 0 ? rows.slice(i + 1) : rows.slice(0, i).reverse()).find(r => r.parentElement !== root) || null;       // past the last line of the grid: on to the next block
+  }
+  if (key === 'ArrowRight' || key === 'ArrowLeft') return c.axis === 'h' ? rows[Math.max(0, Math.min(n - 1, i + dir))] : null;
+  if (c.axis === 'h') return null;
+  return rows[Math.max(0, Math.min(n - 1, i + dir))];
+}
+const kbClick = (el, mods) => el.dispatchEvent(new MouseEvent('click', {bubbles: true, cancelable: true, ...mods}));
+function kbEnter(c, row, shift) {
+  const play = () => typeof row.ondblclick === 'function' && (row.ondblclick(new MouseEvent('dblclick')), true);
+  if (c.id === 'wlist') { if (row.dataset.multi) return row.click(); const b = row.querySelector('button.wimp'); return b ? b.click() : row.click(); }
+  if (c.id === 'ftr') { const b = row.querySelector('button[data-n]'); return b && b.click(); }
+  if (c.id === 'fart') { row.click(); return kbWait(kbToDetail); }       // an artist found: on to its page
+  if (c.id === 'detail' && row.classList.contains('s') && play()) return;       // a song: Enter plays it; an album or "all albums": Enter opens it, Shift+Enter plays it
+  if (shift && play()) return;
+  row.click();
+}
+// the songs a row stands for: the whole selection when the row is part of one (same as the right-click menu)
+const kbTracks = row => { if (!row._tl) return null; const id = row.dataset.id;
+  if (id && view === 'collection' && msel.size > 1 && msel.has(id)) return selTracks(); if (id && view === 'playlists' && psel.size > 1 && psel.has(id)) return plGood().filter(t => psel.has(t.id)); return row._tl; };
+function kbSend(row) {
+  const list = kbTracks(row); if (!list || !list.length) return false;
+  if (!canSend()) { qToast('no device to send to: press d to open the devices drawer'); return true; }
+  sendFiles(list.map(t => t.id)); return true;
+}
+function kbRowKeys(e, c, row) {      // single keys that act on the focused row
+  const k = e.key;
+  if (k === 's' && kbSend(row)) return true;
+  if (k === 'f') { const b = row.querySelector('.hb'); if (b) { b.click(); kbSay(b.classList.contains('on') ? 'added to favorites' : 'removed from favorites'); return true; } }
+  if (k === 'w') {
+    if (c.id === 'ftr') { const b = row.querySelector('button[data-w]'); if (b) { b.click(); return true; } kbSay('already in your library'); return true; }
+    if (c.id === 'falb') { if (row.classList.contains('sel') && $('falbwish') && !$('falbwish').disabled) { $('falbwish').click(); return true; } qToast('press Enter to open this release first, then w adds it to the wishlist'); return true; }
+  }
+  if (k === 'x' && c.pick && row._tl) { kbClick(row, {ctrlKey: true}); return true; }
+  if (k === 'Delete') { const b = row.querySelector('button.x, button.rmq, button.wx'); if (b) { b.click(); return true; } }
+  return false;
+}
+function kbRowNav(e) {
+  const t = e.target, hit = kbComp(t); if (!hit || t !== hit.row) return false;
+  const {c, row} = hit, k = e.key, shift = e.shiftKey, rows = kbRows(c);
+  if (k === 'Enter') { e.preventDefault(); kbEnter(c, row, shift); return true; }
+  if (k === ' ' && (c.follow || row.getAttribute('role') === 'button')) { e.preventDefault(); kbEnter(c, row, false); return true; }
+  if (kbRowKeys(e, c, row)) { e.preventDefault(); return true; }
+  const nav = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End', 'PageUp', 'PageDown'].includes(k);
+  if (!nav) return false;
+  if (c.id === 'wlist' && row.dataset.multi && ((k === 'ArrowRight' && !wq.open.has(row.dataset.id)) || (k === 'ArrowLeft' && wq.open.has(row.dataset.id)))) { e.preventDefault(); row.click(); return true; }
+  const grid = c.id === 'detail' || c.id === 'falb';
+  const to = kbStep(c, rows, row, k, grid);
+  if (to && to !== row) { e.preventDefault(); to.focus(); to.scrollIntoView({block: 'nearest'});
+    if (c.follow) kbClick(to); else if (shift && c.pick && row._tl) kbClick(to, {shiftKey: true});
+    return true; }
+  const hop = k === 'ArrowDown' ? c.down : k === 'ArrowUp' ? c.up : null, nx = hop && kbAct(hop);       // the pieces of the artist page are stacked: arrows carry on into the next one
+  if (nx && (!to || to === row)) { e.preventDefault(); nx.focus(); nx.scrollIntoView({block: 'nearest'}); return true; }
+  if (k === 'ArrowLeft' && c.zone && c.zone !== 'list') { e.preventDefault(); kbToList(); return true; }       // off the left edge of the detail pane: back to the list
+  if (k === 'ArrowRight' && c.zone === 'list') {        // from the list into the detail: opens the row first when it is not the open one
+    e.preventDefault(); const open = row.classList.contains('sel') || c.id === 'snav';
+    if (!open) row.click(); kbWait(kbToDetail); return true;
+  }
+  if (c.axis === 'h' ? /Left|Right|Home|End/.test(k) : /Up|Down|Home|End|Page/.test(k)) { e.preventDefault(); return true; }       // the end of the list: stay put, do not scroll the page
+  return false;
+}
+
+// ---- Menu key / Shift+F10: the right-click menu of the focused row; arrows, Enter, Esc inside it
+function kbContext(row) {
+  const r = row.getBoundingClientRect(); KB.from.set('menu', row); KB.ctxUntil = Date.now() + 700;
+  row.dispatchEvent(new MouseEvent('contextmenu', {bubbles: true, cancelable: true, clientX: r.left + Math.min(60, r.width / 2), clientY: r.top + r.height / 2, button: 2}));
+}
+function kbMenuItems(m) { return [...m.children].filter(d => typeof d.onclick === 'function'); }
+function kbMenuDecorate(m) {
+  m.setAttribute('role', 'menu'); m.setAttribute('aria-label', 'actions');
+  for (const d of m.children) { const act = typeof d.onclick === 'function'; d.setAttribute('role', act ? 'menuitem' : (d.classList.contains('dis') ? 'menuitem' : 'presentation')); if (d.classList.contains('dis')) d.setAttribute('aria-disabled', 'true'); if (act) d.tabIndex = -1; }
+}
+function kbMenuClose(back) {
+  const m = kbMenuEl(); if (!m) return;
+  if (m.id === 'ytmenu') ytMenuHide(); else m.style.display = 'none';
+  const from = KB.from.get('menu'); KB.from.delete('menu');
+  if (back && from) { if (from.isConnected) from.focus(); else setTimeout(kbRestore, 0); }
+}
+const kbMenuObs = new MutationObserver(() => { for (const id of ['menu', 'ytmenu']) { const m = $(id); if (m.style.display === 'block' && !m.dataset.kb) { m.dataset.kb = '1'; kbMenuDecorate(m);
+    if (KB.input === 'key') { if (!KB.from.has('menu')) KB.from.set('menu', document.activeElement); const f = kbMenuItems(m)[0]; if (f) f.focus(); } }
+  else if (m.style.display !== 'block') delete m.dataset.kb; } });
+['menu', 'ytmenu'].forEach(id => kbMenuObs.observe($(id), {attributes: true, attributeFilter: ['style']}));
+document.addEventListener('contextmenu', e => { if (e.isTrusted && Date.now() < KB.ctxUntil) { e.preventDefault(); e.stopPropagation(); } }, true);   // the browser's own copy of a Menu-key press
+function kbMenuKey(e) {
+  const m = kbMenuEl(); if (!m || !m.contains(e.target)) return false;
+  const items = kbMenuItems(m), i = items.indexOf(document.activeElement), k = e.key;
+  if (k === 'ArrowDown' || k === 'ArrowUp') items[(i + (k === 'ArrowDown' ? 1 : -1) + items.length) % items.length].focus();
+  else if (k === 'Home') items[0].focus(); else if (k === 'End') items[items.length - 1].focus();
+  else if (k === 'Enter' || k === ' ') { const it = items[i]; if (it) { const from = KB.from.get('menu'); it.click(); KB.from.delete('menu'); if (from) setTimeout(() => from.isConnected ? from.focus() : kbRestore(), 0); } }
+  else if (k === 'Tab') { kbMenuClose(true); }
+  else if (k !== 'Escape') return true;
+  else return false;
+  e.preventDefault(); return true;
+}
+
+// ---- Esc: one priority order. layers first (help, menu, dropdown, inline question, dialog, field), then panels (drawer, queue, list overlay), then back one level on the page
+function kbEsc(e) {
+  const ae = document.activeElement, stop = () => { e.preventDefault(); e.stopPropagation(); };
+  if (kbHelpOpen()) return stop(), kbHelp(false);
+  if (kbMenuEl()) return stop(), kbMenuClose(true);
+  if ($('gdd').classList.contains('open')) { stop(); gopen(false); return $('gbtn').focus(); }
+  const ask = ae && ae.closest && ae.closest('.ask'); if (ask) { stop(); return ask.querySelector('button:last-of-type').click(); }
+  const d = kbDlg(); if (d) { stop(); return d.id === 'mm' ? $('mm').classList.remove('show') : d.id === 'ge' ? closeGe() : d.id === 'yt' ? ytShow(false) : yaShow(false); }
+  if (kbTyping(ae)) {
+    stop();
+    if (ae.id === 'fq' && F.mode === 'search') return findMode('wish');
+    if (ae.id === 'q' && ae.value) { ae.value = ''; return ae.oninput({target: ae}); }
+    ae.blur(); return (ae.id === 'q' || ae.id === 'fq') ? kbToList() : undefined;
+  }
+  if (devOpen) { stop(); const inside = $('dev').contains(ae); closeDev(); if (inside) kbFocus(KB.prev && !$('dev').contains(KB.prev) ? KB.prev : $('devbtn')); return; }
+  if ($('queue').classList.contains('show') && (kbIn(ae, '#queue') || ae === $('qbtn'))) { stop(); $('qbtn').click(); return $('qbtn').focus(); }
+  if (document.body.classList.contains('listopen')) { stop(); setListOpen(false); return (view === 'find' ? $('fstrip') : view === 'settings' ? $('sstrip') : $('pinstrip')).focus(); }
+  if (msel.size || asel.size || bsel.size || psel.size) { stop(); return clearPicks(); }
+  if (view === 'settings') { stop(); if (S.group) { sGo(S.sec); return kbFocus(kbListRow() || $('snav')); } settingsClose(); return kbFocus($('gear')); }
+  const sides = kbSides();
+  if (ae && ae.closest && ae.closest('#detail, #fmain') && sides.list && !sides.list.contains(ae)) { stop(); return kbToList(); }       // in the detail pane: back to the list
+  if (sides.list ? !sides.list.contains(ae) : !(ae && ae.closest && ae.closest('#fmain'))) return;
+  const crumb = $(view === 'find' ? 'fcrumb' : 'crumb'), links = crumb.querySelectorAll('a');       // already on the list: up one crumb (album > artist > all; artist page > results > wishlist)
+  if (links.length && (view === 'find' || selArtist)) { stop(); links[links.length - 1].click(); }
+}
+
+// ---- shortcuts. Never while typing, never with ctrl / meta / alt, and not under a dialog
+const KBKEYS = [
+  ['Move', [['↑ ↓', 'move through a list or the detail pane'], ['Home End', 'first / last item'], ['PgUp PgDn', 'ten items at a time'], ['← →', 'between the pinned list and the detail pane; in the wishlist also closes / opens an album'], ['Tab', 'next area: header, list, detail, player (one stop each)']]],
+  ['On the focused row', [['Enter', 'open it (an artist, album, playlist); a song plays; the wishlist imports'], ['Shift Enter', 'play it'], ['Menu or Shift F10', 'its right-click menu (↑ ↓ Enter, Esc closes)'], ['s', 'send it (or the whole selection) to the device'], ['w', 'add the track or release to the wishlist (Find music)'], ['f', 'favorite a song'], ['Delete', 'remove from the playlist, queue or wishlist'], ['Shift ↑ ↓', 'extend the selection'], ['x', 'pick or unpick the row']]],
+  ['Player', [['Space', 'play / pause (not while a button or field has focus)'], ['n', 'next track'], ['p', 'previous track'], ['q', 'show or hide the queue'], ['d', 'show or hide the devices drawer']]],
+  ['Page', [['/', 'search'], ['?', 'this list'], ['Esc', 'back one step: menu, dialog or field, drawer, then detail to list, then up a level']]],
+];
+function kbShortcut(e) {
+  const k = e.key, ae = document.activeElement;
+  if (k === '?') { kbHelp(true); return true; }
+  if (k === '/') { const s = view === 'find' ? $('fq') : view === 'settings' ? null : $('q'); if (s) { s.focus(); s.select(); return true; } return false; }
+  if (k === ' ') { if (kbOwnsSpace(ae)) return false; $('pp').click(); kbSay(st.pause || st.idle ? 'playing' : 'paused'); return true; }
+  if (k === 'n') { $('next').click(); return true; } if (k === 'p') { $('prev').click(); return true; }
+  if (k === 'q') { $('qbtn').click(); return true; } if (k === 'd') { $('devbtn').click(); return true; }
+  return false;
+}
+function kbKeydown(e) {
+  KB.input = 'key'; if (e.defaultPrevented || e.isComposing) return;
+  const k = e.key, ae = document.activeElement;
+  if (k === 'Escape') return kbEsc(e);
+  const layer = kbLayer(); if (layer) { if (k === 'Tab') kbTrap(e, layer.firstElementChild); return; }
+  if (kbMenuKey(e)) return;
+  if (k === 'Tab' && kbMenuEl()) return kbMenuClose(false);
+  const mod = e.ctrlKey || e.metaKey || e.altKey;
+  if ((e.ctrlKey || e.metaKey) && !e.altKey && k.toLowerCase() === 'a' && !kbTyping(ae) && (view === 'collection' || view === 'playlists')) {       // select all songs in the pane (the one ctrl shortcut kept)
+    if (view === 'playlists' && plGood().length) { e.preventDefault(); psel = new Set(plGood().map(t => t.id)); return paintPlSel(); }
+    if (view === 'collection' && shown.length) { e.preventDefault(); msel = new Set(shown.map(t => t.id)); return paintSel(); }
+  }
+  if (mod) return;
+  // header tabs, Enter / Space on things that are links or buttons made of div / a
+  if ((k === 'Enter' || k === ' ') && ae && ae.matches('a[role=button], a[role=tab], a[role=link], #devbtn, [role=button]:not(button)') && !kbComp(ae)) { e.preventDefault(); return ae.click(); }
+  if (kbTyping(ae)) return;
+  if ((k === 'ContextMenu' || (k === 'F10' && e.shiftKey)) && ae) { const hit = kbComp(ae); const row = hit ? hit.row : ae.closest('.it, .wr'); if (row) { e.preventDefault(); return kbContext(row); } }
+  if (ae && ae.closest && ae !== document.body && kbRowNav(e)) return;
+  if (e.shiftKey && k.length === 1 && k !== '?') return;
+  if (kbShortcut(e)) e.preventDefault();
+}
+document.addEventListener('keydown', kbKeydown);
+document.addEventListener('pointerdown', () => { KB.input = 'mouse'; }, true);
+// the top (pivot) tabs, the one place that is not a row of a list: arrows are in KBC; Enter / Space click via the generic rule above
+
+// ---- layers manage focus: a dialog takes focus when it opens and gives it back when it closes; so does the drawer
+const kbLayerObs = new MutationObserver(recs => { for (const r of recs) { const el = r.target, on = el.classList.contains('show'), was = el.dataset.kbOn === '1'; if (on === was) continue; el.dataset.kbOn = on ? '1' : '';
+  if (on) { el._kbFrom = KB.prev; const box = el.id === 'dev' ? null : el.firstElementChild;
+    if (el.id === 'dev') { if (KB.prev && KB.prev.classList.contains('ph') && !el.contains(document.activeElement)) kbFocus($('dtab-' + devTab)); }       // opened from a row's device icon; a send that opens the drawer leaves focus where it is
+    else if (box && !el.contains(document.activeElement)) box.focus(); }
+  else { const a = document.activeElement, lost = !a || a === document.body || el.contains(a) || !kbVis(a); const from = el._kbFrom;
+    if (lost) { if (from && from.isConnected) setTimeout(() => kbFocus(from), 0); else if (el.id === 'dev') kbFocus($('devbtn')); else setTimeout(kbRestore, 0); } } } });
+for (const id of [...KBDLG, 'dev']) { const el = $(id); kbLayerObs.observe(el, {attributes: true, attributeFilter: ['class']}); }
+// ---- the help overlay (?)
+function kbHelpBuild() {
+  const o = document.createElement('div'); o.id = 'kbhelp';
+  o.innerHTML = `<div id="kbhelpbox" role="dialog" aria-modal="true" aria-labelledby="kbhelph" tabindex="-1"><h2 id="kbhelph">keyboard</h2><div class="sub">Single keys work when no field has focus. Nothing here uses Ctrl, Cmd or Alt.</div><div id="kbhelpbody">` +
+    KBKEYS.map(([g, rows]) => `<section><h3>${g}</h3><dl>${rows.map(([ks, d]) => `<dt>${ks.split(' ').map(x => `<kbd>${esc(x)}</kbd>`).join(' ')}</dt><dd>${esc(d)}</dd>`).join('')}</dl></section>`).join('') +
+    `</div><div id="kbhelpfoot"><button id="kbhelpx" class="go">close</button></div></div>`;
+  document.body.append(o); $('kbhelpx').onclick = () => kbHelp(false); o.onclick = e => { if (e.target === o) kbHelp(false); };
+}
+function kbHelp(on) {
+  const o = $('kbhelp'); if (on === kbHelpOpen()) return;
+  if (on) { if (kbDlg()) return; KB.from.set('help', document.activeElement); o.classList.add('show'); $('kbhelpx').focus(); }
+  else { o.classList.remove('show'); const f = KB.from.get('help'); KB.from.delete('help'); if (f && f.isConnected && f !== document.body) f.focus(); else kbRestore(); }
+}
+// ---- roles and names, status that is read out
+function kbAria() {
+  const set = (sel, o) => { const el = document.querySelector(sel); if (el) for (const k in o) el.setAttribute(k, o[k]); };
+  for (const c of KBC) for (const r of kbRoots(c)) { if (c.role) r.setAttribute('role', c.role); else if (!r.getAttribute('role') && c.zone) r.setAttribute('role', 'list'); if (c.label) r.setAttribute('aria-labelledby', c.label.slice(1)); else if (c.name) r.setAttribute('aria-label', c.name); }
+  set('#albums', {'aria-label': 'albums'}); set('#songs', {'aria-label': 'songs'}); set('#ftypes', {'aria-label': 'release types'}); set('header .tabs', {'aria-label': 'view', 'aria-orientation': 'horizontal'});
+  set('#q', {'aria-label': 'search the library'}); set('#now', {role: 'region', 'aria-label': 'player'}); set('#queue', {role: 'region', 'aria-label': 'play queue'});
+  set('#detail', {'aria-label': 'details'}); set('#qbtn', {'aria-controls': 'queue', 'aria-expanded': 'false'}); set('#seek', {'aria-label': 'seek'}); set('#vol', {'aria-label': 'volume'}); set('#out', {'aria-label': 'where the sound comes out'});
+  set('#nowheart', {'aria-label': 'favorite the playing song'}); set('#selbar', {'aria-live': 'polite'}); set('#wsum', {'aria-live': 'polite'}); set('#fpn', {'aria-live': 'polite'});
+  set('#tabc', {'aria-controls': 'detail'}); set('#tabp', {'aria-controls': 'detail'}); set('#tabf', {'aria-controls': 'find'}); set('#gbtn', {'aria-controls': 'glist'}); set('#glist', {'aria-label': 'genres'});
+  for (const id of ['yt', 'ya', 'ge', 'mm']) { const box = $(id).firstElementChild; box.tabIndex = -1; box.setAttribute('aria-modal', 'true'); if (id === 'mm') { box.setAttribute('role', 'dialog'); box.setAttribute('aria-labelledby', 'mmh'); box.firstElementChild.id = 'mmh'; } }
+  $('dev').setAttribute('aria-label', 'devices'); $('devbtn').setAttribute('aria-haspopup', 'true');
+  document.querySelectorAll('header .tabs a').forEach(a => a.setAttribute('aria-selected', a.classList.contains('on')));
+  const live = (el, fn, attrs) => new MutationObserver(fn).observe(el, attrs ? {attributes: true, attributeFilter: attrs} : {childList: true, characterData: true, subtree: true});       // never watch the attribute it writes
+  live($('pp'), () => $('pp').setAttribute('aria-label', $('pp').innerHTML.includes('M5.5,4H10') ? 'pause' : 'play'));
+  live($('shuf'), () => $('shuf').setAttribute('aria-pressed', $('shuf').classList.contains('on')), ['class']);
+  live($('qbtn'), () => $('qbtn').setAttribute('aria-expanded', $('qbtn').classList.contains('on')), ['class']);
+  let song = ''; live($('ntitle'), () => { const t = $('ntitle').textContent; if (t && t !== song && t !== 'nothing playing') kbSay('now playing ' + t + ' by ' + $('nartist').textContent.split(' — ')[0]); song = t; });
+  let sendingNow = false; live($('devbtn'), () => { const s = /sending/.test($('devbtn').getAttribute('aria-label') || ''); if (s !== sendingNow) { sendingNow = s; kbSay(s ? 'sending to the device' : 'sending finished'); } }, ['aria-label']);
+}
+kbHelpBuild(); kbAria(); KBC.forEach(kbRove);
+// ============================================================================================================
 
 async function firstLoad() {
   RL.show($('artists'), RL.busy('loading your library…'));
