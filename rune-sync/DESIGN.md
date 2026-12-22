@@ -103,7 +103,7 @@ Failed load: the error sign in the pane that failed, with retry. Failed action: 
 - [ ] Text contrast at least 4.5:1 on `bg`/`panel`/`surface` (`muted` only for secondary text; large text 3:1).
 - [ ] Status never by colour alone (word or shape too).
 - [ ] Every animation has a reduce-motion fallback; nothing flashes or pulses.
-- [ ] Everything reachable and operable by keyboard; visible focus ring (`outline: 2px solid var(--accent2)`).
+- [ ] Everything reachable and operable by keyboard; visible focus ring (`outline: 2px solid var(--accent2)`); see Keyboard (#130).
 - [ ] Loading and error signs announce themselves (`role="status"` / `role="alert"`).
 - [ ] Icon-only buttons have a `title` / accessible name.
 - [ ] Works at half a screen width without horizontal scrolling or hidden controls.
@@ -115,7 +115,41 @@ Failed load: the error sign in the pane that failed, with retry. Failed action: 
 A **gear** in the header (top right, `aria-pressed`, underline when open) opens Settings as a page like the other tabs: no tab word is lit, the pinned section list (fixed 280 px, a strip under 720 px, same rules as #124) is on the left, the section page on the right. The crumb is `settings › section › page`; the **← collection / playlists / find music** button (and Esc) goes back to where you came from. Esc goes back one step: out of a check group to the Checks overview, then out of Settings; it leaves a text field first, and it stays out of the way of dialogs, the devices drawer and menus. The last section is remembered (`localStorage rune.settings.sec`). Settings covers the web page only; devices and card sync stay in the Devices drawer.
 
 - **Sections:** Library (rescan with last-scanned time and result, library location with *Copy path*, import new music as three inline steps: folder, proposed fixes, file it, with keep-originals and held-back options, progress and the batch / undo command), Checks, Genres, Appearance. The old Manage menu and its modals are gone.
+- **Keyboard** (#130): the last section lists every shortcut as keycap chips with a plain description, in four groups (Moving around, Playback, Panels, Acting on rows) and a note on when single keys do not fire. It is generated from `KBKEYS` in the keyboard section of `library.html`, the same list the `?` overlay shows, so the two cannot drift. Static page; the list is one focusable region.
 - **Checks** are four topic groups (tags and covers, duplicates, files, playlists and rules), not read-only versus apply. The overview has **run all checks**, the last-run time (server side, `web-settings.json`) and a count per group (`not run yet` until it has run; counts are remembered in `localStorage`). A group page has a radio-chip row of its checks (chosen = gradient + ✓, counts in a fixed 3.2ch slot so chips never move) and the selected check below. Missing tags and cover art are one check, `missing tags and covers`: the cover chip also lists cover quality. Checks that act (titles, track numbers, stale rules) keep accept / edit / skip / apply, *show N skipped*, and a **journal** panel with the last batches and *undo*. Confirmations are inline (`.ask`: question + *yes* + *cancel*), never a dialog. Checks that have a CLI command show it as `code` + **Copy command**.
 - **Copy command** (`cmdBtn`): the command in `code`, a button whose label becomes `copied ✓` for two seconds; its width is fixed so nothing moves.
 - **Appearance:** radio cards, one per folder in `themes/` (swatch of bg, accent, accent2, fg, muted; chosen = gradient + ✓ + the words "in use"). Choosing applies live (`applyTheme` sets and clears the `--token` properties) and is saved with `POST /api/settings {theme}` (server, `~/.cache/rune-sync/web-settings.json`) and in `localStorage rune.theme` for the first paint. A failed save says so and offers *try again*.
 - States: every page has an empty state in words ("nothing found ✓"), loading and errors use `RL` in the pane that waits (a reserved `min-height`, so content replaces it in place), and a failed apply says what failed next to the control.
+
+## Keyboard (#130)
+
+One section of `library.html` ("keyboard (#130)", just above `firstLoad`) owns keys, focus and the screen-reader basics. New widgets join it by adding a line to `KBC`; they do not add their own `keydown` handler (a small local one is fine for a native-like widget such as the genre dropdown, the drawer tabs and text fields).
+
+**Tab order** follows the page: header (pivot tabs, genre filter, gear, search) > pinned list > detail pane > devices tab (right edge) > drawer when open > queue panel > now-playing bar. **One Tab stop per composite**: the pivot tabs, each list and each group of cards is a roving tabindex (the open or last-used row has `tabindex=0`, the rest `-1`). The active row's own buttons (device icon, heart, ×, *find more*, *import*) are Tab stops only while their row is the active one.
+
+**Inside a composite:** ↑ ↓ move, Home / End, PgUp / PgDn jump ten, cards in a grid also use ← →. Pivot tabs and the settings sections switch as you arrow (the same rule as the drawer tabs). **← →** hop between the pinned list and the detail pane (→ opens the list row first; in the wishlist ← → close and open an album before they hop). Under 720 px → hides and ← reopens the list overlay. **Enter** is the row's main action: open an artist, album or playlist; play a song; import (wishlist, tracks); Shift+Enter plays whatever opens. **Menu** or **Shift+F10** on a row opens its right-click menu (↑ ↓ Home End, Enter runs, Esc or Tab closes and gives focus back).
+
+**Esc goes back one step**, in this order: help overlay > menu > genre dropdown > inline question (cancels it) > dialog (match, genres, YouTube, auto import) > text field (clears the header search first; leaves Find results for the wishlist; otherwise leaves the field) > devices drawer > queue panel (when focus is in it) > list overlay (narrow) > multi-selection > Settings (out of a check group, then out of Settings) > detail pane to its list > up one crumb (album > artist > all, artist page > results > wishlist).
+
+**Single keys** work only when focus is not in an input, textarea, select or contenteditable, never with Ctrl / Meta / Alt (Ctrl+A keeps selecting all songs), and not while a dialog is open. They are listed by **?** and under Settings > Keyboard (`KBKEYS` in the code is the one list; both are generated from it).
+
+| Key | Does |
+|---|---|
+| `/` | focus search (Find music: the MusicBrainz box; none in Settings) |
+| `?` | the help overlay |
+| Space | play / pause, unless a button, tab, radio, checkbox or field has focus (they keep Space) |
+| `n` / `p` | next / previous track |
+| `q` / `d` | show or hide the queue / the devices drawer |
+| `s` | send the focused row (or the selection it is part of) to the active device |
+| `w` | add the focused Find track, or the open release, to the wishlist |
+| `f` | favorite the focused song |
+| `x`, Shift+↑ ↓ | pick / extend the selection (same as Ctrl- and Shift-click) |
+| Delete | remove the row from the playlist, queue or wishlist |
+
+Letters were chosen so they do not clash with the browser (no Ctrl / Alt) or with layout-dependent punctuation (AltGr counts as Ctrl+Alt on Windows). Screen readers that use single letters for their own browse mode pass them through once focus is in a list or field (focus mode).
+
+**Layers manage focus.** Dialogs (`#mm`, `#ge`, `#yt`, `#ya`) and the help overlay take focus when they open (the dialog box, `tabindex=-1`, `aria-modal`), trap Tab, and give focus back to what had it. The drawer is not modal: Esc closes it and returns focus; opened from a row's device icon it takes focus on its tab.
+
+**Focus survives redraws.** The section watches the lists and panels that redraw (`KBC`, `KBP`); when the focused node is removed and nothing else has focus, the same item (by its `data-*` and text, else the same position) gets focus back, and the roving stop is re-applied. A blur on purpose (a click on empty space) is not undone.
+
+**Screen reader:** pivot tabs are a `tablist` with `aria-selected`; lists are `role=list` with `listitem` rows named by their text (the focused row also carries `aria-current` when it is the selected one); the Find playlist filter and settings sections keep `listbox` / `tab`; the menu is `role=menu` with `menuitem`s; dialogs are `aria-modal`. A polite live region (`#kbsr`) says the new track, play / pause from the keyboard, favorites and when a send starts or ends; toasts, `RL` signs and the selection and wishlist summaries were already live. Not verified with a real screen reader (see the issue).
