@@ -1323,7 +1323,7 @@ async function plDevice(l, k) {
   if (qsPl(l.name)) return qToast(`playlist ${l.name} is already ${qsPl(l.name)} for ${devLabel()}`);
   const r = await fetch('/api/playlist/device', {method: 'POST', body: JSON.stringify({name: l.name, on: true, id: active})});
   if (!r.ok) { alert((await r.json()).error); return; }
-  sending = true; openDev(); watchSend();
+  sending = true; watchSend();
 }
 function addToPlaylist(name, list) {
   return post('/api/playlist/add', {name, files: list.map(t => t.id)}).then(loadPls).then(() => { if (list.length > 1 && list.every(t => msel.has(t.id))) clearSel(); });
@@ -1381,12 +1381,11 @@ async function loadDevs(refresh) {
   let j;
   try { j = await (await fetch('/api/devices' + (refresh ? '?refresh=1' : ''))).json(); if (!j.devices) throw new Error(j.error || 'no answer from the server'); } catch (e) { if (refresh) throw e; return; }
   devsLoaded = true;
-  if (j.busy && !sending) { sending = true; openDev(); watchSend(); }       // a sync the card watcher started (#113)
+  if (j.busy && !sending) { sending = true; watchSend(); }       // a sync the card watcher started (#113): shown on the devices tab, the drawer stays shut
   await loadCs();
   const before = actDev(), old = devs; devs = j.devices;
   if (!actDev()) active = 'card';
-  for (const d of devs) {                     // a device just appeared: show the pane
-    if (d.mounted && !mounted[d.id]) openDev();
+  for (const d of devs) {                     // a device just appeared: the tab's dot shows it; the drawer never opens on its own
     mounted[d.id] = d.mounted;
   }
   const now = actDev();
@@ -1421,14 +1420,14 @@ function paintDevMsg() {
   const rt = el.querySelector('.rretry'); if (rt) rt.onclick = () => { const f = devMsg.retry; devMsg = null; paintDevMsg(); f(); };
   $('devmsgx').onclick = () => { devMsg = null; paintDevMsg(); };
 }
-function devErr(text, o = {}) { devMsg = {text, ...o}; devTab = 'dev'; openDev(); renderDev(); }      // an inline message in the drawer instead of an alert()
+function devErr(text, o = {}) { devMsg = {text, ...o}; devTab = 'dev'; if (devOpen) renderDev(); else qToast(text); }       // inline in the drawer when it is open, otherwise a toast (the drawer never opens on its own)      // an inline message in the drawer instead of an alert()
 
 async function loadCs() {
   try { const j = await (await fetch('/api/cardsync')).json(); if (j.error) throw new Error(j.error); cs = j; csFail = ''; }
   catch (e) { if (!cs) { csFail = String(e.message || e); if (devOpen && devTab === 'cs') renderDev(); } return; }
   const sig = JSON.stringify([cs.state, cs.summary, cs.error, cs.settings, cs.history && cs.history.length, cs.undo && cs.undo.ts]);
   const ask = cs.state === 'ask'; if (ask && !csAsk) devTab = 'cs'; csAsk = ask;      // a question from the card watcher: show it, whatever tab was open
-  if (sig !== csSig) { csSig = sig; if (ask) openDev(); if (devOpen) renderDev(); }
+  if (sig !== csSig) { csSig = sig; if (devOpen) renderDev(); paintDevBtn(); }       // a question from the card watcher marks the devices tab instead of opening the drawer
 }
 async function csPost(d) {
   let j;
@@ -1486,8 +1485,8 @@ async function loadDetail() {
 }
 function paintDevBtn() {
   const b = $('devbtn'), n = devs.filter(d => d.mounted).length;
-  b.innerHTML = 'devices' + (sending && prog ? ` · ${prog.done}/${prog.total}` : '') + (n ? '<i></i>' : '');
-  b.setAttribute('aria-label', `devices: ${n ? n + ' connected' : 'none connected'}` + (sending && prog ? `, sending ${prog.done} of ${prog.total}` : ''));
+  b.innerHTML = 'devices' + (csAsk ? ' · question' : '') + (sending && prog ? ` · ${prog.done}/${prog.total}` : '') + (n ? '<i></i>' : '');
+  b.setAttribute('aria-label', `devices: ${n ? n + ' connected' : 'none connected'}` + (csAsk ? ', the card is asking a question' : '') + (sending && prog ? `, sending ${prog.done} of ${prog.total}` : ''));
   b.setAttribute('aria-expanded', devOpen);
   b.classList.toggle('on', devOpen); document.body.classList.toggle('devopen', devOpen);
 }
@@ -1804,7 +1803,7 @@ async function sendFiles(ids) {
   skipped += j.skipped || 0;
   if (skipped) qToast(`${fresh.length - (j.skipped || 0)} added, ${skipped} skipped (already queued or sending)`);
   if (!j.queued) lastRes = null;
-  sending = true; openDev(); watchSend();
+  sending = true; watchSend();
 }
 function watchSend() { if (!watching) { watching = true; pollSend(); } }      // one poller, however many sends are queued
 async function pollSend() {
