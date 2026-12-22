@@ -129,6 +129,16 @@ object Playback {
 
     fun remove(windowIndex: Int) { c?.removeMediaItem(windowIndex) }
 
+    /** A removed queue song, kept for undo: its playlist index [w], the song that played before it ([pred], a window index) and shuffle state then. */
+    class Removed(val w: Int, val item: MediaItem, val pred: Int)
+
+    /** Put [r] back where it was (the service decides the slot: playlist index, or after its old predecessor under shuffle). */
+    fun restore(r: Removed) {
+        val arr = org.json.JSONArray().put(PlaybackStore.itemTo(r.item))
+        val args = Bundle().apply { putString(PlaybackService.ITEMS, arr.toString()); putInt(PlaybackService.FROM, r.w); putInt(PlaybackService.TO, r.pred) }
+        c?.sendCustomCommand(SessionCommand(PlaybackService.RESTORE_ITEM, Bundle.EMPTY), args)
+    }
+
     /** Move the song at [from] to the play-order slot now held by [to] (both window indexes). */
     fun move(from: Int, to: Int) {
         val args = Bundle().apply { putInt(PlaybackService.FROM, from); putInt(PlaybackService.TO, to) }
