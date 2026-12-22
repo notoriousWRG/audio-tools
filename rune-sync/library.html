@@ -19,7 +19,7 @@
   header { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s1) var(--s5); padding: 14px 28px 4px; }
   @font-face { font-family: Uncial; src: url(/fonts/UncialAntiqua-Regular.ttf); }
   header h1, .col h2, #queue h2, #mmbox h2, header .tabs a { font-family: var(--font-display); font-weight: 400; }
-  header h1 { font-size: 34px; margin: 0; letter-spacing: 0; background: linear-gradient(90deg, #3ef2a6, #22d3ee, #9b8cff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  header h1 { margin: 0; display: flex; align-items: center; } header h1 img { height: 38px; width: 38px; display: block; }   /* the logo (favicon.svg, same rune as the phone app) */
   header a { color: var(--muted); text-decoration: none; font-size: 20px; }
   header a:hover { color: var(--fg); }
   header input#q { margin-left: auto; background: #0008; border: 1px solid var(--line); color: var(--fg); padding: 6px 10px;
@@ -460,7 +460,7 @@
   @media (prefers-reduced-motion: reduce) { body.listopen #slist { animation: none; } }
 </style></head><body>
 <header>
-  <h1>rune</h1><span class="tabs" role="tablist"><a id="tabc" class="on" role="tab" tabindex="0">collection</a><a id="tabp" role="tab" tabindex="0">playlists</a><a id="tabf" role="tab" tabindex="0" title="find an artist, album or song on MusicBrainz and import it from YouTube">find music</a></span><div id="gdd"><button id="gbtn" aria-haspopup="listbox" aria-expanded="false" title="show only one genre">all genres</button><div id="glist" role="listbox" tabindex="-1"></div></div>
+  <h1><img src="/favicon.svg" alt="rune" title="rune"></h1><span class="tabs" role="tablist"><a id="tabc" class="on" role="tab" tabindex="0">collection</a><a id="tabp" role="tab" tabindex="0">playlists</a><a id="tabf" role="tab" tabindex="0" title="find an artist, album or song on MusicBrainz and import it from YouTube">find music</a></span><div id="gdd"><button id="gbtn" aria-haspopup="listbox" aria-expanded="false" title="show only one genre">all genres</button><div id="glist" role="listbox" tabindex="-1"></div></div>
   <button id="gear" aria-pressed="false" aria-label="settings" title="settings: library, checks, genres, appearance"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
   <input id="q" type="search" placeholder="search">
 </header>
