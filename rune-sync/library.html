@@ -35,8 +35,6 @@
   .it.playing .t { color: var(--accent2); } .it.sel.playing .t { color: #fff; font-weight: 600; }
   .it .t { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .it small { color: var(--muted); } .it.sel small { color: #fffc; }
-  .it .add { visibility: hidden; border: 0; background: var(--tint-2); color: inherit; width: 22px; height: 22px; cursor: pointer; font-size: 15px; line-height: 1; padding: 0; }
-  .it:hover .add { visibility: visible; }
   .art { width: 44px; height: 44px; background: var(--tint) center/cover; flex: none; }
   .num { width: 24px; text-align: right; color: var(--muted); flex: none; } .it.sel .num { color: #fffc; }
   .alb { padding: 6px 14px; }
@@ -140,10 +138,8 @@
   .it .stc .ph { width: 28px; padding: 0; }
   .it .dur { flex: none; width: 44px; text-align: right; }
   #listcol .it .t, #detail .it .t { min-width: 0; }
-  /* hover-only buttons float over the row instead of taking width away from the name */
-  #listcol .it .add, #listcol .it .lnk, #albums .it .add, #albums .it .lnk { position: absolute; top: 50%; transform: translateY(-50%); }
-  #listcol .it .add, #albums .it .add { right: 50px; } #listcol .it .lnk, #albums .it .lnk { right: 78px; background: var(--surface-2); padding: 2px 8px; }
-  #songs .it .add, #songs .it .x { position: absolute; top: 50%; transform: translateY(-50%); right: 50px; background: var(--surface-2); } #songs .it .x { right: 76px; }
+  /* the remaining hover-only button (remove from playlist) floats over the row instead of taking width from the name */
+  #songs .it .x { position: absolute; top: 50%; transform: translateY(-50%); right: 50px; background: var(--surface-2); }
   #detail { display: flex; flex-direction: column; min-height: 0; background: var(--panel); }
   #crumb { display: flex; align-items: baseline; gap: var(--s2); padding: 10px 14px 6px; min-height: 44px; font-size: 18px; color: var(--muted); white-space: nowrap; overflow: hidden; }
   #crumb span, #crumb a { flex: none; } #crumb .here, #crumb .mid { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; } #crumb a { cursor: pointer; } #crumb a:hover { color: var(--fg); }
@@ -434,12 +430,10 @@ const albumsOf = a => a ? [...artists.get(a).values()].sort((x, y) => (x.y || 99
 const artistTracks = a => albumsOf(a).flatMap(al => al.tr);
 const allTracks = () => [...artists.keys()].sort((x, y) => ci(strip(x), strip(y))).flatMap(artistTracks);
 
-function row(cls, html, onclick, ondbl, onadd, tl) {
+function row(cls, html, onclick, ondbl, onadd, tl, ongen) {      // onadd is kept for callers; add-to-queue now lives in the right-click menu
   const d = document.createElement('div'); d.className = 'it ' + cls; d.innerHTML = html;
   d.onclick = onclick; d.ondblclick = ondbl;
-  if (onadd) { const b = document.createElement('button'); b.className = 'add'; b.textContent = '+'; b.title = 'add to queue';
-    b.onclick = e => { e.stopPropagation(); onadd(); }; b.ondblclick = e => e.stopPropagation(); d.append(b); }
-  if (tl) d.oncontextmenu = e => { e.preventDefault(); menu(e, tl); };
+  if (tl) d.oncontextmenu = e => { e.preventDefault(); menu(e, tl, false, ongen); };
   const sc = document.createElement('span'); sc.className = 'stc'; d.append(sc);      // status column: always present, so every row has the same right edge (#121 / #122 fill it)
   if (tl) { const v = cstate(tl); if (v) {
     const b = document.createElement('button'); b.className = 'ph ' + v; b.dataset.tl = '';
@@ -918,12 +912,13 @@ async function plDevice(l, k) {
 function addToPlaylist(name, list) {
   return post('/api/playlist/add', {name, files: list.map(t => t.id)}).then(loadPls).then(() => { if (list.length > 1 && list.every(t => msel.has(t.id))) clearSel(); });
 }
-function menu(e, list, editable) {
+function menu(e, list, editable, ongen) {
   const m = $('menu'); m.textContent = '';
   const item = (label, fn, cls) => { const d = document.createElement('div'); d.textContent = label; if (cls) d.className = cls; if (fn) d.onclick = () => { m.style.display = 'none'; fn(); }; m.append(d); };
   item('play', () => playList(list)); item('play next', () => nextList(list)); item('add to queue', () => addList(list));
   if (canSend()) item('send to ' + devLabel(), () => sendFiles(list.map(t => t.id)));
   if (editable) item('edit genres…', () => openGenreEditor({mode: 'tracks', tracks: list}));
+  else if (ongen) item('edit genres…', ongen);
   item('add to playlist', null, 'sep');
   item('＋ new playlist…', async () => {
     const n = (prompt('Playlist name') || '').trim(); if (!n) return;
@@ -1305,12 +1300,11 @@ function drawColl() {
   const ar = $('artists'); ar.textContent = '';
   ar.append(row(selArtist === null ? 'sel' : '', `<span class="t">all artists</span>`, () => { selArtist = null; selAlbum = null; draw(); }, () => playList(allTracks()), null, allTracks()));
   for (const n of names) {
-    const d = row(n === selArtist ? 'sel' : '', `<span class="t">${esc(n)}</span>`, e => pickArtist(e, n, names), () => playList(artistTracks(n)), () => addList(artistTracks(n)), artistTracks(n));
-    d.dataset.a = n; d.insertBefore(genreBtn(() => openGenreEditor({mode: 'artist', artist: n})), d.querySelector('.add, .stc')); ar.append(d);
+    const d = row(n === selArtist ? 'sel' : '', `<span class="t">${esc(n)}</span>`, e => pickArtist(e, n, names), () => playList(artistTracks(n)), () => addList(artistTracks(n)), artistTracks(n), () => openGenreEditor({mode: 'artist', artist: n}));
+    d.dataset.a = n; ar.append(d);
   }
   drawAlbums(); drawSongs(); mark(); paintPicks();
 }
-const genreBtn = fn => { const b = document.createElement('button'); b.className = 'lnk'; b.textContent = 'genres'; b.title = 'edit genres'; b.onclick = e => { e.stopPropagation(); fn(); }; b.ondblclick = e => e.stopPropagation(); return b; };
 function drawAlbums() {
   const el = $('albums'); el.textContent = '';
   const list = selArtist ? albumsOf(selArtist) : [];
@@ -1319,8 +1313,8 @@ function drawAlbums() {
   for (const al of list) {
     const d = row(al === selAlbum ? 'sel' : '',
       `<div class="art" style="background-image:url('/art?dir=${encodeURIComponent(al.dir)}')"></div><span class="t">${esc(al.name)}<br><small>${al.y || ''} · ${al.tr.length} songs</small></span>`,
-      e => pickAlbum(e, al, list), () => playList(al.tr), () => addList(al.tr), al.tr);
-    d.dataset.d = al.dir; d.insertBefore(genreBtn(() => openGenreEditor({mode: 'artist', artist: selArtist})), d.querySelector('.add, .stc')); el.append(d);
+      e => pickAlbum(e, al, list), () => playList(al.tr), () => addList(al.tr), al.tr, () => openGenreEditor({mode: 'artist', artist: selArtist}));
+    d.dataset.d = al.dir; el.append(d);
   }
   paintPicks();
 }
