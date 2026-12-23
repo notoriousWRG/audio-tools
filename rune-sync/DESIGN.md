@@ -24,7 +24,12 @@ Type: body 15 px weight 300; list metadata 13 px; column headings 24–26 px in 
 
 Background art: `background.svg` in the theme folder, fixed and covering; `panel` keeps text readable on top of it.
 
-Phone: read the same `theme.json` values (mirror or generate; do not retype hex). Keep the type scale and spacing steps; touch targets are the phone's own concern (48 dp minimum).
+Phone: `phone-app/design/tokens.py` generates `Tokens.kt` from the same `theme.json` files (the phone's `rune` and `aurora` palettes, the spacing steps `Tok.S1..S5`, `Tok.RADIUS`, `Tok.MOTION_SLOW_MS`). Edit the JSON, run the script, never retype a hex. The web themes have two brand colours, so the phone gradient is `accent → accent2`; translucent tokens (`line`, `tint-2`) are flattened over `bg`. The phone keeps ember, dusk, moss and high contrast as extra palettes of its own. Touch targets are the phone's own concern (48 dp minimum).
+
+### Phone status (#127)
+
+- Done: tokens (above); the loading / error sign (`RuneBusy`, `RuneErr` in `RuneSign.kt`: rune that traces itself, still under system "remove animations"; error is a struck rune, a sentence, the reason, **try again**) used for reading the library and for a library that cannot be read; one empty-state style (`EmptyNote`, muted, says what to do next).
+- Not done yet: the pivot header adapted to the shared section names, device-state icons (#121) and send-queue state (#122) on the phone (the phone has no device list, so only the loaded / needs-update icons apply once it shows what is on the card), a TalkBack pass.
 
 ## Status indicators: shape, not colour alone
 

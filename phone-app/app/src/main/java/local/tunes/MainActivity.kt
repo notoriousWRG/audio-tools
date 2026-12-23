@@ -61,12 +61,12 @@ class MainActivity : ComponentActivity() {
 
             LaunchedEffect(app.root, app.reloadTick, app.allFiles) {
                 if (app.root == null) return@LaunchedEffect
-                app.status = ""
+                app.status = ""; app.statusHint = ""
                 try {
                     app.lib = withContext(Dispatchers.IO) { app.loadAll() }
-                    if (app.lib?.tracks.isNullOrEmpty()) app.status = "no music found. tap to choose another folder."
+                    if (app.lib?.tracks.isNullOrEmpty()) app.status = "no music found"; app.statusHint = "nothing playable in this folder."
                 } catch (e: Exception) {
-                    app.status = "can't read the music folder (${e.javaClass.simpleName}). is the card in? tap to choose again."
+                    app.status = "couldn't read your music"; app.statusHint = "is the card in? (${e.javaClass.simpleName})"
                 }
             }
 

@@ -55,8 +55,11 @@ fun AppRoot(app: AppState, pickFolder: () -> Unit, openAllFiles: () -> Unit) {
             val lib = app.lib
             when {
                 app.root == null -> StartScreen(app, pickFolder, openAllFiles)
-                app.status.isNotEmpty() -> Message("music", app.status) { app.forgetRoot() }
-                lib == null -> Message("music", "reading library…")
+                app.status.isNotEmpty() -> Column(Modifier.fillMaxSize()) {
+                    RuneErr(app.status, app.statusHint.ifEmpty { null }, onRetry = { app.reloadTick++ }, modifier = Modifier.weight(1f).fillMaxWidth())
+                    PlainRow("choose another folder") { app.forgetRoot() }
+                }
+                lib == null -> RuneBusy("reading your library…")
                 else -> {
                     Pivot(app, lib)
                     val d = app.detail.lastOrNull()
@@ -260,7 +263,7 @@ private fun SongsPage(app: AppState, lib: Lib) {
                 else ActionRow("shuffle all" to { Playback.shuffleAll(lib.tracks) })
             }
             if (searching && shown.isEmpty()) item {
-                BasicText("nothing matches.", Modifier.padding(12.dp), style = TextStyle(Dim, 14.sp))
+                EmptyNote("nothing matches: try fewer words.")
             }
             itemsIndexed(shown, key = { _, t -> t.path }) { i, t ->
                 TrackRow(t, true, t.path in app.heartSet, onClick = { Playback.play(shown, i) }, onLong = { app.songMenu(t) })
@@ -288,10 +291,7 @@ private fun PlaylistsPage(app: AppState) {
             ) { app.detail += Detail.OfList(p.name, songsLabel(p.tracks.size), p.tracks) }
         }
         if (app.playlists.isEmpty()) item {
-            BasicText(
-                "no playlists on the card yet. add some from Rune desktop (it writes a Playlists folder).",
-                Modifier.padding(12.dp), style = TextStyle(Dim, 13.sp),
-            )
+            EmptyNote("no playlists on the card yet: add some in Rune desktop and sync.")
         }
     }
 }
@@ -426,7 +426,7 @@ private fun DetailScreen(app: AppState, lib: Lib, d: Detail) {
             item {
                 Heading(d.title, d.sub)
                 if (d.tracks.isEmpty()) {
-                    BasicText("nothing here yet. long-press a song to heart it.", Modifier.padding(12.dp), style = TextStyle(Dim, 13.sp))
+                    EmptyNote("nothing here yet: long-press a song to heart it.")
                 } else {
                     ActionRow("play all" to { Playback.play(d.tracks, 0) }, "shuffle" to { Playback.shuffleAll(d.tracks) })
                 }

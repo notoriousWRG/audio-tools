@@ -26,6 +26,9 @@ the UI is text-first with big touch rows and no app bar.
   up / down / remove buttons; TalkBack gets "Remove from queue" / "Move up" / "Move down" actions on each row.
   With system animations off the swipe and lift animations are skipped. Edits are persisted like the rest of
   the queue (kill/restore keeps them). Not done: save queue as playlist. Index math is in `QueueEdit.kt` (unit tested).
+- **Themes** (Settings): `rune` and `aurora` are generated from `rune-sync/themes/*/theme.json` by `design/tokens.py` (shared with the web page, #127); ember, dusk, moss and high contrast are phone-only.
+- **Loading / error / empty**: the shared rune sign (`RuneSign.kt`), see `rune-sync/DESIGN.md`.
+- **Android Auto**: the now-playing screen has a **Shuffle** action (#119). It shuffles what is left of the queue (the current song keeps playing), a second tap restores the original order, and its icon and name (`Shuffle: on` / `Shuffle: off`) follow shuffle changed on the phone. Not yet tried on the Desktop Head Unit or a real car.
 - **Now playing gestures**: swipe the art/title left = next song, right = previous song (slides out and
   back in), down = leave now playing. Only the art block listens, so the seek bar and the pivot's
   sideways swipe are unaffected.

@@ -9,6 +9,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import android.os.Bundle
 import org.json.JSONArray
 import androidx.media3.exoplayer.source.ShuffleOrder.DefaultShuffleOrder
+import androidx.media3.session.CommandButton
 import androidx.media3.session.MediaSession
 import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionResult
@@ -54,6 +55,10 @@ class PlaybackService : MediaLibraryService() {
             .setWakeMode(C.WAKE_MODE_LOCAL)
             .build()
         player.addListener(object : Player.Listener {
+            // keep the car's Shuffle button in step with shuffle changed on the phone or by the button itself
+            override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {
+                session?.setCustomLayout(shuffleLayout(shuffleModeEnabled))
+            }
             override fun onTimelineChanged(timeline: Timeline, reason: Int) {
                 if (armed && reason == Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED && timeline.windowCount > 0) {
                     armed = false
@@ -68,13 +73,16 @@ class PlaybackService : MediaLibraryService() {
             override fun onConnect(s: MediaSession, c: MediaSession.ControllerInfo): MediaSession.ConnectionResult {
                 val cmds = MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS.buildUpon()
                     .add(SessionCommand(SHUFFLE_FROM_CURRENT, Bundle.EMPTY))
+                    .add(SessionCommand(TOGGLE_SHUFFLE, Bundle.EMPTY))
                     .add(SessionCommand(ADD_ITEMS, Bundle.EMPTY))
                     .add(SessionCommand(MOVE_ITEM, Bundle.EMPTY))
                     .add(SessionCommand(RESTORE_ITEM, Bundle.EMPTY)).build()
                 // no "back/forward 10 s" buttons: without them Android Auto (and the notification) show previous / next
                 val players = MediaSession.ConnectionResult.DEFAULT_PLAYER_COMMANDS.buildUpon()
                     .remove(Player.COMMAND_SEEK_BACK).remove(Player.COMMAND_SEEK_FORWARD).build()
-                return MediaSession.ConnectionResult.accept(cmds, players)
+                return MediaSession.ConnectionResult.AcceptedResultBuilder(s)
+                    .setAvailableSessionCommands(cmds).setAvailablePlayerCommands(players)
+                    .setCustomLayout(shuffleLayout(player.shuffleModeEnabled)).build()
             }
 
             override fun onCustomCommand(
@@ -84,6 +92,12 @@ class PlaybackService : MediaLibraryService() {
                     ADD_ITEMS -> addItems(player, args)
                     MOVE_ITEM -> moveItem(player, args.getInt(FROM), args.getInt(TO))
                     RESTORE_ITEM -> restoreItem(player, args)
+                    TOGGLE_SHUFFLE -> {
+                        // the Android Auto Shuffle button (#119): on = reorder what is left, current song keeps playing;
+                        // off = ExoPlayer goes back to the original order by itself. The layout follows in the listener below.
+                        player.shuffleModeEnabled = !player.shuffleModeEnabled
+                        if (player.shuffleModeEnabled) shuffleFromCurrent(player)
+                    }
                 }
                 if (cmd.customAction == SHUFFLE_FROM_CURRENT) {
                     // "arm": a queue replacement is about to arrive, so reshuffle once it has landed (setMediaItems is
@@ -140,6 +154,14 @@ class PlaybackService : MediaLibraryService() {
         // top-left glyph of the media notification: the Rune logo (alpha-only, tinted by the system)
         setMediaNotificationProvider(DefaultMediaNotificationProvider(this).apply { setSmallIcon(R.drawable.ic_notification) })
     }
+
+    /** The one custom action on the now-playing screen (Android Auto shows a few; this is the only one we add). The icon carries the state, not only its tint. */
+    private fun shuffleLayout(on: Boolean): ImmutableList<CommandButton> = ImmutableList.of(
+        CommandButton.Builder()
+            .setDisplayName(getString(if (on) R.string.shuffle_on else R.string.shuffle_off))
+            .setIconResId(if (on) R.drawable.ic_shuffle_on else R.drawable.ic_shuffle)
+            .setSessionCommand(SessionCommand(TOGGLE_SHUFFLE, Bundle.EMPTY))
+            .build())
 
     /** New random play order with the current song first, so every other song still comes up after it. */
     private fun shuffleFromCurrent(p: ExoPlayer) {
@@ -249,6 +271,7 @@ class PlaybackService : MediaLibraryService() {
 
     companion object {
         const val SHUFFLE_FROM_CURRENT = "local.tunes.SHUFFLE_FROM_CURRENT"
+        const val TOGGLE_SHUFFLE = "local.tunes.TOGGLE_SHUFFLE"
         const val ARM = "arm"
         const val ADD_ITEMS = "local.tunes.ADD_ITEMS"      // args: ITEMS (json), NEXT
         const val MOVE_ITEM = "local.tunes.MOVE_ITEM"      // args: FROM, TO (window indexes)

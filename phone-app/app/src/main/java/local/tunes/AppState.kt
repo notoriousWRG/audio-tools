@@ -36,7 +36,8 @@ class AppState(private val activity: ComponentActivity) {
     var allFiles by mutableStateOf(hasAllFiles())
     var lib by mutableStateOf<Lib?>(null)
     var playlists by mutableStateOf<List<Playlist>>(emptyList())
-    var status by mutableStateOf("")           // "" when fine, else loading/error text
+    var status by mutableStateOf("")           // "" when fine, else what failed (headline of the error sign)
+    var statusHint by mutableStateOf("")       // the reason, in smaller text under it
     var reloadTick by mutableStateOf(0)
     fun setTheme(p: Palette) { Theme.cur = p; prefs.edit().putString("theme", p.id).apply() }
     init { Theme.cur = Palettes.byId(prefs.getString("theme", null)) }

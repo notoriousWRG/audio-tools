@@ -34,6 +34,11 @@ ICONS = {
     "shuffle": ("Shuffle", [
         (S, "M2.5,6.5H6.5L16,17.5H19"), (S, "M2.5,17.5H6.5L9,14.6"), (S, "M12.3,10.2L16,6.5H19"),
         (F, "M17.5,2.5L22,6.5L17.5,10.5Z"), (F, "M17.5,13.5L22,17.5L17.5,21.5Z")]),
+    # shuffle with a diamond in the gap on the left: the "on" state for places that cannot tint (Android Auto)
+    "shuffle_on": ("Shuffle on", [
+        (S, "M2.5,6.5H6.5L16,17.5H19"), (S, "M2.5,17.5H6.5L9,14.6"), (S, "M12.3,10.2L16,6.5H19"),
+        (F, "M17.5,2.5L22,6.5L17.5,10.5Z"), (F, "M17.5,13.5L22,17.5L17.5,21.5Z"),
+        (F, "M5.2,9.8L7.4,12L5.2,14.2L3,12Z")]),
     "repeat": ("Repeat", [
         (S, "M3,12.5V9L6,6H17.5"), (S, "M21,11.5V15L18,18H6.5"),
         (F, "M16,2.5L21,6L16,9.5Z"), (F, "M8,14.5L3,18L8,21.5Z")]),

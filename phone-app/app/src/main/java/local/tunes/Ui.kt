@@ -60,10 +60,9 @@ class Palette(
 )
 
 object Palettes {
-    // Aurora borealis (default): green, teal and violet over a deep midnight sky.
-    val aurora = Palette("aurora", "aurora", Color(0xFF3EF2A6), Color(0xFF22D3EE), Color(0xFF9B8CFF),
-        Color(0xFFFF7AC0), Color(0xFF060A12), Color(0xFF8E9AAA), Color(0xFF14202B),
-        Color(0xFF101A26), Color(0xFF4F5B6B), Color(0xFF141414), Color(0xFF3A3A3A))
+    // rune and aurora come from the shared web themes (Tokens.kt, generated from rune-sync/themes, #127); the rest are phone-only.
+    val rune = WebPalettes.rune
+    val aurora = WebPalettes.aurora
     val ember = Palette("ember", "ember", Color(0xFFFFB347), Color(0xFFFF7A59), Color(0xFFFF5C8A),
         Color(0xFFFF7AC0), Color(0xFF0E0806), Color(0xFFA89888), Color(0xFF25170F),
         Color(0xFF211410), Color(0xFF6B5446), Color(0xFF1A1210), Color(0xFF47382E))
@@ -77,7 +76,7 @@ object Palettes {
     val contrast = Palette("contrast", "high contrast", Color(0xFFFFFF00), Color(0xFFFFFFFF), Color(0xFF00FFFF),
         Color(0xFFFF80C0), Color(0xFF000000), Color(0xFFD4D4D4), Color(0xFF2A2A2A),
         Color(0xFF1C1C1C), Color(0xFFA0A0A0), Color(0xFF1C1C1C), Color(0xFF707070))
-    val all = listOf(aurora, ember, dusk, moss, contrast)
+    val all = listOf(aurora, rune, ember, dusk, moss, contrast)
     fun byId(id: String?) = all.firstOrNull { it.id == id } ?: aurora
 }
 
