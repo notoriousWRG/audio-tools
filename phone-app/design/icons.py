@@ -26,6 +26,16 @@ SW = 2.4  # default stroke width on the 24 grid
 
 # ---- control icons: name -> (description, [(kind, pathData, strokeWidth)]) ---------------------
 S, F = "stroke", "fill"
+import math
+def _gear():
+    pts = []
+    for k in range(8):
+        a = k * 45
+        for da, r in ((-17, 7.2), (-10, 10.3), (10, 10.3), (17, 7.2)):
+            t = math.radians(a + da)
+            pts.append((12 + r * math.sin(t), 12 - r * math.cos(t)))
+    return "M" + "L".join(f"{x:.1f},{y:.1f}" for x, y in pts) + "Z"
+
 ICONS = {
     "play": ("Play", [(F, "M7,4L19.5,12L7,20Z")]),
     "pause": ("Pause", [(F, "M5.5,4H10V20H5.5ZM14,4H18.5V20H14Z")]),
@@ -34,6 +44,11 @@ ICONS = {
     "shuffle": ("Shuffle", [
         (S, "M2.5,6.5H6.5L16,17.5H19"), (S, "M2.5,17.5H6.5L9,14.6"), (S, "M12.3,10.2L16,6.5H19"),
         (F, "M17.5,2.5L22,6.5L17.5,10.5Z"), (F, "M17.5,13.5L22,17.5L17.5,21.5Z")]),
+    # shuffle with a diamond in the gap on the left: the "on" state for places that cannot tint (Android Auto)
+    "shuffle_on": ("Shuffle on", [
+        (S, "M2.5,6.5H6.5L16,17.5H19"), (S, "M2.5,17.5H6.5L9,14.6"), (S, "M12.3,10.2L16,6.5H19"),
+        (F, "M17.5,2.5L22,6.5L17.5,10.5Z"), (F, "M17.5,13.5L22,17.5L17.5,21.5Z"),
+        (F, "M5.2,9.8L7.4,12L5.2,14.2L3,12Z")]),
     "repeat": ("Repeat", [
         (S, "M3,12.5V9L6,6H17.5"), (S, "M21,11.5V15L18,18H6.5"),
         (F, "M16,2.5L21,6L16,9.5Z"), (F, "M8,14.5L3,18L8,21.5Z")]),
@@ -44,6 +59,7 @@ ICONS = {
     "queue": ("Queue", [(S, "M3,6H14"), (S, "M3,12H14"), (S, "M3,18H9"), (F, "M15,12.5L21.5,17L15,21.5Z")]),
     "heart": ("Heart", [(S, "M12,20.5L3.5,12V8L7,4.5H9.5L12,7.5L14.5,4.5H17L20.5,8V12Z", 2.2)]),
     "heart_filled": ("Hearted", [(F, "M12,21L3,12V8L7,4H9.7L12,7L14.3,4H17L21,8V12Z")]),
+    "gear": ("Settings", [(S, _gear(), 2.0), (S, "M12,9L15,12L12,15L9,12Z", 2.0)]),
     "up": ("Move up", [(S, "M12,20V5"), (S, "M5,11.5L12,4.5L19,11.5")]),
     "down": ("Move down", [(S, "M12,4V19"), (S, "M5,12.5L12,19.5L19,12.5")]),
     "close": ("Remove", [(S, "M5.5,5.5L18.5,18.5"), (S, "M18.5,5.5L5.5,18.5")]),

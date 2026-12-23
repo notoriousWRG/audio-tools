@@ -232,6 +232,16 @@
   "*NSync": [
    "pop"
   ],
+  "100 gecs": [
+   "alternative",
+   "punk"
+  ],
+  "1K Phew": [
+   "hip-hop"
+  ],
+  "350": [
+   "hip-hop"
+  ],
   "A Day To Remember": [
    "punk"
   ],
@@ -241,8 +251,24 @@
   "AC-DC": [
    "rock"
   ],
+  "Aha Gazelle": [
+   "hip-hop"
+  ],
+  "Air Traffic Controller": [
+   "pop"
+  ],
   "AJR": [
    "pop"
+  ],
+  "Alien Ant Farm": [
+   "rock",
+   "alternative"
+  ],
+  "All Get Out": [
+   "punk"
+  ],
+  "Alvin & The Chipmunks": [
+   "christmas"
   ],
   "American Authors": [
    "folk"
@@ -254,6 +280,12 @@
   "Andy Mineo & Wordsplayed": [
    "hip-hop"
   ],
+  "Andy Williams": [
+   "christmas"
+  ],
+  "Approaching Nirvana": [
+   "electronic"
+  ],
   "Avenged Sevenfold": [
    "rock",
    "metal"
@@ -264,15 +296,63 @@
   "Backstreet Boys": [
    "pop"
   ],
+  "Bassnectar": [
+   "electronic"
+  ],
+  "Beastie Boys": [
+   "alternative",
+   "hip-hop"
+  ],
+  "Ben Rector": [
+   "pop"
+  ],
+  "Billy Strings": [
+   "country",
+   "folk"
+  ],
+  "Black Tide": [
+   "rock"
+  ],
+  "Blink 182": [
+   "rock",
+   "punk"
+  ],
+  "Bob Dylan": [
+   "folk"
+  ],
+  "Bob Marley": [
+   "folk"
+  ],
+  "Bobby Bare": [
+   "country"
+  ],
   "Bowling For Soup": [
    "rock",
    "punk"
   ],
+  "Boys Like Girls": [
+   "punk",
+   "pop"
+  ],
+  "Breaking Benjamin": [
+   "rock"
+  ],
   "Brothers of Metal": [
    "metal"
   ],
+  "CAKE": [
+   "rock",
+   "alternative"
+  ],
   "Canon": [
    "hip-hop"
+  ],
+  "Capital Kings": [
+   "pop"
+  ],
+  "Carolina Chocolate Drops": [
+   "country",
+   "folk"
   ],
   "Charley Crockett": [
    "country",
@@ -282,22 +362,106 @@
   "Childish Gambino": [
    "hip-hop"
   ],
+  "CKY": [
+   "rock",
+   "alternative"
+  ],
+  "CloZee": [
+   "electronic"
+  ],
   "Colter Wall": [
    "country"
+  ],
+  "Corb Lund": [
+   "country",
+   "folk"
+  ],
+  "Cute Is What We Aim For": [
+   "punk",
+   "pop"
   ],
   "Daft Punk": [
    "electronic"
   ],
+  "Dance Gavin Dance": [
+   "rock",
+   "alternative"
+  ],
+  "Dashboard Confessional": [
+   "pop"
+  ],
   "Def Leppard": [
    "rock"
   ],
+  "Demon Hunter": [
+   "rock",
+   "metal"
+  ],
+  "Derek Minor": [
+   "hip-hop"
+  ],
+  "Destroy Boys": [
+   "rock",
+   "punk"
+  ],
   "DJ Mykael V": [
    "hip-hop"
+  ],
+  "Dresses": [
+   "pop"
+  ],
+  "Dropkick Murphys": [
+   "rock",
+   "punk",
+   "folk"
+  ],
+  "Electric Callboy": [
+   "rock",
+   "metal"
+  ],
+  "Eric Church": [
+   "country"
   ],
   "Fall Out Boy": [
    "rock",
    "pop",
    "punk"
+  ],
+  "Family Force 5": [
+   "rock",
+   "alternative",
+   "pop"
+  ],
+  "Finger Eleven": [
+   "rock"
+  ],
+  "Fitz and the Tantrums": [
+   "pop"
+  ],
+  "Five Iron Frenzy": [
+   "rock",
+   "alternative",
+   "punk"
+  ],
+  "Foo Fighters": [
+   "rock"
+  ],
+  "Foxtrot & the Get Down": [
+   "pop",
+   "soul"
+  ],
+  "Fun.": [
+   "pop"
+  ],
+  "Geoff Castellucci": [
+   "folk"
+  ],
+  "Ghost Ship": [
+   "christian"
+  ],
+  "Good Charlotte": [
+   "punk",
+   "pop"
   ],
   "Gorillaz": [
    "alternative",
@@ -309,9 +473,28 @@
   "Guns N' Roses": [
    "rock"
   ],
+  "hellogoodbye": [
+   "pop"
+  ],
+  "Hobo Johnson": [
+   "alternative",
+   "hip-hop"
+  ],
+  "Hulvey": [
+   "hip-hop"
+  ],
+  "Hyper Potions": [
+   "electronic"
+  ],
+  "Imagine Dragons": [
+   "pop"
+  ],
   "Indie Tribe": [
    "hip-hop",
    "christian"
+  ],
+  "indie tribe., nobigdyl. & Jon Keith": [
+   "hip-hop"
   ],
   "Jack Johnson": [
    "folk"
@@ -322,12 +505,26 @@
    "blues",
    "punk"
   ],
+  "Jackie Hill Perry": [
+   "alternative",
+   "hip-hop"
+  ],
+  "James Blunt": [
+   "pop"
+  ],
   "Jamie Cullum": [
    "jazz"
   ],
   "Jimmy Buffett": [
    "folk",
    "country"
+  ],
+  "JJ Heller": [
+   "folk"
+  ],
+  "Joff Bush & The Bluey Music Team": [
+   "soundtrack",
+   "kids"
   ],
   "John Mark McMillan": [
    "folk",
@@ -337,17 +534,58 @@
    "blues",
    "pop"
   ],
+  "Johnny Cash": [
+   "country",
+   "folk"
+  ],
+  "Johnny Mathis": [
+   "christmas"
+  ],
+  "Johnnyswim": [
+   "pop",
+   "folk"
+  ],
   "Jon Bellion": [
+   "pop"
+  ],
+  "Jon Keith": [
+   "hip-hop",
+   "pop"
+  ],
+  "Josh Garrels": [
+   "folk"
+  ],
+  "Josh Wilson": [
+   "pop",
+   "christian"
+  ],
+  "Judah & the Lion": [
+   "pop",
+   "christian"
+  ],
+  "Jukebox the Ghost": [
    "pop"
   ],
   "Kanye West": [
    "hip-hop"
   ],
+  "KB": [
+   "hip-hop"
+  ],
   "Kendrick Lamar": [
    "hip-hop"
   ],
+  "Khalid": [
+   "pop"
+  ],
   "Killer Mike": [
    "hip-hop"
+  ],
+  "Kings of Leon": [
+   "pop"
+  ],
+  "Knox Hamilton": [
+   "electronic"
   ],
   "KoЯn": [
    "metal"
@@ -363,17 +601,51 @@
   "Lecrae": [
    "christian"
   ],
+  "Lecrae & 1K Phew": [
+   "hip-hop"
+  ],
   "Linkin Park": [
    "alternative",
    "rock",
    "metal"
   ],
+  "lovelytheband": [
+   "pop"
+  ],
   "mama nous": [
    "kids"
+  ],
+  "Marshmello": [
+   "electronic"
+  ],
+  "MARTY": [
+   "alternative",
+   "hip-hop"
+  ],
+  "Mattstagraham": [
+   "punk"
   ],
   "MGMT": [
    "rock",
    "alternative"
+  ],
+  "Miles Minnick feat. nobigdyl. & Jon Keith": [
+   "hip-hop"
+  ],
+  "Miracle of Sound": [
+   "rock",
+   "folk"
+  ],
+  "Modern Baseball": [
+   "punk",
+   "pop"
+  ],
+  "Mon Rovîa": [
+   "folk"
+  ],
+  "Motion City Soundtrack": [
+   "punk",
+   "pop"
   ],
   "Mumford & Sons": [
    "folk"
@@ -382,6 +654,9 @@
    "rock",
    "punk"
   ],
+  "Naughty by Nature": [
+   "hip-hop"
+  ],
   "Nick Shoulders": [
    "folk",
    "country"
@@ -389,6 +664,13 @@
   "Nobigdyl.": [
    "hip-hop",
    "christian"
+  ],
+  "Paramore": [
+   "punk",
+   "pop"
+  ],
+  "PEABOD": [
+   "pop"
   ],
   "Polyphia": [
    "rock",
@@ -412,12 +694,34 @@
   "Sammy Rae & The Friends": [
    "pop"
   ],
+  "She & Him": [
+   "pop",
+   "folk"
+  ],
+  "Skillet": [
+   "rock",
+   "christian"
+  ],
+  "Social Club Misfits": [
+   "alternative",
+   "hip-hop"
+  ],
+  "Steep Canyon Rangers": [
+   "country",
+   "folk"
+  ],
   "Stevie Ray Vaughan And Double Trouble": [
    "blues",
    "rock"
   ],
+  "Sum 41": [
+   "punk"
+  ],
   "Summer Dean": [
    "country"
+  ],
+  "Sunrise Skater Kids": [
+   "punk"
   ],
   "Switchfoot": [
    "pop",
@@ -426,14 +730,35 @@
   "Taking Back Sunday": [
    "rock"
   ],
+  "The All-American Rejects": [
+   "punk",
+   "pop"
+  ],
+  "The Almost": [
+   "rock",
+   "punk"
+  ],
+  "The Arcadian Wild": [
+   "folk"
+  ],
+  "The Avett Brothers": [
+   "folk"
+  ],
   "The Beach Boys": [
    "pop"
+  ],
+  "The Head and the Heart": [
+   "folk"
   ],
   "The Hu": [
    "metal"
   ],
   "The Laurie Berkner Band": [
    "kids"
+  ],
+  "The Main Squeeze": [
+   "alternative",
+   "soul"
   ],
   "The Offspring": [
    "rock",
@@ -443,12 +768,19 @@
    "folk",
    "country"
   ],
+  "The Rumjacks": [
+   "punk",
+   "folk"
+  ],
   "The Sidh": [
    "folk"
   ],
   "The White Stripes": [
    "rock",
    "alternative"
+  ],
+  "Torey D'shaun": [
+   "hip-hop"
   ],
   "Twenty One Pilots": [
    "rock",
@@ -475,6 +807,10 @@
    "rock",
    "punk"
   ],
+  "Whole Wheat Bread": [
+   "rock",
+   "punk"
+  ],
   "Willie Nelson": [
    "country"
   ],
@@ -483,6 +819,9 @@
   ]
  },
  "albums": {
+  "Brenda Lee/Merry Christmas From Brenda Lee": [
+   "christmas"
+  ],
   "Childish Gambino/'Awaken, My Love!'": [
    "hip-hop",
    "pop"
@@ -491,9 +830,16 @@
    "pop",
    "soundtrack"
   ],
+  "Family Force 5/Christmas Pageant": [
+   "christmas"
+  ],
   "Jamie Cullum/The Pianoman at Christmas (The Complete Edition)": [
    "jazz",
    "christmas"
+  ],
+  "JJ Heller/I Dream of You_ Hymns": [
+   "folk",
+   "christian"
   ],
   "Relient K/Let It Snow Baby... Let It Reindeer": [
    "christmas"

@@ -9,6 +9,7 @@ Stdlib only. Needs ffmpeg + ffprobe.
 Pick artists/albums/songs in the page and send them to a device (the phone card today). Files already on
 the device are skipped, files whose tags or cover changed are updated, and one bad file never stops a send.
 """
+import errno
 import argparse, json, os, posixpath, re, shutil, subprocess, sys, threading, time, unicodedata, webbrowser
 from urllib.parse import parse_qs, unquote, urlparse
 from concurrent.futures import ThreadPoolExecutor
@@ -16,7 +17,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import player as m6player
-import autosync, burn, cleanapply, cleanup, devices, genres, importer, library, loudness, metacheck, outputs, playlists, plays, scans, sonos, spotify, wanted, wishlist, ytauto, ytfetch, ytsearch, ytweb
+import autosync, burn, cleanapply, cleanup, devices, genres, importer, library, loudness, metacheck, outputs, playlists, plays, scans, sonos, spotify, wanted, websettings, wishlist, ytauto, ytfetch, ytsearch, ytweb
 
 HERE = Path(__file__).resolve().parent
 DEFAULT_SRC = "/mnt/greenmedia/music"   # fstab mount of the Green Media drive (see /mnt/gm)
@@ -42,8 +43,10 @@ outs = None       # outputs.Outputs: this computer (mpv) or a Sonos speaker; out
 pl = None
 tracker = None
 job = {"state": "idle", "done": 0, "total": 0, "current": "", "errors": [], "failed": [], "copied": 0, "encoded": 0, "skipped": 0,
-       "updated": 0, "removed": 0, "already": 0, "hearts": None, "plays": None, "device": "card", "verify": None, "safe": None}
+       "updated": 0, "removed": 0, "already": 0, "hearts": None, "plays": None, "device": "card", "verify": None, "safe": None, "aborted": False}
 lock = threading.Lock()
+IO_FAULT_LIMIT = 3     # this many card I/O errors in a row = the phone's file-transfer service has stopped answering: stop the send
+fs_cache = {"v": (None, None)}   # last (total, free) of the card, shown while a send runs instead of asking the phone again
 written = {}      # card path -> (expected size or None, kind) for what this run wrote; checked by verify_written()
 watcher = None    # autosync.Watcher: notices the card and syncs it (#113); created in main()
 check_lock = threading.Lock()      # one apply/undo from the checks box at a time (#92)
@@ -92,6 +95,9 @@ def est_size(info):
     return int(info["dur"] * cfg["bitrate"] * 1000 / 8 * 1.03)
 
 
+SCAN = {}         # the last library scan: at (epoch), files, added, removed since the scan before (#126)
+
+
 def build_index():
     src = Path(cfg["src"])
     old = {}
@@ -136,6 +142,7 @@ def build_index():
     canon.clear()
     canon.update(library.canon_map(res))
     cleanup.rebuild(index)
+    SCAN.update(at=int(time.time()), files=len(res), added=len(set(res) - set(old)), removed=len(set(old) - set(res)))
 
 
 # ---------- selection ----------
@@ -353,14 +360,33 @@ def phase(name):
         job["current"] = name + "…"
 
 
+def is_io_fault(e):
+    """A card write that failed the way a stuck phone does (I/O error, or a copy that came out the wrong size),
+    as opposed to one bad file."""
+    if isinstance(e, OSError) and e.errno == errno.EIO:
+        return True
+    return isinstance(e, OSError) and "size mismatch on card" in str(e)
+
+
+def finish_aborted():
+    """The card stopped answering mid-send. Say so, and touch nothing else on it: no covers, playlists, hearts or
+    library.json, because every extra write to a stuck phone can leave broken folders or a deleted library.json."""
+    with lock:
+        job["errors"].insert(0, f"The card stopped answering ({IO_FAULT_LIMIT} write errors in a row), so this send was stopped. "
+                                "Nothing else was written to it. Unplug and replug the phone (or restart it), then retry the unsent songs.")
+        job.update(state="done", current="", safe=False, verify=None)
+    card_cache["t"] = 0
+
+
 def run_job(files, removes=(), after=None, rewrite=(), hearts=True, already=0, deep_verify=False):
     """Send `files` (track ids) to the card. `rewrite` = card paths to overwrite because the source changed.
     Per-file failures are collected in job['failed'] / job['errors'] and never stop the batch."""
     rewrite = set(rewrite)
     with lock:
         job.update(state="running", done=0, total=len(files), current="", errors=[], failed=[], copied=0, encoded=0,
-                   skipped=0, updated=0, removed=0, hearts=None, plays=None, device="card", already=already, verify=None, safe=None)
+                   skipped=0, updated=0, removed=0, hearts=None, plays=None, device="card", already=already, verify=None, safe=None, aborted=False)
     written.clear()
+    faults = {"run": 0, "stop": False}
     if not Path(cfg["dest"]).is_dir():
         with lock:
             job["errors"].append(f"{cfg['dest']} is not mounted (phone locked or unplugged?)")
@@ -377,12 +403,18 @@ def run_job(files, removes=(), after=None, rewrite=(), hearts=True, already=0, d
         remove_from_card(removes)
 
     def work(rel):
+        if faults["stop"]:                      # the card stopped answering: leave this one for a retry, don't touch the card
+            with lock:
+                job["done"] += 1
+                job["failed"].append(rel)
+            return
         try:
             cp = card_path(rel)
             k = convert_one(rel, force=cp in rewrite)
             if k != "skip" or cp not in devices.load_sent():     # remember what we wrote (or found) so later edits are noticed
                 devices.record_sent({cp: fp_of(rel)})
             with lock:
+                faults["run"] = 0
                 job["done"] += 1
                 job["current"] = rel
                 if cp in rewrite and k != "skip":
@@ -394,9 +426,17 @@ def run_job(files, removes=(), after=None, rewrite=(), hearts=True, already=0, d
                 job["done"] += 1
                 job["failed"].append(rel)
                 job["errors"].append(f"{rel}: {e}")
+                if is_io_fault(e):
+                    faults["run"] += 1
+                    if faults["run"] >= IO_FAULT_LIMIT and not faults["stop"]:
+                        faults["stop"] = True
+                        job["aborted"] = True
 
     with ThreadPoolExecutor(max(2, (os.cpu_count() or 4) - 1)) as ex:
         list(ex.map(work, files))
+    if faults["stop"]:
+        finish_aborted()
+        return
     phase("copying album art")
     copy_covers(files)
     card_cache["t"] = 0
@@ -501,6 +541,8 @@ def mtp_inventory():
     """Over file transfer a full scan takes minutes, so keep an inventory instead: start from the library.json
     we wrote on the card, then track our own copies/removals. "rescan" forces a real scan (card_cache['mtp'] = None)."""
     inv = card_cache.get("mtp")
+    if inv is None and job["state"] == "running":
+        return {}                               # a full scan mid-send would list every folder while we write; wait until it is done
     if inv is None:
         try:
             j = json.loads((Path(cfg["dest"]) / "library.json").read_text())
@@ -798,8 +840,7 @@ def _write_bytes(f, data):
     f = Path(f)
     f.parent.mkdir(parents=True, exist_ok=True)
     if is_mtp() and str(f).startswith(str(cfg["dest"])):
-        f.unlink(missing_ok=True)
-        f.write_bytes(data)
+        playlists.write_direct(f, data)
         return
     tmp = f.with_name(f.name + ".part")
     tmp.write_bytes(data)
@@ -941,7 +982,11 @@ def card_device():
     ok = Path(dest).is_dir()
     mtp = is_mtp()
     cf = card_files() if ok and not scanning["on"] else {}
-    total, free = fs_info() if ok else (None, None)
+    if job["state"] == "running":           # the phone is busy with the send: don't ask it more questions (listing + writing at once is what wedges it)
+        total, free = fs_cache["v"]
+    else:
+        total, free = fs_info() if ok else (None, None)
+        fs_cache["v"] = (total, free)
     used = total - free if total and free is not None else None
     m = re.search(r"mtp:host=([^/]+)", dest)
     label = m.group(1).rsplit("_", 1)[0].replace("_", " ") if m else (Path(dest).name or dest)
@@ -1109,21 +1154,51 @@ def _queue_drain():
             res["unsent"], res["errors"] = list(item["files"]), [str(e)]
         with lock:
             sendq["results"].append(res)
+            if job.get("aborted") and item["id"] == "card":        # the card stopped answering: don't feed it the rest of the queue
+                rest = [i for i in sendq["items"] if i["id"] == "card"]
+                sendq["items"] = [i for i in sendq["items"] if i["id"] != "card"]
+                for i in rest:
+                    sendq["results"].append({"id": i["id"], "label": i["label"], "n": len(i["files"]), "sent": 0, "unsent": list(i["files"]),
+                                             "errors": ["not tried: the card stopped answering. Replug the phone and retry."]})
 
 
-def enqueue_send(did, rels, label="", after=None, plists=None):
-    """Start the send now if nothing is running, else queue it. Returns (http code, body)."""
+def enqueue_send(did, rels, label="", after=None, plists=None, playlist=""):
+    """Start the send now if nothing is running, else queue it. Returns (http code, body).
+    `playlist` names the playlist a send came from, so the page can mark that playlist as queued (#122).
+    A plain file send that arrives while some of its files are already running or queued for the same device
+    does not add them twice: they are dropped and counted in `skipped` (#122)."""
     rels = list(rels)
     with lock:
         busy = job["state"] == "running" or sendq["active"]
         if busy:
-            sendq["items"].append({"id": did, "files": rels, "label": label or did, "after": after, "plists": plists})
+            skipped = 0
+            if not after and not plists:
+                have = _pending_files(did)
+                fresh = [r for r in rels if r not in have]
+                skipped, rels = len(rels) - len(fresh), fresh
+                if not rels:
+                    return 200, {"queued": len(sendq["items"]), "skipped": skipped}
+            sendq["items"].append({"id": did, "files": rels, "label": label or did, "after": after, "plists": plists, "playlist": playlist})
             if not sendq["active"]:
                 sendq["active"] = True
                 threading.Thread(target=_queue_drain, daemon=True).start()
-            return 200, {"queued": len(sendq["items"])}
+            return 200, {"queued": len(sendq["items"]), **({"skipped": skipped} if skipped else {})}
         sendq["results"] = []                                   # a fresh run: forget the last queue's summary
-    return _queue_start({"id": did, "files": rels, "after": after, "plists": plists})
+    item = {"id": did, "files": rels, "label": label or did, "playlist": playlist}
+    code, body = _queue_start({"id": did, "files": rels, "after": after, "plists": plists})
+    with lock:
+        sendq["direct"] = item if code == 200 and body.get("total") else None      # what the running send holds, for queue_view
+    return code, body
+
+
+def _pending_files(did):
+    """Files already running or waiting for device `did`. Call with `lock` held."""
+    cur = sendq["current"] or (sendq.get("direct") if job["state"] == "running" else None)
+    out = set(cur["files"]) if cur and cur["id"] == did else set()
+    for it in sendq["items"]:
+        if it["id"] == did:
+            out.update(it["files"])
+    return out
 
 
 def queue_cancel(i):
@@ -1135,10 +1210,15 @@ def queue_cancel(i):
 
 
 def queue_view():
+    """The queue for the page. `current` is the send running now (a queued one or one started straight away);
+    `files`/`id`/`playlist` let the page mark each item as queued or sending (#122)."""
     with lock:
-        cur = sendq["current"]
-        return {"active": sendq["active"], "current": cur and {"label": cur["label"], "n": len(cur["files"])},
-                "items": [{"label": it["label"], "n": len(it["files"])} for it in sendq["items"]], "results": list(sendq["results"])}
+        if job["state"] != "running":
+            sendq["direct"] = None
+        cur = sendq["current"] or sendq.get("direct")
+        brief = lambda it: {"label": it["label"], "n": len(it["files"]), "id": it["id"], "files": list(it["files"]), "playlist": it.get("playlist", "")}
+        return {"active": sendq["active"], "current": cur and brief(cur),
+                "items": [brief(it) for it in sendq["items"]], "results": list(sendq["results"])}
 
 
 def player_device():
@@ -1674,6 +1754,11 @@ class H(BaseHTTPRequestHandler):
         elif u.path == "/api/queue":
             p = outs.current
             self.send(json.dumps({"qver": p.qver, "queue": p.queue}))
+        elif u.path == "/api/settings":                    # the web page's own settings: theme (#126)
+            self.send(json.dumps(websettings.load()))
+        elif u.path == "/api/library/info":                # where the library is and when it was last scanned (#126)
+            scan = dict(SCAN) if SCAN else {"at": int(CACHE.stat().st_mtime) if CACHE.exists() else None, "files": len(index), "added": None, "removed": None}
+            self.send(json.dumps({"src": str(cfg["src"]), "tracks": len(index), "scan": scan}))
         elif u.path == "/api/theme":
             name = q.get("name", "default")
             t = HERE / "themes" / Path(name).name / "theme.json"
@@ -1837,7 +1922,7 @@ class H(BaseHTTPRequestHandler):
                     if not data.get("on"):
                         m6player.remove_playlist(root, name)
                     else:
-                        code, body = enqueue_send("player", pl.tracks_of(name), f"playlist {name} → MP3 player", plists={name: pl.tracks_of(name)})
+                        code, body = enqueue_send("player", pl.tracks_of(name), f"playlist {name} → MP3 player", plists={name: pl.tracks_of(name)}, playlist=name)
                         if code != 200:
                             return self.send(json.dumps(body), code=code)
                 elif act == "device":
@@ -1846,7 +1931,7 @@ class H(BaseHTTPRequestHandler):
                     else:
                         if not Path(cfg["dest"]).is_dir():
                             return self.send(json.dumps({"error": f"{cfg['dest']} is not mounted"}), code=400)
-                        code, body = enqueue_send("card", pl.tracks_of(name), f"playlist {name} → card", after=lambda: pl.write_card(name))
+                        code, body = enqueue_send("card", pl.tracks_of(name), f"playlist {name} → card", after=lambda: pl.write_card(name), playlist=name)
                         if code != 200:
                             return self.send(json.dumps(body), code=code)
                 else:
@@ -1883,7 +1968,10 @@ class H(BaseHTTPRequestHandler):
         if self.path == "/api/rescan":     # pick up newly bought files, then recheck the Spotify lists
             build_index()
             tracker.refresh(force=True)           # the library only; a device rescan is in the device pane
-            return self.send("{}")
+            return self.send(json.dumps({"scan": dict(SCAN), "tracks": len(index)}))
+        if self.path == "/api/settings":           # {theme} and/or {checks_run}
+            cur, err = websettings.save(data)
+            return self.send(json.dumps({"error": err} if err else cur), code=400 if err else 200)
         if self.path in ("/api/device/burn/plan", "/api/device/burn/start"):      # burn pane (#83)
             try:
                 if self.path.endswith("plan"):
