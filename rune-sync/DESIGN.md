@@ -29,7 +29,8 @@ Phone: `phone-app/design/tokens.py` generates `Tokens.kt` from the same `theme.j
 ### Phone status (#127)
 
 - Done: tokens (above); the loading / error sign (`RuneBusy`, `RuneErr` in `RuneSign.kt`: rune that traces itself, still under system "remove animations"; error is a struck rune, a sentence, the reason, **try again**) used for reading the library and for a library that cannot be read; one empty-state style (`EmptyNote`, muted, says what to do next).
-- Not done yet: the pivot header adapted to the shared section names, device-state icons (#121) and send-queue state (#122) on the phone (the phone has no device list, so only the loaded / needs-update icons apply once it shows what is on the card), a TalkBack pass.
+- Navigation: the phone keeps its own section words (playlists, genres, artists, albums, songs) but follows the web's flow. The lit word uses the gradient and the rest are muted, and the header jumps to the lit word instead of gliding (no auto-scrolling). Settings is a **gear** at the top right that opens a page over the pivot, not a pivot word. Detail and settings pages open with a **crumb**: a labelled back (`← artists`) and the page's name (`› Abba`). A card that needs a sync shows as **one quiet line** under the header (`△ card is out of date: run a sync in rune-sync`, tap for settings), words and a shape, never the old `settings!` or a pink banner.
+- Not done yet: device-state icons (#121) and send-queue state (#122) on the phone (the phone has no device list, so only the loaded / needs-update icons apply once it shows what is on the card), a TalkBack pass.
 
 ## Status indicators: shape, not colour alone
 

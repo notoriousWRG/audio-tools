@@ -71,6 +71,7 @@ class MainActivity : ComponentActivity() {
             }
 
             BackHandler(enabled = app.showNow) { app.showNow = false }
+            BackHandler(enabled = !app.showNow && app.detail.isEmpty() && app.showSettings) { app.showSettings = false }
             BackHandler(enabled = !app.showNow && app.detail.isNotEmpty()) { app.detail.removeAt(app.detail.size - 1) }
 
             AppRoot(app, pickFolder = { picker.launch(null) }, openAllFiles = ::openAllFilesSettings)
