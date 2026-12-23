@@ -66,11 +66,16 @@ fun AppRoot(app: AppState, pickFolder: () -> Unit, openAllFiles: () -> Unit) {
                 else -> {
                     Pivot(app, lib)
                     val d = app.detail.lastOrNull()
-                    if (app.showSettings && d == null) Overlay { Crumb(app.pageName, "settings") { app.showSettings = false }; SettingsPage(app, lib) }
+                    if (app.showSettings && d == null) Overlay {
+                        Column(Modifier.fillMaxSize()) {
+                            Crumb(app.pageName, "settings") { app.showSettings = false }
+                            Box(Modifier.weight(1f)) { SettingsPage(app, lib) }
+                        }
+                    }
                     if (d != null) Overlay {
                         val parent = app.detail.getOrNull(app.detail.size - 2)?.crumb ?: app.pageName
                         Column(Modifier.fillMaxSize()) {
-                            Crumb(parent, d.crumb) { app.detail.removeAt(app.detail.size - 1) }
+                            Crumb(parent, null) { app.detail.removeAt(app.detail.size - 1) }
                             Box(Modifier.weight(1f)) { DetailScreen(app, lib, d) }
                         }
                     }
@@ -212,7 +217,7 @@ private fun Pivot(app: AppState, lib: Lib) {
 
 /** Where you are on a detail or settings page: a labelled way back, then the page's name (same crumb as the web page). */
 @Composable
-private fun Crumb(parent: String, here: String, onBack: () -> Unit) {
+private fun Crumb(parent: String, here: String?, onBack: () -> Unit) {
     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
         BasicText(
             "← $parent",
@@ -220,7 +225,7 @@ private fun Crumb(parent: String, here: String, onBack: () -> Unit) {
                 .padding(horizontal = Tok.S3.dp).wrapContentHeight(Alignment.CenterVertically),
             style = TextStyle(Accent, 15.sp), maxLines = 1,
         )
-        BasicText("› $here", Modifier.weight(1f).padding(end = Tok.S3.dp), style = TextStyle(Dim, 15.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (here != null) BasicText("› $here", Modifier.weight(1f).padding(end = Tok.S3.dp), style = TextStyle(Dim, 15.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -228,8 +233,8 @@ private fun Crumb(parent: String, here: String, onBack: () -> Unit) {
 @Composable
 private fun StatusLine(app: AppState) {
     val text = when (val h = app.health) {
-        is LibHealth.Stale -> "△ card is out of date: run a sync in rune-sync"
-        LibHealth.OldFormat -> "△ card is from an older rune-sync: run a sync"
+        is LibHealth.Stale -> "△ card is out of date: run a sync"
+        LibHealth.OldFormat -> "△ card is from an older sync: run a sync"
         else -> return
     }
     BasicText(
