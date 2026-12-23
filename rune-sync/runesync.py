@@ -9,6 +9,7 @@ Stdlib only. Needs ffmpeg + ffprobe.
 Pick artists/albums/songs in the page and send them to a device (the phone card today). Files already on
 the device are skipped, files whose tags or cover changed are updated, and one bad file never stops a send.
 """
+import errno
 import argparse, json, os, posixpath, re, shutil, subprocess, sys, threading, time, unicodedata, webbrowser
 from urllib.parse import parse_qs, unquote, urlparse
 from concurrent.futures import ThreadPoolExecutor
@@ -42,8 +43,10 @@ outs = None       # outputs.Outputs: this computer (mpv) or a Sonos speaker; out
 pl = None
 tracker = None
 job = {"state": "idle", "done": 0, "total": 0, "current": "", "errors": [], "failed": [], "copied": 0, "encoded": 0, "skipped": 0,
-       "updated": 0, "removed": 0, "already": 0, "hearts": None, "plays": None, "device": "card", "verify": None, "safe": None}
+       "updated": 0, "removed": 0, "already": 0, "hearts": None, "plays": None, "device": "card", "verify": None, "safe": None, "aborted": False}
 lock = threading.Lock()
+IO_FAULT_LIMIT = 3     # this many card I/O errors in a row = the phone's file-transfer service has stopped answering: stop the send
+fs_cache = {"v": (None, None)}   # last (total, free) of the card, shown while a send runs instead of asking the phone again
 written = {}      # card path -> (expected size or None, kind) for what this run wrote; checked by verify_written()
 watcher = None    # autosync.Watcher: notices the card and syncs it (#113); created in main()
 check_lock = threading.Lock()      # one apply/undo from the checks box at a time (#92)
@@ -357,14 +360,33 @@ def phase(name):
         job["current"] = name + "…"
 
 
+def is_io_fault(e):
+    """A card write that failed the way a stuck phone does (I/O error, or a copy that came out the wrong size),
+    as opposed to one bad file."""
+    if isinstance(e, OSError) and e.errno == errno.EIO:
+        return True
+    return isinstance(e, OSError) and "size mismatch on card" in str(e)
+
+
+def finish_aborted():
+    """The card stopped answering mid-send. Say so, and touch nothing else on it: no covers, playlists, hearts or
+    library.json, because every extra write to a stuck phone can leave broken folders or a deleted library.json."""
+    with lock:
+        job["errors"].insert(0, f"The card stopped answering ({IO_FAULT_LIMIT} write errors in a row), so this send was stopped. "
+                                "Nothing else was written to it. Unplug and replug the phone (or restart it), then retry the unsent songs.")
+        job.update(state="done", current="", safe=False, verify=None)
+    card_cache["t"] = 0
+
+
 def run_job(files, removes=(), after=None, rewrite=(), hearts=True, already=0, deep_verify=False):
     """Send `files` (track ids) to the card. `rewrite` = card paths to overwrite because the source changed.
     Per-file failures are collected in job['failed'] / job['errors'] and never stop the batch."""
     rewrite = set(rewrite)
     with lock:
         job.update(state="running", done=0, total=len(files), current="", errors=[], failed=[], copied=0, encoded=0,
-                   skipped=0, updated=0, removed=0, hearts=None, plays=None, device="card", already=already, verify=None, safe=None)
+                   skipped=0, updated=0, removed=0, hearts=None, plays=None, device="card", already=already, verify=None, safe=None, aborted=False)
     written.clear()
+    faults = {"run": 0, "stop": False}
     if not Path(cfg["dest"]).is_dir():
         with lock:
             job["errors"].append(f"{cfg['dest']} is not mounted (phone locked or unplugged?)")
@@ -381,12 +403,18 @@ def run_job(files, removes=(), after=None, rewrite=(), hearts=True, already=0, d
         remove_from_card(removes)
 
     def work(rel):
+        if faults["stop"]:                      # the card stopped answering: leave this one for a retry, don't touch the card
+            with lock:
+                job["done"] += 1
+                job["failed"].append(rel)
+            return
         try:
             cp = card_path(rel)
             k = convert_one(rel, force=cp in rewrite)
             if k != "skip" or cp not in devices.load_sent():     # remember what we wrote (or found) so later edits are noticed
                 devices.record_sent({cp: fp_of(rel)})
             with lock:
+                faults["run"] = 0
                 job["done"] += 1
                 job["current"] = rel
                 if cp in rewrite and k != "skip":
@@ -398,9 +426,17 @@ def run_job(files, removes=(), after=None, rewrite=(), hearts=True, already=0, d
                 job["done"] += 1
                 job["failed"].append(rel)
                 job["errors"].append(f"{rel}: {e}")
+                if is_io_fault(e):
+                    faults["run"] += 1
+                    if faults["run"] >= IO_FAULT_LIMIT and not faults["stop"]:
+                        faults["stop"] = True
+                        job["aborted"] = True
 
     with ThreadPoolExecutor(max(2, (os.cpu_count() or 4) - 1)) as ex:
         list(ex.map(work, files))
+    if faults["stop"]:
+        finish_aborted()
+        return
     phase("copying album art")
     copy_covers(files)
     card_cache["t"] = 0
@@ -505,6 +541,8 @@ def mtp_inventory():
     """Over file transfer a full scan takes minutes, so keep an inventory instead: start from the library.json
     we wrote on the card, then track our own copies/removals. "rescan" forces a real scan (card_cache['mtp'] = None)."""
     inv = card_cache.get("mtp")
+    if inv is None and job["state"] == "running":
+        return {}                               # a full scan mid-send would list every folder while we write; wait until it is done
     if inv is None:
         try:
             j = json.loads((Path(cfg["dest"]) / "library.json").read_text())
@@ -802,8 +840,7 @@ def _write_bytes(f, data):
     f = Path(f)
     f.parent.mkdir(parents=True, exist_ok=True)
     if is_mtp() and str(f).startswith(str(cfg["dest"])):
-        f.unlink(missing_ok=True)
-        f.write_bytes(data)
+        playlists.write_direct(f, data)
         return
     tmp = f.with_name(f.name + ".part")
     tmp.write_bytes(data)
@@ -945,7 +982,11 @@ def card_device():
     ok = Path(dest).is_dir()
     mtp = is_mtp()
     cf = card_files() if ok and not scanning["on"] else {}
-    total, free = fs_info() if ok else (None, None)
+    if job["state"] == "running":           # the phone is busy with the send: don't ask it more questions (listing + writing at once is what wedges it)
+        total, free = fs_cache["v"]
+    else:
+        total, free = fs_info() if ok else (None, None)
+        fs_cache["v"] = (total, free)
     used = total - free if total and free is not None else None
     m = re.search(r"mtp:host=([^/]+)", dest)
     label = m.group(1).rsplit("_", 1)[0].replace("_", " ") if m else (Path(dest).name or dest)
@@ -1113,6 +1154,12 @@ def _queue_drain():
             res["unsent"], res["errors"] = list(item["files"]), [str(e)]
         with lock:
             sendq["results"].append(res)
+            if job.get("aborted") and item["id"] == "card":        # the card stopped answering: don't feed it the rest of the queue
+                rest = [i for i in sendq["items"] if i["id"] == "card"]
+                sendq["items"] = [i for i in sendq["items"] if i["id"] != "card"]
+                for i in rest:
+                    sendq["results"].append({"id": i["id"], "label": i["label"], "n": len(i["files"]), "sent": 0, "unsent": list(i["files"]),
+                                             "errors": ["not tried: the card stopped answering. Replug the phone and retry."]})
 
 
 def enqueue_send(did, rels, label="", after=None, plists=None, playlist=""):
