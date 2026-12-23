@@ -30,7 +30,8 @@ Phone: `phone-app/design/tokens.py` generates `Tokens.kt` from the same `theme.j
 
 - Done: tokens (above); the loading / error sign (`RuneBusy`, `RuneErr` in `RuneSign.kt`: rune that traces itself, still under system "remove animations"; error is a struck rune, a sentence, the reason, **try again**) used for reading the library and for a library that cannot be read; one empty-state style (`EmptyNote`, muted, says what to do next).
 - Navigation: the phone keeps its own section words (playlists, genres, artists, albums, songs) but follows the web's flow. The lit word uses the gradient and the rest are muted, and the header jumps to the lit word instead of gliding (no auto-scrolling). Settings is a **gear** at the top right that opens a page over the pivot, not a pivot word. Detail and settings pages open with a **crumb**: a labelled back (`← artists`); settings adds its name (`› settings`) since it has no heading of its own. A card that needs a sync shows as **one quiet line** under the header (`△ card is out of date: run a sync in rune-sync`, tap for settings), words and a shape, never the old `settings!` or a pink banner.
-- Not done yet: device-state icons (#121) and send-queue state (#122) on the phone (the phone has no device list, so only the loaded / needs-update icons apply once it shows what is on the card), a TalkBack pass.
+- Web only, by design: device-state icons (#121) and send-queue state (#122). The phone has no device list and no send queue, and everything it shows is already on the card, so there is nothing for those indicators to say. If the phone ever compares the card with the library per item, that is a new issue.
+- Deferred: a TalkBack pass and the phone's accessibility checklist. The app is for the owner and family, so this is low priority for now.
 
 ## Status indicators: shape, not colour alone
 
