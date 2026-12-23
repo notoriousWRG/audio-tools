@@ -1377,7 +1377,13 @@ function cstate(list) {                       // loaded icon: 'on' only when eve
 }
 function showOnDevice(list) { reveal = new Set(list.map(t => t.id)); devq = ''; openDev(); renderDev(); }
 
+let devsBusy = false;                         // one device poll at a time: a phone that is not answering must not pile up requests
 async function loadDevs(refresh) {
+  if (devsBusy && !refresh) return;
+  devsBusy = true;
+  try { await loadDevsNow(refresh); } finally { devsBusy = false; }
+}
+async function loadDevsNow(refresh) {
   let j;
   try { j = await (await fetch('/api/devices' + (refresh ? '?refresh=1' : ''))).json(); if (!j.devices) throw new Error(j.error || 'no answer from the server'); } catch (e) { if (refresh) throw e; return; }
   devsLoaded = true;
@@ -3017,7 +3023,8 @@ async function firstLoad() {
   RL.show($('artists'), RL.busy('loading your library…'));
   try { tracks = await (await fetch('/api/library')).json(); } catch (e) { return RL.show($('artists'), RL.err('could not load your library', {hint: String(e.message || e), retry: true}), firstLoad); }
   tracks.forEach(addById); fillGenres();
-  await Promise.all([loadDevs(), loadPls()]); group(); draw();
+  loadDevs().catch(() => {});                 // the phone can be slow or not answering (stuck MTP): never hold the library back for it
+  await loadPls(); group(); draw();
   fetch('/api/progress').then(r => r.json()).then(j => { if (j.state === 'running' || (j.queue && j.queue.active)) { sending = true; watchSend(); } });
   if (!window.__poll) { window.__poll = true; poll(); setInterval(() => loadDevs(), 4000); }
 }
