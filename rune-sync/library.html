@@ -1580,7 +1580,7 @@ function renderDevTab(el) {
       }
       btn('open folder', () => run('open'));
     }
-    btn('eject', () => run('eject'), sending);
+    btn('eject', () => run('eject', j => { if (j.message) lastNote(j.message); }), sending);
   }
   if (d.kind === 'disc') {
     const dv = sec(el, 'disc'), dadd = (h, c) => add(h, c, dv);
