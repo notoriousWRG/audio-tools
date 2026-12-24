@@ -20,10 +20,16 @@ the UI is text-first with big touch rows and no app bar.
   artist, genre or playlist row for play next / add to queue (all its songs, in order). "Play next" goes
   right after the current song and after earlier "play next" songs; with shuffle on it is the next song in
   the real shuffle order (the service slots the songs into ExoPlayer's shuffle order itself).
-- **Editable queue** (now playing > queue): long-press a row for up / down / remove; tap still jumps to
-  it. Up/down buttons rather than drag-to-reorder: on a 3" screen a drag has to auto-scroll through a long
-  queue and fights the list's own scrolling, while a tap per step is precise. Edits are persisted like
-  the rest of the queue (kill/restore keeps them). Not done: save queue as playlist.
+- **Editable queue** (now playing > queue, #129): swipe a row left or right to remove it (undo bar for 8 s;
+  the playing row is fixed and not swipeable); press and hold a row, or drag its grip (three lines), to move
+  it: the row lifts, a bar shows where it will land, the list scrolls at its edges. Tap the grip for
+  up / down / remove buttons; TalkBack gets "Remove from queue" / "Move up" / "Move down" actions on each row.
+  With system animations off the swipe and lift animations are skipped. Edits are persisted like the rest of
+  the queue (kill/restore keeps them). Not done: save queue as playlist. Index math is in `QueueEdit.kt` (unit tested).
+- **Navigation** (#127): pivot words playlists, genres, artists, albums, songs; settings is the gear at the top right. Detail and settings pages show a crumb (`← artists › Abba`). A stale or old-format card shows one quiet line under the header. The header jumps, it does not glide.
+- **Themes** (Settings): `rune` and `aurora` are generated from `rune-sync/themes/*/theme.json` by `design/tokens.py` (shared with the web page, #127); ember, dusk, moss and high contrast are phone-only.
+- **Loading / error / empty**: the shared rune sign (`RuneSign.kt`), see `rune-sync/DESIGN.md`.
+- **Android Auto**: the now-playing screen has a **Shuffle** action (#119). It shuffles what is left of the queue (the current song keeps playing), a second tap restores the original order, and its icon and name (`Shuffle: on` / `Shuffle: off`) follow shuffle changed on the phone. Not yet tried on the Desktop Head Unit or a real car.
 - **Now playing gestures**: swipe the art/title left = next song, right = previous song (slides out and
   back in), down = leave now playing. Only the art block listens, so the seek bar and the pivot's
   sideways swipe are unaffected.

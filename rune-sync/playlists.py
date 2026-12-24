@@ -17,13 +17,38 @@ BAD = re.compile(r'[\\/:*?"<>|\x00-\x1f]')
 direct = lambda: False      # set by runesync: True when the card is an MTP mount (no atomic rename there)
 
 
+def write_direct(f, data):
+    """Replace a small file on an MTP card, which can't rename. Stage the new bytes beside it first: if the phone
+    won't take a write the old file is still there (unlinking first used to leave library.json deleted)."""
+    f = Path(f)
+    tmp = f.with_name(f.name + ".new")
+    tmp.unlink(missing_ok=True)
+    try:
+        tmp.write_bytes(data)
+        if tmp.stat().st_size != len(data):
+            raise OSError(f"size mismatch on card ({tmp.stat().st_size} != {len(data)})")
+    except OSError:
+        try:
+            tmp.unlink(missing_ok=True)
+        except OSError:
+            pass
+        raise                                   # the old file is untouched
+    f.unlink(missing_ok=True)
+    try:
+        f.write_bytes(data)
+    finally:
+        try:
+            tmp.unlink(missing_ok=True)
+        except OSError:
+            pass
+
+
 def write_text_atomic(f, text):
     """Write a text file via a .part rename, or straight over the old file on MTP (rename is unreliable there)."""
     f = Path(f)
     f.parent.mkdir(parents=True, exist_ok=True)
     if direct():
-        f.unlink(missing_ok=True)
-        f.write_text(text, encoding="utf-8")
+        write_direct(f, text.encode("utf-8"))
         return
     tmp = f.with_name(f.name + ".part")
     tmp.write_text(text, encoding="utf-8")

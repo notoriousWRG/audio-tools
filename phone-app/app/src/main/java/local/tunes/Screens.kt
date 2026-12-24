@@ -34,6 +34,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.Image
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.foundation.border
@@ -55,12 +58,27 @@ fun AppRoot(app: AppState, pickFolder: () -> Unit, openAllFiles: () -> Unit) {
             val lib = app.lib
             when {
                 app.root == null -> StartScreen(app, pickFolder, openAllFiles)
-                app.status.isNotEmpty() -> Message("music", app.status) { app.forgetRoot() }
-                lib == null -> Message("music", "reading library…")
+                app.status.isNotEmpty() -> Column(Modifier.fillMaxSize()) {
+                    RuneErr(app.status, app.statusHint.ifEmpty { null }, onRetry = { app.reloadTick++ }, modifier = Modifier.weight(1f).fillMaxWidth())
+                    PlainRow("choose another folder") { app.forgetRoot() }
+                }
+                lib == null -> RuneBusy("reading your library…")
                 else -> {
                     Pivot(app, lib)
                     val d = app.detail.lastOrNull()
-                    if (d != null) Overlay { DetailScreen(app, lib, d) }
+                    if (app.showSettings && d == null) Overlay {
+                        Column(Modifier.fillMaxSize()) {
+                            Crumb(app.pageName, "settings") { app.showSettings = false }
+                            Box(Modifier.weight(1f)) { SettingsPage(app, lib) }
+                        }
+                    }
+                    if (d != null) Overlay {
+                        val parent = app.detail.getOrNull(app.detail.size - 2)?.crumb ?: app.pageName
+                        Column(Modifier.fillMaxSize()) {
+                            Crumb(parent, null) { app.detail.removeAt(app.detail.size - 1) }
+                            Box(Modifier.weight(1f)) { DetailScreen(app, lib, d) }
+                        }
+                    }
                     if (app.showNow) Overlay { NowPlaying(app) }
                 }
             }
@@ -150,8 +168,8 @@ private fun Overlay(content: @Composable () -> Unit) {
 
 // genres sits between playlists and artists, so it is one swipe from the start page; hidden when the card has no genre tags
 private fun pagesFor(lib: Lib) =
-    if (lib.genres.isEmpty()) listOf("playlists", "artists", "albums", "songs", "settings")
-    else listOf("playlists", "genres", "artists", "albums", "songs", "settings")
+    if (lib.genres.isEmpty()) listOf("playlists", "artists", "albums", "songs")
+    else listOf("playlists", "genres", "artists", "albums", "songs")
 
 @Composable
 private fun Pivot(app: AppState, lib: Lib) {
@@ -160,13 +178,15 @@ private fun Pivot(app: AppState, lib: Lib) {
     val pager = rememberPagerState(initialPage = start, pageCount = { pages.size })
     val head = rememberLazyListState(initialFirstVisibleItemIndex = start)
     val scope = rememberCoroutineScope()
-    LaunchedEffect(pager.currentPage) { head.animateScrollToItem(pager.currentPage) }
+    // the header jumps to the lit word instead of gliding there (calm: no auto-scrolling)
+    LaunchedEffect(pager.currentPage) { head.scrollToItem(pager.currentPage); app.pageName = pages[pager.currentPage] }
     Column(Modifier.fillMaxSize()) {
-        LazyRow(modifier = Modifier.fillMaxWidth().padding(top = 4.dp), state = head) {
+      Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        LazyRow(modifier = Modifier.weight(1f), state = head) {
             itemsIndexed(pages) { i, name ->
                 val on = pager.currentPage == i
                 BasicText(
-                    if (name == "settings" && app.health.let { it is LibHealth.Stale || it is LibHealth.OldFormat }) "settings!" else name,
+                    name,
                     Modifier.clickable { scope.launch { pager.animateScrollToPage(i) } }
                         .padding(start = 12.dp, end = 4.dp),
                     style = if (on) TextStyle(brush = AuroraBrush, fontSize = 30.sp, fontWeight = FontWeight.Light, fontFamily = HeadFamily)
@@ -175,6 +195,13 @@ private fun Pivot(app: AppState, lib: Lib) {
                 )
             }
         }
+        Image(
+            painterResource(R.drawable.ic_gear), "settings",
+            Modifier.size(48.dp).clickable(role = Role.Button) { app.showSettings = true }.padding(12.dp),
+            colorFilter = ColorFilter.tint(if (app.showSettings) Accent else Dim),
+        )
+      }
+      StatusLine(app)
         HorizontalPager(pager, Modifier.weight(1f).fillMaxWidth()) { page ->
             when (pages[page]) {
                 "playlists" -> PlaylistsPage(app)
@@ -182,10 +209,39 @@ private fun Pivot(app: AppState, lib: Lib) {
                 "artists" -> ArtistsPage(app, lib)
                 "albums" -> AlbumsPage(app, lib)
                 "songs" -> SongsPage(app, lib)
-                else -> SettingsPage(app, lib)
+                else -> {}
             }
         }
     }
+}
+
+/** Where you are on a detail or settings page: a labelled way back, then the page's name (same crumb as the web page). */
+@Composable
+private fun Crumb(parent: String, here: String?, onBack: () -> Unit) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+        BasicText(
+            "← $parent",
+            Modifier.heightIn(min = 48.dp).clickable(role = Role.Button, onClickLabel = "back to $parent") { onBack() }
+                .padding(horizontal = Tok.S3.dp).wrapContentHeight(Alignment.CenterVertically),
+            style = TextStyle(Accent, 15.sp), maxLines = 1,
+        )
+        if (here != null) BasicText("› $here", Modifier.weight(1f).padding(end = Tok.S3.dp), style = TextStyle(Dim, 15.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** One quiet line under the header, only when the card needs attention. Words and a shape, never colour alone; tap opens settings. */
+@Composable
+private fun StatusLine(app: AppState) {
+    val text = when (val h = app.health) {
+        is LibHealth.Stale -> "△ card is out of date: run a sync"
+        LibHealth.OldFormat -> "△ card is from an older sync: run a sync"
+        else -> return
+    }
+    BasicText(
+        text, Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button) { app.showSettings = true }
+            .padding(horizontal = Tok.S3.dp).wrapContentHeight(Alignment.CenterVertically),
+        style = TextStyle(Dim, 13.sp), maxLines = 2,
+    )
 }
 
 @Composable
@@ -260,7 +316,7 @@ private fun SongsPage(app: AppState, lib: Lib) {
                 else ActionRow("shuffle all" to { Playback.shuffleAll(lib.tracks) })
             }
             if (searching && shown.isEmpty()) item {
-                BasicText("nothing matches.", Modifier.padding(12.dp), style = TextStyle(Dim, 14.sp))
+                EmptyNote("nothing matches: try fewer words.")
             }
             itemsIndexed(shown, key = { _, t -> t.path }) { i, t ->
                 TrackRow(t, true, t.path in app.heartSet, onClick = { Playback.play(shown, i) }, onLong = { app.songMenu(t) })
@@ -288,10 +344,7 @@ private fun PlaylistsPage(app: AppState) {
             ) { app.detail += Detail.OfList(p.name, songsLabel(p.tracks.size), p.tracks) }
         }
         if (app.playlists.isEmpty()) item {
-            BasicText(
-                "no playlists on the card yet. add some from Rune desktop (it writes a Playlists folder).",
-                Modifier.padding(12.dp), style = TextStyle(Dim, 13.sp),
-            )
+            EmptyNote("no playlists on the card yet: add some in Rune desktop and sync.")
         }
     }
 }
@@ -299,8 +352,8 @@ private fun PlaylistsPage(app: AppState) {
 @Composable
 private fun Warn(text: String) {
     BasicText(
-        "! $text", Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp).background(Faint).padding(10.dp),
-        style = TextStyle(Heart, 14.sp),
+        "△ $text", Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp).padding(10.dp),
+        style = TextStyle(Dim, 14.sp),
     )
 }
 
@@ -426,7 +479,7 @@ private fun DetailScreen(app: AppState, lib: Lib, d: Detail) {
             item {
                 Heading(d.title, d.sub)
                 if (d.tracks.isEmpty()) {
-                    BasicText("nothing here yet. long-press a song to heart it.", Modifier.padding(12.dp), style = TextStyle(Dim, 13.sp))
+                    EmptyNote("nothing here yet: long-press a song to heart it.")
                 } else {
                     ActionRow("play all" to { Playback.play(d.tracks, 0) }, "shuffle" to { Playback.shuffleAll(d.tracks) })
                 }
@@ -460,40 +513,7 @@ fun NowPlaying(app: AppState) {
 
     BackHandler(enabled = showQueue) { showQueue = false }
     if (showQueue) {
-        // Now playing first, then what comes next; songs earlier in the play order are not shown
-        val q = remember(Playback.queueVersion, Playback.shuffle, Playback.index) {
-            Playback.queue().let { all -> all.drop(all.indexOfFirst { it.index == Playback.index }.coerceAtLeast(0)) }
-        }
-        val st = rememberLazyListState()
-        // long-press a row to edit it: move up / down in the play order, or remove (tap still jumps to it)
-        var sel by remember { mutableStateOf<Int?>(null) }
-        Column(Modifier.fillMaxSize()) {
-            Heading("queue", if (q.size > 1) "${songsLabel(q.size)} · long-press to edit" else songsLabel(q.size))
-            LazyColumn(Modifier.weight(1f), state = st) {
-                itemsIndexed(q) { k, e ->
-                    val m = e.item
-                    PlainRow(
-                        m.mediaMetadata.title?.toString() ?: "", sub = m.mediaMetadata.artist?.toString(),
-                        color = if (e.index == Playback.index) Accent else Color.White,
-                        onLong = { sel = if (sel == e.index) null else e.index },
-                    ) { Playback.jumpTo(e.index) }
-                    if (sel == e.index) {
-                        Row(Modifier.fillMaxWidth().background(Faint).padding(horizontal = 12.dp)) {
-                            if (k >= 2) QueueOp(R.drawable.ic_up, "up") {
-                                Playback.move(e.index, q[k - 1].index)
-                                if (!Playback.shuffle) sel = q[k - 1].index   // without shuffle the song takes the other's playlist slot
-                            }
-                            if (k >= 1 && k < q.size - 1) QueueOp(R.drawable.ic_down, "down") {
-                                Playback.move(e.index, q[k + 1].index)
-                                if (!Playback.shuffle) sel = q[k + 1].index
-                            }
-                            QueueOp(R.drawable.ic_close, "remove", Heart) { sel = null; Playback.remove(e.index) }
-                        }
-                    }
-                }
-            }
-            ActionRow("back" to { showQueue = false })
-        }
+        QueueScreen { showQueue = false }
         return
     }
 
@@ -577,7 +597,7 @@ fun NowPlaying(app: AppState) {
 }
 
 @Composable
-private fun QueueOp(icon: Int, label: String, color: Color = Accent, onClick: () -> Unit) {
+fun QueueOp(icon: Int, label: String, color: Color = Accent, onClick: () -> Unit) {
     Row(
         Modifier.clickable { onClick() }.heightIn(min = 44.dp).padding(end = 16.dp).semantics { contentDescription = "Move $label".takeIf { label != "remove" } ?: "Remove from queue" },
         verticalAlignment = Alignment.CenterVertically,

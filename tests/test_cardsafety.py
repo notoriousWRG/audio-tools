@@ -152,7 +152,7 @@ def test_send_stops_after_repeated_card_faults_and_writes_nothing_else(rs, monke
     files = [f"{i}.flac" for i in range(30)]
     rs.run_job(files)
     assert extra == [] and rs.job["safe"] is False and rs.job["state"] == "done"
-    assert rs.job["errors"][0].startswith("Stopped:") and "Nothing else was written" in rs.job["errors"][0]
+    assert rs.job["errors"][0].startswith("The card stopped answering") and "Nothing else was written" in rs.job["errors"][0]
     assert sorted(rs.job["failed"]) == sorted(files)             # every song is reported as unsent, none as done
 
 
@@ -192,7 +192,7 @@ def test_one_bad_file_does_not_stop_the_send(rs, monkeypatch):
     monkeypatch.setattr(rs.cardsafety, "flush", lambda d: "")
     monkeypatch.setattr(rs, "verify_written", lambda deep=False: {"checked": 0, "bad": []})
     rs.run_job(["a.flac", "bad.flac", "c.flac"])
-    assert rs.job["failed"] == ["bad.flac"] and rs.job["copied"] == 2 and "Stopped" not in " ".join(rs.job["errors"])
+    assert rs.job["failed"] == ["bad.flac"] and rs.job["copied"] == 2 and "stopped answering" not in " ".join(rs.job["errors"])
 
 
 def test_not_safe_to_remove_when_the_final_flush_fails(rs, monkeypatch):

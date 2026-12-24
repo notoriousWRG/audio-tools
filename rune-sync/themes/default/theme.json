@@ -6,5 +6,26 @@
   "muted": "#9a9aa2",
   "bg": "#0b0b0e",
   "panel": "rgba(0,0,0,0.45)",
-  "background": "background.svg"
+  "background": "background.svg",
+  "ok": "#7dd87d",
+  "warn": "#e8b04a",
+  "bad": "#ff6b6b",
+  "info": "#9fb4ff",
+  "surface": "#101014",
+  "surface-2": "rgba(11,15,26,0.95)",
+  "scrim": "rgba(0,0,0,0.7)",
+  "line": "rgba(255,255,255,0.2)",
+  "tint": "rgba(255,255,255,0.07)",
+  "tint-2": "rgba(255,255,255,0.13)",
+  "font": "Selawik, \"Segoe UI\", \"Open Sans\", system-ui, sans-serif",
+  "font-display": "Uncial, Selawik, \"Segoe UI\", system-ui, sans-serif",
+  "space": [
+    "4px",
+    "8px",
+    "14px",
+    "18px",
+    "28px"
+  ],
+  "radius": "6px",
+  "motion-slow": "2.4s"
 }

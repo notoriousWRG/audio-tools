@@ -18,6 +18,14 @@ import androidx.compose.ui.graphics.asImageBitmap
 import java.util.concurrent.Executors
 
 sealed interface Detail {
+    /** The name the crumb shows for this page. */
+    val crumb: String get() = when (this) {
+        is OfArtist -> artist.name
+        is OfGenre -> genre.name
+        is OfAlbum -> album.name
+        is OfList -> title
+    }
+
     data class OfArtist(val artist: Artist) : Detail
     data class OfGenre(val genre: GenreGroup) : Detail
     data class OfAlbum(val album: Album) : Detail
@@ -36,7 +44,8 @@ class AppState(private val activity: ComponentActivity) {
     var allFiles by mutableStateOf(hasAllFiles())
     var lib by mutableStateOf<Lib?>(null)
     var playlists by mutableStateOf<List<Playlist>>(emptyList())
-    var status by mutableStateOf("")           // "" when fine, else loading/error text
+    var status by mutableStateOf("")           // "" when fine, else what failed (headline of the error sign)
+    var statusHint by mutableStateOf("")       // the reason, in smaller text under it
     var reloadTick by mutableStateOf(0)
     fun setTheme(p: Palette) { Theme.cur = p; prefs.edit().putString("theme", p.id).apply() }
     init { Theme.cur = Palettes.byId(prefs.getString("theme", null)) }
@@ -51,6 +60,8 @@ class AppState(private val activity: ComponentActivity) {
 
     val detail = mutableStateListOf<Detail>()
     var showNow by mutableStateOf(false)
+    var showSettings by mutableStateOf(false)   // settings is a page over the pivot, opened by the gear (#127)
+    var pageName by mutableStateOf("")          // the pivot word showing now: the crumb's parent on detail pages
     var menu by mutableStateOf<RowMenu?>(null)
 
     fun songMenu(t: Track) { menu = RowMenu(t.title, listOf(t), t.path) }
