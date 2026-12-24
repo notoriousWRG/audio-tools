@@ -16,7 +16,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import player as m6player
-import autosync, burn, cleanapply, cleanup, devices, genres, importer, library, loudness, metacheck, outputs, playlists, plays, scans, sonos, spotify, wanted, wishlist, ytauto, ytfetch, ytsearch, ytweb
+import autosync, burn, cardsafety, cleanapply, cleanup, devices, genres, importer, library, loudness, metacheck, outputs, playlists, plays, scans, sonos, spotify, wanted, wishlist, ytauto, ytfetch, ytsearch, ytweb
 
 HERE = Path(__file__).resolve().parent
 DEFAULT_SRC = "/mnt/greenmedia/music"   # fstab mount of the Green Media drive (see /mnt/gm)
@@ -45,6 +45,8 @@ job = {"state": "idle", "done": 0, "total": 0, "current": "", "errors": [], "fai
        "updated": 0, "removed": 0, "already": 0, "hearts": None, "plays": None, "device": "card", "verify": None, "safe": None}
 lock = threading.Lock()
 written = {}      # card path -> (expected size or None, kind) for what this run wrote; checked by verify_written()
+written_sha = {}  # card path -> sha1 of what we wrote to a directly mounted card; re-read from the card to prove it arrived (#128)
+IO_FAULT_LIMIT = 3  # this many card write faults in a row (I/O error, read-only, device gone) = stop the send and touch nothing else
 watcher = None    # autosync.Watcher: notices the card and syncs it (#113); created in main()
 check_lock = threading.Lock()      # one apply/undo from the checks box at a time (#92)
 auto = None      # ytauto.Auto: the page's auto import (a playlist batch run through `web`, one item at a time)
@@ -307,8 +309,13 @@ def convert_one(rel, force=False):
     try:
         produce(src, part, kind)
         want = part.stat().st_size
+        sha = cardsafety.sha_of(part)            # from the cache: what we meant to write, to compare with a re-read of the card
+        cardsafety.fsync_file(part)              # make it reach the card now: a failing card raises here, on this file
         part.replace(dst)
-        written[str(dst.relative_to(cfg["dest"]))] = (want, kind, rel)
+        cardsafety.fsync_dir(dst.parent)
+        cp = str(dst.relative_to(cfg["dest"]))
+        written[cp] = (want, kind, rel)
+        written_sha[cp] = sha
     finally:
         part.unlink(missing_ok=True)
     return kind
@@ -361,12 +368,27 @@ def run_job(files, removes=(), after=None, rewrite=(), hearts=True, already=0, d
         job.update(state="running", done=0, total=len(files), current="", errors=[], failed=[], copied=0, encoded=0,
                    skipped=0, updated=0, removed=0, hearts=None, plays=None, device="card", already=already, verify=None, safe=None)
     written.clear()
+    written_sha.clear()
     if not Path(cfg["dest"]).is_dir():
         with lock:
             job["errors"].append(f"{cfg['dest']} is not mounted (phone locked or unplugged?)")
             job["failed"].extend(files)
             job.update(state="done", current="")
         return
+    phase("checking the card")
+    refuse = cardsafety.preflight(cfg["dest"], quick_test=not is_mtp(), log=lambda t: phase("testing a new card: " + t.strip()))
+    if refuse:                                  # read-only, errors in the kernel log, or a failed first-use test: write nothing
+        with lock:
+            job["errors"].append("Not sending: " + refuse + ".")
+            job["failed"].extend(files)
+            job.update(state="done", current="", safe=False)
+        return
+    faults = {"run": 0, "stop": False, "why": ""}
+
+    def trip(why):
+        with lock:
+            if not faults["stop"]:
+                faults.update(stop=True, why=why)
     if is_mtp():
         try:
             recover_pending()
@@ -377,12 +399,22 @@ def run_job(files, removes=(), after=None, rewrite=(), hearts=True, already=0, d
         remove_from_card(removes)
 
     def work(rel):
+        if not faults["stop"] and not is_mtp():  # a card that went read-only or vanished mid-send: stop before any more writes
+            why = cardsafety.mount_problem(cfg["dest"])
+            if why:
+                trip(why)
+        if faults["stop"]:                       # leave this one for a retry; don't touch the card
+            with lock:
+                job["done"] += 1
+                job["failed"].append(rel)
+            return
         try:
             cp = card_path(rel)
             k = convert_one(rel, force=cp in rewrite)
             if k != "skip" or cp not in devices.load_sent():     # remember what we wrote (or found) so later edits are noticed
                 devices.record_sent({cp: fp_of(rel)})
             with lock:
+                faults["run"] = 0
                 job["done"] += 1
                 job["current"] = rel
                 if cp in rewrite and k != "skip":
@@ -394,9 +426,20 @@ def run_job(files, removes=(), after=None, rewrite=(), hearts=True, already=0, d
                 job["done"] += 1
                 job["failed"].append(rel)
                 job["errors"].append(f"{rel}: {e}")
+                fault = isinstance(e, OSError) and e.errno in cardsafety.FAULT_ERRNOS
+                faults["run"] = faults["run"] + 1 if fault else 0
+            if fault and faults["run"] >= IO_FAULT_LIMIT:
+                trip(f"{IO_FAULT_LIMIT} writes in a row were refused by the card ({e.strerror or e})")
 
     with ThreadPoolExecutor(max(2, (os.cpu_count() or 4) - 1)) as ex:
         list(ex.map(work, files))
+    if faults["stop"]:                          # nothing else goes to a card that stopped taking writes: no covers, hearts, library.json
+        with lock:
+            job["errors"].insert(0, f"Stopped: {faults['why']}. Nothing else was written to the card. "
+                                    "Eject it, check or replace it, then send the unsent songs again.")
+            job.update(state="done", current="", safe=False, verify=None)
+        card_cache["t"] = 0
+        return
     phase("copying album art")
     copy_covers(files)
     card_cache["t"] = 0
@@ -429,7 +472,11 @@ def run_job(files, removes=(), after=None, rewrite=(), hearts=True, already=0, d
         except Exception as e:
             with lock:
                 job["errors"].append(f"playlist: {e}")
-    subprocess.run(["sync"])
+    phase("saving to the card")
+    bad = cardsafety.flush(cfg["dest"])          # `sync -f`: fails when the card did not take the data, instead of hiding it
+    if bad:
+        with lock:
+            job["errors"].append(f"the card did not save everything: {bad}")
     phase("checking what was copied")
     try:
         v = verify_written(deep=deep_verify)
@@ -485,7 +532,12 @@ def verify_written(deep=False):
 
     if is_mtp() and not deep:
         return {"checked": len(snap), "bad": [], "skipped": "checked per file while copying"}
-    return autosync.verify({cp: v[0] for cp, v in snap.items()}, size_of, deeper if deep else None)
+    r = autosync.verify({cp: v[0] for cp, v in snap.items()}, size_of, deeper if deep else None)
+    if not is_mtp():                            # sizes come from the cache; re-read from the card itself to prove the data is there
+        flagged = {b["path"] for b in r["bad"]}      # already reported by the size check: don't say it twice
+        exp = {cp: written_sha[cp] for cp in snap if cp in written_sha and cp not in flagged}
+        r["bad"].extend(cardsafety.readback(dest, exp, deep=deep))
+    return r
 
 
 # ---------- card state (desired selection vs what is actually on the card) ----------
@@ -1361,6 +1413,8 @@ def device_action(did, act):
         if act == "hearts":
             if not Path(cfg["dest"]).is_dir():
                 raise ValueError("card is not mounted")
+            if not is_mtp() and cardsafety.mount_problem(cfg["dest"]):
+                raise ValueError(cardsafety.mount_problem(cfg["dest"]))
             return {"hearts": sync_hearts()}
         if act == "rescan":
             device_rescan()
@@ -1368,12 +1422,16 @@ def device_action(did, act):
         if act == "library":                       # push newer tags/genres to the phone's library.json; no audio is sent
             if not Path(cfg["dest"]).is_dir():
                 raise ValueError("card is not mounted")
+            if not is_mtp() and cardsafety.mount_problem(cfg["dest"]):
+                raise ValueError(cardsafety.mount_problem(cfg["dest"]))
             return {"songs": write_card_library()}
         if act == "eject":
-            r = subprocess.run(["gio", "mount", "-e", cfg["dest"]], capture_output=True, text=True, timeout=60)
-            if r.returncode:
-                raise ValueError((r.stderr or r.stdout).strip() or "could not eject")
-            return {}
+            if job["state"] == "running":
+                raise ValueError("a send is still running: wait for it to finish before ejecting")
+            r = cardsafety.eject(cfg["dest"])
+            if not r["ok"]:
+                raise ValueError(r["message"])
+            return {"message": r["message"]}
         if act == "open":
             subprocess.Popen(["xdg-open", cfg["dest"]], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             return {}

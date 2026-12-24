@@ -283,3 +283,12 @@ Checked on three Play:1s (Living Room .112, Sun Room .111, Den .132; firmware 86
 - Known gaps: reorders made from another controller are not noticed until the queue size changes or the output is re-picked; no
   grouping / "everywhere" yet; speaker IPs are static config (SSDP discovery missed a freshly booted speaker, so it is not used);
   24-bit/hi-res FLAC and gapless between files not yet checked on real library tracks (the library drive was not mounted).
+
+## Card safety (`cardsafety.py`)
+Born from a dying SD card that corrupted quietly: copies landed in the kernel cache, the app said "done", the card never took them.
+- **Before a send:** refuse a read-only card, a card with exFAT/I-O errors in the kernel log, or one that fails a first-use write/read-back test (128 MiB, once per card UUID, USB/SD only).
+- **During:** every file is `fsync`ed (and its folder) so a refusing card fails on that file; 3 refused writes in a row, or the card going read-only/vanishing, stops the send and writes nothing else (no covers, hearts, play log, library.json).
+- **After:** `sync -f` (reports failure instead of hiding it), then a sample of written files (the newest 20 plus a spread, all of them with deep verify) is re-read from the card with the cache dropped and compared with the hash taken at write time. "Safe to remove" rests on that.
+- **Eject:** flush, unmount, wait for the mount to disappear, power the reader off; the page says "safe to unplug" only then. Disabled while a send runs.
+- **New card:** `rune cardtest PATH [--full]` writes known data to free space and reads it back (fake capacity, bad blocks). Always use eject; never pull the card or hand it to the phone before it says safe.
+MTP (the phone's own storage) has no kernel filesystem to inspect, so only presence, per-file size and the fault limit apply there.

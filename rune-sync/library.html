@@ -937,7 +937,7 @@ function renderDev() {
     }
     btn('open folder', () => run('open'), !d.mounted);
   }
-  btn('eject', () => run('eject'), !d.mounted || sending);
+  btn('eject', () => run('eject', j => { if (j.message) lastNote(j.message); }), !d.mounted || sending);
   if (d.kind === 'disc') {
     if (d.state === 'blank') renderBurn(add);
     else if (d.state === 'no disc') add('<small>no disc in the drive</small>');
